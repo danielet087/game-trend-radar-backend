@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T21:02:36.970669Z",
+  "generated_at": "2026-11-28T21:05:35.755902Z",
   "today_taipei": "2026-11-29",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
     "checkpoint_path": "experiments/steam_official_daily_catchup/checkpoint.json",
-    "checkpoint_updated_at": "2026-11-28T20:05:28.332562Z",
+    "checkpoint_updated_at": "2026-11-28T21:05:35.361390Z",
     "group_resolution_updated_at": "2026-11-16T23:40:12.254489Z",
     "candidate_state_updated_at": "2026-11-28T17:07:10.114511Z",
     "prefilter_updated_at": "2026-11-28T17:07:10.096847Z",
     "eligible_screened_at": "2026-11-28T17:07:11.012789Z",
     "twitch_import_updated_at": "2026-11-28T21:02:05.192532Z",
-    "last_official_success_at": "2026-11-28T20:05:28.191212Z",
+    "last_official_success_at": "2026-11-28T21:05:35.206972Z",
     "queue_projection": "official_collector_make_queue"
   },
   "source_status": {
@@ -23,29 +23,29 @@
     "official_rechecks_pending": 0,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 16,
-    "combined_pending_now": 38,
+    "combined_pending_now": 32,
     "likely_threshold_pending": 0,
     "completed_legacy": 408,
-    "completed_new": 6295,
+    "completed_new": 6301,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 38,
+    "normal_pending": 32,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 38,
-    "followers_ready_pending": 38,
+    "ready_pending": 32,
+    "followers_ready_pending": 32,
     "awaiting_group_pending": 0,
-    "total_pending": 38,
-    "today_attempts": 12,
-    "today_successes": 12,
+    "total_pending": 32,
+    "today_attempts": 18,
+    "today_successes": 18,
     "today_429": 0
   },
   "follower_recheck_plan": {
     "schema_version": 1,
     "date_taipei": "2026-11-29",
     "status": "completed",
-    "checked_at": "2026-11-28T21:02:36.970669+00:00",
+    "checked_at": "2026-11-29T05:05:35.755902+08:00",
     "needed": true,
     "planned_count": 5,
     "completed_count": 0,
@@ -69,107 +69,23 @@
   "batch": {
     "active": false,
     "status": "finished",
-    "started_at": "2026-11-29T04:02:57.348049+08:00",
-    "last_updated_at": "2026-11-29T04:05:28.332562+08:00",
-    "finished_at": "2026-11-29T04:05:28.332562+08:00",
+    "started_at": "2026-11-29T05:03:04.152790+08:00",
+    "last_updated_at": "2026-11-29T05:05:35.361390+08:00",
+    "finished_at": "2026-11-29T05:05:35.361390+08:00",
     "stop_reason": "batch_request_limit",
-    "last_appid": 5499640,
-    "last_name": "Tidy KunKun Store",
+    "last_appid": 5570220,
+    "last_name": "Demuck",
     "requests_this_run": 6,
     "official_new_this_run": 6,
     "http_429_this_run": 0,
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "run_id": "46184063626",
-    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46184063626"
+    "run_id": "46189294846",
+    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46189294846"
   },
   "queue": [
     {
       "position": 1,
-      "appid": 5460240,
-      "name": "Table Tennis Manager 27",
-      "steam_url": "https://store.steampowered.com/app/5460240/",
-      "release_date": "2026-12-09",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476157552",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 2,
-      "appid": 5647950,
-      "name": "Boom 'er Bust",
-      "steam_url": "https://store.steampowered.com/app/5647950/",
-      "release_date": "2026-12-09",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476292321",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 3,
-      "appid": 5574140,
-      "name": "Reverse TD",
-      "steam_url": "https://store.steampowered.com/app/5574140/",
-      "release_date": "2026-12-10",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476239552",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 4,
-      "appid": 5619430,
-      "name": "Coreward",
-      "steam_url": "https://store.steampowered.com/app/5619430/",
-      "release_date": "2026-12-10",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476292759",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 5,
-      "appid": 4928830,
-      "name": "R.Football - Online Football",
-      "steam_url": "https://store.steampowered.com/app/4928830/",
-      "release_date": "2026-12-11",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476259381",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 6,
-      "appid": 5570220,
-      "name": "Demuck",
-      "steam_url": "https://store.steampowered.com/app/5570220/",
-      "release_date": "2026-12-11",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476291137",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 7,
       "appid": 5613250,
       "name": "Surviveroids",
       "steam_url": "https://store.steampowered.com/app/5613250/",
@@ -183,7 +99,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 8,
+      "position": 2,
       "appid": 5626580,
       "name": "Delivery Claus: Santa Saves Christmas",
       "steam_url": "https://store.steampowered.com/app/5626580/",
@@ -197,7 +113,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 9,
+      "position": 3,
       "appid": 5261300,
       "name": "Wind and Cannon",
       "steam_url": "https://store.steampowered.com/app/5261300/",
@@ -211,7 +127,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 10,
+      "position": 4,
       "appid": 5278000,
       "name": "Sort The Cats",
       "steam_url": "https://store.steampowered.com/app/5278000/",
@@ -225,7 +141,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 11,
+      "position": 5,
       "appid": 5427600,
       "name": "天平游戏2 Inner Scales 2",
       "steam_url": "https://store.steampowered.com/app/5427600/",
@@ -239,7 +155,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 12,
+      "position": 6,
       "appid": 5640270,
       "name": "Tidy Gingerbread Shop",
       "steam_url": "https://store.steampowered.com/app/5640270/",
@@ -253,7 +169,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 13,
+      "position": 7,
       "appid": 5638520,
       "name": "Pixel Vendeta",
       "steam_url": "https://store.steampowered.com/app/5638520/",
@@ -267,7 +183,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 14,
+      "position": 8,
       "appid": 5558930,
       "name": "Wreckingball Warriors",
       "steam_url": "https://store.steampowered.com/app/5558930/",
@@ -281,7 +197,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 15,
+      "position": 9,
       "appid": 5632610,
       "name": "Neko Narabe",
       "steam_url": "https://store.steampowered.com/app/5632610/",
@@ -295,7 +211,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 16,
+      "position": 10,
       "appid": 5640360,
       "name": "Neptune Melters",
       "steam_url": "https://store.steampowered.com/app/5640360/",
@@ -309,7 +225,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 17,
+      "position": 11,
       "appid": 4610140,
       "name": "Birdflop",
       "steam_url": "https://store.steampowered.com/app/4610140/",
@@ -323,7 +239,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 18,
+      "position": 12,
       "appid": 5646260,
       "name": "Tiny Winterville",
       "steam_url": "https://store.steampowered.com/app/5646260/",
@@ -337,7 +253,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 19,
+      "position": 13,
       "appid": 4228670,
       "name": "Eudia of the Sky City",
       "steam_url": "https://store.steampowered.com/app/4228670/",
@@ -351,7 +267,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 20,
+      "position": 14,
       "appid": 5316840,
       "name": "Desktop Farm",
       "steam_url": "https://store.steampowered.com/app/5316840/",
@@ -365,7 +281,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 21,
+      "position": 15,
       "appid": 5482910,
       "name": "DoumyakuOnline",
       "steam_url": "https://store.steampowered.com/app/5482910/",
@@ -379,7 +295,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 22,
+      "position": 16,
       "appid": 1555680,
       "name": "Sphere Wars",
       "steam_url": "https://store.steampowered.com/app/1555680/",
@@ -393,7 +309,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 23,
+      "position": 17,
       "appid": 4694630,
       "name": "Some Watermelon Simulator",
       "steam_url": "https://store.steampowered.com/app/4694630/",
@@ -407,7 +323,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 24,
+      "position": 18,
       "appid": 4988360,
       "name": "Guardian Above the Domes",
       "steam_url": "https://store.steampowered.com/app/4988360/",
@@ -421,7 +337,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 25,
+      "position": 19,
       "appid": 5564020,
       "name": "Twilight Park",
       "steam_url": "https://store.steampowered.com/app/5564020/",
@@ -435,7 +351,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 26,
+      "position": 20,
       "appid": 5577160,
       "name": "Untangle The Internet",
       "steam_url": "https://store.steampowered.com/app/5577160/",
@@ -449,7 +365,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 27,
+      "position": 21,
       "appid": 4134240,
       "name": "NIGHTFALL SURGE",
       "steam_url": "https://store.steampowered.com/app/4134240/",
@@ -463,7 +379,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 28,
+      "position": 22,
       "appid": 5128440,
       "name": "The Phenomenon",
       "steam_url": "https://store.steampowered.com/app/5128440/",
@@ -477,7 +393,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 29,
+      "position": 23,
       "appid": 5373820,
       "name": "Bottle Sorter: Tidy Up the Liquor Shop!",
       "steam_url": "https://store.steampowered.com/app/5373820/",
@@ -491,7 +407,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 30,
+      "position": 24,
       "appid": 5485550,
       "name": "Residents Only",
       "steam_url": "https://store.steampowered.com/app/5485550/",
@@ -505,7 +421,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 31,
+      "position": 25,
       "appid": 5639140,
       "name": "Deadball DX",
       "steam_url": "https://store.steampowered.com/app/5639140/",
@@ -519,7 +435,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 32,
+      "position": 26,
       "appid": 4860500,
       "name": "Man I Just Wanna Live",
       "steam_url": "https://store.steampowered.com/app/4860500/",
@@ -533,7 +449,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 33,
+      "position": 27,
       "appid": 5428740,
       "name": "Supervite",
       "steam_url": "https://store.steampowered.com/app/5428740/",
@@ -547,7 +463,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 34,
+      "position": 28,
       "appid": 5647110,
       "name": "Jellyfront",
       "steam_url": "https://store.steampowered.com/app/5647110/",
@@ -561,7 +477,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 35,
+      "position": 29,
       "appid": 5375750,
       "name": "Terradune: Reclamation",
       "steam_url": "https://store.steampowered.com/app/5375750/",
@@ -575,7 +491,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 36,
+      "position": 30,
       "appid": 5376520,
       "name": "Tiny Shaders",
       "steam_url": "https://store.steampowered.com/app/5376520/",
@@ -589,7 +505,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 37,
+      "position": 31,
       "appid": 4993970,
       "name": "Holy Warriors : The Rift",
       "steam_url": "https://store.steampowered.com/app/4993970/",
@@ -603,7 +519,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 38,
+      "position": 32,
       "appid": 5577910,
       "name": "It's a Montage",
       "steam_url": "https://store.steampowered.com/app/5577910/",
@@ -619,84 +535,6 @@
   ],
   "parked": [],
   "events": [
-    {
-      "at": "2026-11-27T08:02:42.312577Z",
-      "kind": "official_attempt",
-      "appid": 5420220,
-      "name": "Click to Mine",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 8,
-      "retry_at": null,
-      "run_id": "45962354821",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/45962354821"
-    },
-    {
-      "at": "2026-11-27T08:03:12.312707Z",
-      "kind": "official_attempt",
-      "appid": 5538810,
-      "name": "Drain It All",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 60,
-      "retry_at": null,
-      "run_id": "45962354821",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/45962354821"
-    },
-    {
-      "at": "2026-11-27T08:03:42.312831Z",
-      "kind": "official_attempt",
-      "appid": 5187990,
-      "name": "The Royal Restoration Society",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 68,
-      "retry_at": null,
-      "run_id": "45962354821",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/45962354821"
-    },
-    {
-      "at": "2026-11-27T08:04:12.312945Z",
-      "kind": "official_attempt",
-      "appid": 5625130,
-      "name": "Snow Yard",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 3,
-      "retry_at": null,
-      "run_id": "45962354821",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/45962354821"
-    },
-    {
-      "at": "2026-11-27T08:04:42.313056Z",
-      "kind": "official_attempt",
-      "appid": 3821020,
-      "name": "Wheel Wills",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 2,
-      "retry_at": null,
-      "run_id": "45962354821",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/45962354821"
-    },
-    {
-      "at": "2026-11-27T08:05:12.313175Z",
-      "kind": "official_attempt",
-      "appid": 5638060,
-      "name": "The Wolfheaded",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 3,
-      "retry_at": null,
-      "run_id": "45962354821",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/45962354821"
-    },
     {
       "at": "2026-11-27T09:02:23.837913Z",
       "kind": "official_attempt",
@@ -1918,6 +1756,84 @@
       "retry_at": null,
       "run_id": "46184063626",
       "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46184063626"
+    },
+    {
+      "at": "2026-11-28T21:03:05.081789Z",
+      "kind": "official_attempt",
+      "appid": 5460240,
+      "name": "Table Tennis Manager 27",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 14,
+      "retry_at": null,
+      "run_id": "46189294846",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46189294846"
+    },
+    {
+      "at": "2026-11-28T21:03:35.081934Z",
+      "kind": "official_attempt",
+      "appid": 5647950,
+      "name": "Boom 'er Bust",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "46189294846",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46189294846"
+    },
+    {
+      "at": "2026-11-28T21:04:05.082057Z",
+      "kind": "official_attempt",
+      "appid": 5574140,
+      "name": "Reverse TD",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 3,
+      "retry_at": null,
+      "run_id": "46189294846",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46189294846"
+    },
+    {
+      "at": "2026-11-28T21:04:35.082211Z",
+      "kind": "official_attempt",
+      "appid": 5619430,
+      "name": "Coreward",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "46189294846",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46189294846"
+    },
+    {
+      "at": "2026-11-28T21:05:05.082347Z",
+      "kind": "official_attempt",
+      "appid": 4928830,
+      "name": "R.Football - Online Football",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 2,
+      "retry_at": null,
+      "run_id": "46189294846",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46189294846"
+    },
+    {
+      "at": "2026-11-28T21:05:35.082447Z",
+      "kind": "official_attempt",
+      "appid": 5570220,
+      "name": "Demuck",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "46189294846",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46189294846"
     }
   ],
   "events_limit": 100

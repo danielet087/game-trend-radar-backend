@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-30T17:04:24.540200Z",
+  "generated_at": "2026-11-30T19:02:06.689503Z",
   "today_taipei": "2026-12-01",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
@@ -10,33 +10,33 @@
     "candidate_state_updated_at": "2026-11-30T17:04:22.319920Z",
     "prefilter_updated_at": "2026-11-30T17:04:22.301936Z",
     "eligible_screened_at": "2026-11-30T17:04:23.191331Z",
-    "twitch_import_updated_at": "2026-11-30T15:04:02.587316Z",
-    "last_official_success_at": "2026-11-30T06:03:03.937938Z",
+    "twitch_import_updated_at": "2026-11-30T19:02:01.905657Z",
+    "last_official_success_at": "2026-11-30T17:41:58.663084Z",
     "queue_projection": "official_collector_make_queue"
   },
   "source_status": {
     "status": "current_day_prefilter_complete",
     "daily_prefilter_updated_at": "2026-11-30T17:04:22.301936+00:00",
     "eligible_screened_at": "2026-11-30T17:04:23.191331+00:00",
-    "added_from_daily": 98,
+    "added_from_daily": 83,
     "eligible_count": 3560,
-    "official_rechecks_pending": 47,
+    "official_rechecks_pending": 0,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 16,
-    "combined_pending_now": 130,
-    "likely_threshold_pending": 47,
+    "combined_pending_now": 83,
+    "likely_threshold_pending": 0,
     "completed_legacy": 408,
     "completed_new": 6365,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 130,
+    "normal_pending": 83,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 130,
-    "followers_ready_pending": 130,
+    "ready_pending": 83,
+    "followers_ready_pending": 83,
     "awaiting_group_pending": 0,
-    "total_pending": 130,
+    "total_pending": 83,
     "today_attempts": 0,
     "today_successes": 0,
     "today_429": 0
@@ -45,12 +45,12 @@
     "schema_version": 1,
     "date_taipei": "2026-12-01",
     "status": "completed",
-    "checked_at": "2026-11-30T17:04:24.540200+00:00",
-    "needed": true,
-    "planned_count": 47,
+    "checked_at": "2026-11-30T19:02:06.689503+00:00",
+    "needed": false,
+    "planned_count": 0,
     "completed_count": 0,
-    "remaining_count": 47,
-    "due_now_count": 47
+    "remaining_count": 0,
+    "due_now_count": 0
   },
   "group_resolution_api_cooldown": {
     "attempts": 0,
@@ -63,7 +63,7 @@
     "active": false,
     "until": null,
     "reason": null,
-    "next_eligible_slot": "2026-11-30T19:00:00Z",
+    "next_eligible_slot": "2026-11-30T20:00:00Z",
     "schedule_taipei": "03:00–23:00 hourly"
   },
   "batch": {
@@ -84,664 +84,6 @@
   "queue": [
     {
       "position": 1,
-      "appid": 3161310,
-      "name": "Hela: of Mice & Magic",
-      "steam_url": "https://store.steampowered.com/app/3161310/",
-      "release_date": "2026-12-01",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474680173",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-25T23:09:49.396204Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 2,
-      "appid": 4189120,
-      "name": "Debauchery & Magic",
-      "steam_url": "https://store.steampowered.com/app/4189120/",
-      "release_date": "2026-12-04",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475418059",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-24T19:02:59.666410Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 3,
-      "appid": 2828020,
-      "name": "Citystate Metropolis",
-      "steam_url": "https://store.steampowered.com/app/2828020/",
-      "release_date": "2026-12-11",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475313670",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-20T01:03:24.548998Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 4,
-      "appid": 1426870,
-      "name": "Dune Mechanic : Survive The Steampunk Era",
-      "steam_url": "https://store.steampowered.com/app/1426870/",
-      "release_date": "2026-12-13",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791468324002",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-17T01:03:03.139018Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 5,
-      "appid": 5246700,
-      "name": "Defilade",
-      "steam_url": "https://store.steampowered.com/app/5246700/",
-      "release_date": "2026-12-16",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475835903",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 6,
-      "appid": 2295170,
-      "name": "Emberville",
-      "steam_url": "https://store.steampowered.com/app/2295170/",
-      "release_date": "2027-01-08",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474230814",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-23T19:03:25.458799Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 7,
-      "appid": 3470500,
-      "name": "Ember and Blade",
-      "steam_url": "https://store.steampowered.com/app/3470500/",
-      "release_date": "2027-01-08",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475098523",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-10T09:09:08.808090Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 8,
-      "appid": 3660710,
-      "name": "Armatus",
-      "steam_url": "https://store.steampowered.com/app/3660710/",
-      "release_date": "2027-01-08",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475386958",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 9,
-      "appid": 3751230,
-      "name": "Danganronpa 2x2",
-      "steam_url": "https://store.steampowered.com/app/3751230/",
-      "release_date": "2027-01-14",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475298420",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 10,
-      "appid": 1637460,
-      "name": "TankRat",
-      "steam_url": "https://store.steampowered.com/app/1637460/",
-      "release_date": "2027-01-15",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475413240",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 11,
-      "appid": 2348250,
-      "name": "13Z: The Zodiac Trials",
-      "steam_url": "https://store.steampowered.com/app/2348250/",
-      "release_date": "2027-01-15",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474528254",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-10T09:16:16.759359Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 12,
-      "appid": 4260840,
-      "name": "STRANGER THAN HEAVEN",
-      "steam_url": "https://store.steampowered.com/app/4260840/",
-      "release_date": "2027-01-15",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475634846",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 13,
-      "appid": 4814120,
-      "name": "ANANTA",
-      "steam_url": "https://store.steampowered.com/app/4814120/",
-      "release_date": "2027-01-15",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475798465",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 14,
-      "appid": 4554250,
-      "name": "Hellforged",
-      "steam_url": "https://store.steampowered.com/app/4554250/",
-      "release_date": "2027-01-18",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475604411",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-12T05:17:10.396088Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 15,
-      "appid": 3438920,
-      "name": "VOID DIVER: Escape from the Abyss",
-      "steam_url": "https://store.steampowered.com/app/3438920/",
-      "release_date": "2027-01-20",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474974489",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-23T19:04:11.695176Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 16,
-      "appid": 1154960,
-      "name": "Ardenfall",
-      "steam_url": "https://store.steampowered.com/app/1154960/",
-      "release_date": "2027-01-25",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791470344188",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-10T09:28:13.496746Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 17,
-      "appid": 1747470,
-      "name": "Road Diner Simulator",
-      "steam_url": "https://store.steampowered.com/app/1747470/",
-      "release_date": "2027-01-28",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791470703934",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-10T09:31:35.653519Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 18,
-      "appid": 1846700,
-      "name": "Witchbrook",
-      "steam_url": "https://store.steampowered.com/app/1846700/",
-      "release_date": "2027-01-28",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791471991108",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-10T09:32:15.245937Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 19,
-      "appid": 2362070,
-      "name": "Hollow Home",
-      "steam_url": "https://store.steampowered.com/app/2362070/",
-      "release_date": "2027-01-28",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474034787",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-10T09:33:25.481288Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 20,
-      "appid": 2975260,
-      "name": "PRISON OF HUSKS",
-      "steam_url": "https://store.steampowered.com/app/2975260/",
-      "release_date": "2027-01-28",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474532682",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-10T09:34:24.172044Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 21,
-      "appid": 3710600,
-      "name": "Warhammer 40,000: Dark Heresy",
-      "steam_url": "https://store.steampowered.com/app/3710600/",
-      "release_date": "2027-01-28",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475151193",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 22,
-      "appid": 1853440,
-      "name": "Tropico 7",
-      "steam_url": "https://store.steampowered.com/app/1853440/",
-      "release_date": "2027-01-29",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475269207",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 23,
-      "appid": 3644020,
-      "name": "Cleaner Company",
-      "steam_url": "https://store.steampowered.com/app/3644020/",
-      "release_date": "2027-01-29",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475124369",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-10T11:03:01.422807Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 24,
-      "appid": 3749580,
-      "name": "He-Man and the Masters of the Universe™: Dragon Pearl of Destruction",
-      "steam_url": "https://store.steampowered.com/app/3749580/",
-      "release_date": "2027-02-04",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475268084",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 25,
-      "appid": 4253770,
-      "name": "Muramasa: Revenant Blades",
-      "steam_url": "https://store.steampowered.com/app/4253770/",
-      "release_date": "2027-02-04",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475678968",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 26,
-      "appid": 2590240,
-      "name": "METRO 2039",
-      "steam_url": "https://store.steampowered.com/app/2590240/",
-      "release_date": "2027-02-05",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475607232",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 27,
-      "appid": 2849490,
-      "name": "Outward 2",
-      "steam_url": "https://store.steampowered.com/app/2849490/",
-      "release_date": "2027-02-08",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474436207",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 28,
-      "appid": 2365790,
-      "name": "Let's Build a Dungeon",
-      "steam_url": "https://store.steampowered.com/app/2365790/",
-      "release_date": "2027-02-11",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474669031",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 29,
-      "appid": 3558670,
-      "name": "Tomb Raider: Legacy of Atlantis",
-      "steam_url": "https://store.steampowered.com/app/3558670/",
-      "release_date": "2027-02-13",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475413308",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 30,
-      "appid": 1505940,
-      "name": "Orc Warchief: Strategy Story",
-      "steam_url": "https://store.steampowered.com/app/1505940/",
-      "release_date": "2027-02-16",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791468963834",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-11T02:15:00.443298Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 31,
-      "appid": 4416300,
-      "name": "Yu-Gi-Oh! TAG FORCE GX",
-      "steam_url": "https://store.steampowered.com/app/4416300/",
-      "release_date": "2027-02-16",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475819442",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-11T02:16:04.472038Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 32,
-      "appid": 2963950,
-      "name": "Persona 4 Revival",
-      "steam_url": "https://store.steampowered.com/app/2963950/",
-      "release_date": "2027-02-18",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475225120",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 33,
-      "appid": 3895110,
-      "name": "The Road of Dust and Sorrow",
-      "steam_url": "https://store.steampowered.com/app/3895110/",
-      "release_date": "2027-02-19",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475261653",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 34,
-      "appid": 2769570,
-      "name": "Fable",
-      "steam_url": "https://store.steampowered.com/app/2769570/",
-      "release_date": "2027-02-24",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474574962",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 35,
-      "appid": 1963680,
-      "name": "GUNDAM ROGUE ORBIT",
-      "steam_url": "https://store.steampowered.com/app/1963680/",
-      "release_date": "2027-03-05",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475674086",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 36,
-      "appid": 1173980,
-      "name": "Shadow of the Road",
-      "steam_url": "https://store.steampowered.com/app/1173980/",
-      "release_date": "2027-03-10",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791465515992",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-23T19:05:21.433714Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 37,
-      "appid": 3255110,
-      "name": "Grave Seasons",
-      "steam_url": "https://store.steampowered.com/app/3255110/",
-      "release_date": "2027-03-10",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474758916",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-11T05:14:14.092040Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 38,
-      "appid": 2141130,
-      "name": "Road Kings",
-      "steam_url": "https://store.steampowered.com/app/2141130/",
-      "release_date": "2027-03-12",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475268120",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 39,
-      "appid": 3462190,
-      "name": "PHASE ZERO",
-      "steam_url": "https://store.steampowered.com/app/3462190/",
-      "release_date": "2027-03-12",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475060665",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 40,
-      "appid": 744200,
-      "name": "Altiros",
-      "steam_url": "https://store.steampowered.com/app/744200/",
-      "release_date": "2027-03-16",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791462731337",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 41,
-      "appid": 3295000,
-      "name": "ReVamp",
-      "steam_url": "https://store.steampowered.com/app/3295000/",
-      "release_date": "2027-03-26",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475552502",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 42,
-      "appid": 3509420,
-      "name": "Planetbase 2",
-      "steam_url": "https://store.steampowered.com/app/3509420/",
-      "release_date": "2027-04-02",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475065696",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 43,
-      "appid": 3230960,
-      "name": "EXODUS",
-      "steam_url": "https://store.steampowered.com/app/3230960/",
-      "release_date": "2027-04-08",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475340775",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 44,
-      "appid": 4354570,
-      "name": "FINAL FANTASY VII REVELATION",
-      "steam_url": "https://store.steampowered.com/app/4354570/",
-      "release_date": "2027-04-08",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475681887",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 45,
-      "appid": 2153760,
-      "name": "Stronghold 4",
-      "steam_url": "https://store.steampowered.com/app/2153760/",
-      "release_date": "2027-04-20",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475676783",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-11T06:08:32.612515Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 46,
-      "appid": 2376260,
-      "name": "Mariachi Legends",
-      "steam_url": "https://store.steampowered.com/app/2376260/",
-      "release_date": "2027-04-27",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791473761770",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 47,
-      "appid": 2017940,
-      "name": "Pony Island 2: Panda Circus",
-      "steam_url": "https://store.steampowered.com/app/2017940/",
-      "release_date": "2027-04-28",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474302708",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 48,
       "appid": 4878590,
       "name": "Cidle Online",
       "steam_url": "https://store.steampowered.com/app/4878590/",
@@ -755,7 +97,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 49,
+      "position": 2,
       "appid": 5057540,
       "name": "Overrafted!",
       "steam_url": "https://store.steampowered.com/app/5057540/",
@@ -769,7 +111,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 50,
+      "position": 3,
       "appid": 5478030,
       "name": "Sleighline",
       "steam_url": "https://store.steampowered.com/app/5478030/",
@@ -783,7 +125,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 51,
+      "position": 4,
       "appid": 5604240,
       "name": "Necro Helix",
       "steam_url": "https://store.steampowered.com/app/5604240/",
@@ -797,7 +139,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 52,
+      "position": 5,
       "appid": 5252540,
       "name": "Days After",
       "steam_url": "https://store.steampowered.com/app/5252540/",
@@ -811,7 +153,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 53,
+      "position": 6,
       "appid": 5372790,
       "name": "Mini Grid",
       "steam_url": "https://store.steampowered.com/app/5372790/",
@@ -825,7 +167,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 54,
+      "position": 7,
       "appid": 5519040,
       "name": "Signal Wake",
       "steam_url": "https://store.steampowered.com/app/5519040/",
@@ -839,7 +181,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 55,
+      "position": 8,
       "appid": 5542370,
       "name": "Infernum",
       "steam_url": "https://store.steampowered.com/app/5542370/",
@@ -853,7 +195,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 56,
+      "position": 9,
       "appid": 5483680,
       "name": "PKclub",
       "steam_url": "https://store.steampowered.com/app/5483680/",
@@ -867,7 +209,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 57,
+      "position": 10,
       "appid": 5630320,
       "name": "俄罗斯方块2026",
       "steam_url": "https://store.steampowered.com/app/5630320/",
@@ -881,7 +223,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 58,
+      "position": 11,
       "appid": 5644180,
       "name": "Christmas Wonderland 17: Collector's Edition",
       "steam_url": "https://store.steampowered.com/app/5644180/",
@@ -895,7 +237,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 59,
+      "position": 12,
       "appid": 4129970,
       "name": "Late Night Chats",
       "steam_url": "https://store.steampowered.com/app/4129970/",
@@ -909,7 +251,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 60,
+      "position": 13,
       "appid": 4983380,
       "name": "The Demon Wins",
       "steam_url": "https://store.steampowered.com/app/4983380/",
@@ -923,7 +265,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 61,
+      "position": 14,
       "appid": 5042490,
       "name": "Space Squadron Command",
       "steam_url": "https://store.steampowered.com/app/5042490/",
@@ -937,7 +279,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 62,
+      "position": 15,
       "appid": 5315500,
       "name": "Frostwake: The Last Ember",
       "steam_url": "https://store.steampowered.com/app/5315500/",
@@ -951,7 +293,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 63,
+      "position": 16,
       "appid": 4502760,
       "name": "Beeline",
       "steam_url": "https://store.steampowered.com/app/4502760/",
@@ -965,7 +307,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 64,
+      "position": 17,
       "appid": 4891730,
       "name": "Somnium Space",
       "steam_url": "https://store.steampowered.com/app/4891730/",
@@ -979,7 +321,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 65,
+      "position": 18,
       "appid": 5137660,
       "name": "Let's Play Catch!",
       "steam_url": "https://store.steampowered.com/app/5137660/",
@@ -993,7 +335,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 66,
+      "position": 19,
       "appid": 5613730,
       "name": "Are You Sure?",
       "steam_url": "https://store.steampowered.com/app/5613730/",
@@ -1007,7 +349,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 67,
+      "position": 20,
       "appid": 4145560,
       "name": "Five Nights at Blackjack's",
       "steam_url": "https://store.steampowered.com/app/4145560/",
@@ -1021,7 +363,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 68,
+      "position": 21,
       "appid": 5634890,
       "name": "YomiChoice",
       "steam_url": "https://store.steampowered.com/app/5634890/",
@@ -1035,7 +377,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 69,
+      "position": 22,
       "appid": 3850110,
       "name": "Queen Ascension",
       "steam_url": "https://store.steampowered.com/app/3850110/",
@@ -1049,7 +391,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 70,
+      "position": 23,
       "appid": 5548420,
       "name": "苹果，金融与信任",
       "steam_url": "https://store.steampowered.com/app/5548420/",
@@ -1063,7 +405,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 71,
+      "position": 24,
       "appid": 5620030,
       "name": "Deskpocalypse: Idle ARPG",
       "steam_url": "https://store.steampowered.com/app/5620030/",
@@ -1077,7 +419,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 72,
+      "position": 25,
       "appid": 5650750,
       "name": "Frontier Command",
       "steam_url": "https://store.steampowered.com/app/5650750/",
@@ -1091,7 +433,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 73,
+      "position": 26,
       "appid": 5702090,
       "name": "Morketid",
       "steam_url": "https://store.steampowered.com/app/5702090/",
@@ -1105,7 +447,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 74,
+      "position": 27,
       "appid": 5037940,
       "name": "Linked Wheels",
       "steam_url": "https://store.steampowered.com/app/5037940/",
@@ -1119,7 +461,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 75,
+      "position": 28,
       "appid": 5254470,
       "name": "Down to Business",
       "steam_url": "https://store.steampowered.com/app/5254470/",
@@ -1133,7 +475,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 76,
+      "position": 29,
       "appid": 5491580,
       "name": "Oink & Coin",
       "steam_url": "https://store.steampowered.com/app/5491580/",
@@ -1147,7 +489,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 77,
+      "position": 30,
       "appid": 5580790,
       "name": "Hordestead",
       "steam_url": "https://store.steampowered.com/app/5580790/",
@@ -1161,7 +503,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 78,
+      "position": 31,
       "appid": 2934750,
       "name": "Brew Almighty",
       "steam_url": "https://store.steampowered.com/app/2934750/",
@@ -1175,7 +517,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 79,
+      "position": 32,
       "appid": 5346440,
       "name": "Territory Battle",
       "steam_url": "https://store.steampowered.com/app/5346440/",
@@ -1189,7 +531,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 80,
+      "position": 33,
       "appid": 5603580,
       "name": "Landlord Empire",
       "steam_url": "https://store.steampowered.com/app/5603580/",
@@ -1203,7 +545,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 81,
+      "position": 34,
       "appid": 3182410,
       "name": "Space Cat Forever",
       "steam_url": "https://store.steampowered.com/app/3182410/",
@@ -1217,7 +559,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 82,
+      "position": 35,
       "appid": 5489350,
       "name": "Galaxy Unwritten",
       "steam_url": "https://store.steampowered.com/app/5489350/",
@@ -1231,7 +573,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 83,
+      "position": 36,
       "appid": 5558940,
       "name": "Blood Rails",
       "steam_url": "https://store.steampowered.com/app/5558940/",
@@ -1245,7 +587,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 84,
+      "position": 37,
       "appid": 5089170,
       "name": "The Last Match",
       "steam_url": "https://store.steampowered.com/app/5089170/",
@@ -1259,7 +601,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 85,
+      "position": 38,
       "appid": 4883760,
       "name": "Wrong Landing: Reborn",
       "steam_url": "https://store.steampowered.com/app/4883760/",
@@ -1273,7 +615,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 86,
+      "position": 39,
       "appid": 5634680,
       "name": "The Book of Life and Death: Great Tang",
       "steam_url": "https://store.steampowered.com/app/5634680/",
@@ -1287,7 +629,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 87,
+      "position": 40,
       "appid": 5430380,
       "name": "Banker Milo: Tidy Up the Bank",
       "steam_url": "https://store.steampowered.com/app/5430380/",
@@ -1301,7 +643,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 88,
+      "position": 41,
       "appid": 5218030,
       "name": "OBABA: The Terror",
       "steam_url": "https://store.steampowered.com/app/5218030/",
@@ -1315,7 +657,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 89,
+      "position": 42,
       "appid": 5509280,
       "name": "Battle Toy Cars",
       "steam_url": "https://store.steampowered.com/app/5509280/",
@@ -1329,7 +671,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 90,
+      "position": 43,
       "appid": 5510770,
       "name": "Deep Pool",
       "steam_url": "https://store.steampowered.com/app/5510770/",
@@ -1343,7 +685,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 91,
+      "position": 44,
       "appid": 4838990,
       "name": "Cube Duty",
       "steam_url": "https://store.steampowered.com/app/4838990/",
@@ -1357,7 +699,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 92,
+      "position": 45,
       "appid": 4997850,
       "name": "Vital Decisions",
       "steam_url": "https://store.steampowered.com/app/4997850/",
@@ -1371,7 +713,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 93,
+      "position": 46,
       "appid": 5679220,
       "name": "Crown of Dice",
       "steam_url": "https://store.steampowered.com/app/5679220/",
@@ -1385,7 +727,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 94,
+      "position": 47,
       "appid": 5527810,
       "name": "Frenzy Paws",
       "steam_url": "https://store.steampowered.com/app/5527810/",
@@ -1399,7 +741,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 95,
+      "position": 48,
       "appid": 5445610,
       "name": "PROTECT MIEKO",
       "steam_url": "https://store.steampowered.com/app/5445610/",
@@ -1413,7 +755,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 96,
+      "position": 49,
       "appid": 5566330,
       "name": "Ium Idle Companions Odyssey",
       "steam_url": "https://store.steampowered.com/app/5566330/",
@@ -1427,7 +769,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 97,
+      "position": 50,
       "appid": 5174050,
       "name": "Alone in the Blizzard",
       "steam_url": "https://store.steampowered.com/app/5174050/",
@@ -1441,7 +783,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 98,
+      "position": 51,
       "appid": 5180720,
       "name": "Ocean Fish",
       "steam_url": "https://store.steampowered.com/app/5180720/",
@@ -1455,7 +797,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 99,
+      "position": 52,
       "appid": 5185870,
       "name": "Curse of the Dead",
       "steam_url": "https://store.steampowered.com/app/5185870/",
@@ -1469,7 +811,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 100,
+      "position": 53,
       "appid": 5202120,
       "name": "Stranded in Paradise",
       "steam_url": "https://store.steampowered.com/app/5202120/",
@@ -1483,7 +825,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 101,
+      "position": 54,
       "appid": 5208080,
       "name": "Gold Digging Simulator",
       "steam_url": "https://store.steampowered.com/app/5208080/",
@@ -1497,7 +839,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 102,
+      "position": 55,
       "appid": 5209450,
       "name": "Farmer Life",
       "steam_url": "https://store.steampowered.com/app/5209450/",
@@ -1511,7 +853,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 103,
+      "position": 56,
       "appid": 5213770,
       "name": "Grocery Store",
       "steam_url": "https://store.steampowered.com/app/5213770/",
@@ -1525,7 +867,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 104,
+      "position": 57,
       "appid": 5215180,
       "name": "Monster Survivors",
       "steam_url": "https://store.steampowered.com/app/5215180/",
@@ -1539,7 +881,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 105,
+      "position": 58,
       "appid": 5218960,
       "name": "Archer Survivors",
       "steam_url": "https://store.steampowered.com/app/5218960/",
@@ -1553,7 +895,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 106,
+      "position": 59,
       "appid": 5296130,
       "name": "Shooting Range",
       "steam_url": "https://store.steampowered.com/app/5296130/",
@@ -1567,7 +909,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 107,
+      "position": 60,
       "appid": 5312860,
       "name": "Volleyball",
       "steam_url": "https://store.steampowered.com/app/5312860/",
@@ -1581,7 +923,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 108,
+      "position": 61,
       "appid": 5314180,
       "name": "English Tracing Book",
       "steam_url": "https://store.steampowered.com/app/5314180/",
@@ -1595,7 +937,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 109,
+      "position": 62,
       "appid": 5319450,
       "name": "Drawing & Coloring",
       "steam_url": "https://store.steampowered.com/app/5319450/",
@@ -1609,7 +951,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 110,
+      "position": 63,
       "appid": 5390030,
       "name": "Alien Insect Invasion",
       "steam_url": "https://store.steampowered.com/app/5390030/",
@@ -1623,7 +965,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 111,
+      "position": 64,
       "appid": 5391140,
       "name": "Cute Avatar Dress Up",
       "steam_url": "https://store.steampowered.com/app/5391140/",
@@ -1637,7 +979,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 112,
+      "position": 65,
       "appid": 5392240,
       "name": "Desktop Little Pet",
       "steam_url": "https://store.steampowered.com/app/5392240/",
@@ -1651,7 +993,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 113,
+      "position": 66,
       "appid": 5399250,
       "name": "Las Vegas Craps",
       "steam_url": "https://store.steampowered.com/app/5399250/",
@@ -1665,7 +1007,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 114,
+      "position": 67,
       "appid": 5407500,
       "name": "Click the Red Button!",
       "steam_url": "https://store.steampowered.com/app/5407500/",
@@ -1679,7 +1021,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 115,
+      "position": 68,
       "appid": 5474560,
       "name": "Las Vegas Slots",
       "steam_url": "https://store.steampowered.com/app/5474560/",
@@ -1693,7 +1035,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 116,
+      "position": 69,
       "appid": 5486190,
       "name": "Football",
       "steam_url": "https://store.steampowered.com/app/5486190/",
@@ -1707,7 +1049,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 117,
+      "position": 70,
       "appid": 5511920,
       "name": "Monster Truck",
       "steam_url": "https://store.steampowered.com/app/5511920/",
@@ -1721,7 +1063,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 118,
+      "position": 71,
       "appid": 5530000,
       "name": "Ice Cream Maker",
       "steam_url": "https://store.steampowered.com/app/5530000/",
@@ -1735,7 +1077,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 119,
+      "position": 72,
       "appid": 5541370,
       "name": "Idle Heroes Clicker",
       "steam_url": "https://store.steampowered.com/app/5541370/",
@@ -1749,7 +1091,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 120,
+      "position": 73,
       "appid": 5543330,
       "name": "Casino Dragon Tiger",
       "steam_url": "https://store.steampowered.com/app/5543330/",
@@ -1763,7 +1105,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 121,
+      "position": 74,
       "appid": 5543340,
       "name": "Casino Sic Bo",
       "steam_url": "https://store.steampowered.com/app/5543340/",
@@ -1777,7 +1119,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 122,
+      "position": 75,
       "appid": 5544220,
       "name": "Go 3D",
       "steam_url": "https://store.steampowered.com/app/5544220/",
@@ -1791,7 +1133,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 123,
+      "position": 76,
       "appid": 5544780,
       "name": "My Cozy Village",
       "steam_url": "https://store.steampowered.com/app/5544780/",
@@ -1805,7 +1147,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 124,
+      "position": 77,
       "appid": 5548510,
       "name": "Snooker",
       "steam_url": "https://store.steampowered.com/app/5548510/",
@@ -1819,7 +1161,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 125,
+      "position": 78,
       "appid": 5333110,
       "name": "ViroSpore",
       "steam_url": "https://store.steampowered.com/app/5333110/",
@@ -1833,7 +1175,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 126,
+      "position": 79,
       "appid": 5359420,
       "name": "霞客行 Cloudfarer",
       "steam_url": "https://store.steampowered.com/app/5359420/",
@@ -1847,7 +1189,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 127,
+      "position": 80,
       "appid": 5386070,
       "name": "Oakenwall",
       "steam_url": "https://store.steampowered.com/app/5386070/",
@@ -1861,7 +1203,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 128,
+      "position": 81,
       "appid": 5642520,
       "name": "Chicken Trophy: Cozy Coop",
       "steam_url": "https://store.steampowered.com/app/5642520/",
@@ -1875,7 +1217,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 129,
+      "position": 82,
       "appid": 5066430,
       "name": "Sun Smith",
       "steam_url": "https://store.steampowered.com/app/5066430/",
@@ -1889,7 +1231,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 130,
+      "position": 83,
       "appid": 5234410,
       "name": "The Long Freeze",
       "steam_url": "https://store.steampowered.com/app/5234410/",

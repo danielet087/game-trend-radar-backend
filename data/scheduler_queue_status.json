@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-30T05:02:40.504054Z",
+  "generated_at": "2026-11-30T05:03:11.152138Z",
   "today_taipei": "2026-11-30",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
     "checkpoint_path": "experiments/steam_official_daily_catchup/checkpoint.json",
-    "checkpoint_updated_at": "2026-11-30T04:03:12.027407Z",
+    "checkpoint_updated_at": "2026-11-30T05:03:10.755836Z",
     "group_resolution_updated_at": "2026-11-16T23:40:12.254489Z",
     "candidate_state_updated_at": "2026-11-29T17:09:25.029225Z",
     "prefilter_updated_at": "2026-11-29T17:09:25.011824Z",
@@ -20,23 +20,23 @@
     "eligible_screened_at": "2026-11-29T17:09:25.912286+00:00",
     "added_from_daily": 0,
     "eligible_count": 3609,
-    "official_rechecks_pending": 0,
+    "official_rechecks_pending": 1,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 16,
-    "combined_pending_now": 0,
-    "likely_threshold_pending": 0,
+    "combined_pending_now": 1,
+    "likely_threshold_pending": 1,
     "completed_legacy": 408,
     "completed_new": 6365,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 0,
+    "normal_pending": 1,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 0,
-    "followers_ready_pending": 0,
+    "ready_pending": 1,
+    "followers_ready_pending": 1,
     "awaiting_group_pending": 0,
-    "total_pending": 0,
+    "total_pending": 1,
     "today_attempts": 32,
     "today_successes": 32,
     "today_429": 0
@@ -45,12 +45,12 @@
     "schema_version": 1,
     "date_taipei": "2026-11-30",
     "status": "completed",
-    "checked_at": "2026-11-30T05:02:40.504054+00:00",
+    "checked_at": "2026-11-30T13:03:11.152138+08:00",
     "needed": true,
     "planned_count": 1,
     "completed_count": 0,
     "remaining_count": 1,
-    "due_now_count": 0
+    "due_now_count": 1
   },
   "group_resolution_api_cooldown": {
     "attempts": 0,
@@ -63,25 +63,40 @@
     "active": false,
     "until": null,
     "reason": null,
-    "next_eligible_slot": null,
+    "next_eligible_slot": "2026-11-30T06:00:00Z",
     "schedule_taipei": "03:00–23:00 hourly"
   },
   "batch": {
     "active": false,
     "status": "finished",
-    "started_at": "2026-11-30T12:03:11.136956+08:00",
-    "last_updated_at": "2026-11-30T12:03:12.027407+08:00",
-    "finished_at": "2026-11-30T12:03:12.027407+08:00",
+    "started_at": "2026-11-30T13:03:09.826401+08:00",
+    "last_updated_at": "2026-11-30T13:03:10.755836+08:00",
+    "finished_at": "2026-11-30T13:03:10.755836+08:00",
     "stop_reason": "nothing_pending",
     "requests_this_run": 0,
     "official_new_this_run": 0,
     "http_429_this_run": 0,
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "run_id": "46350487821",
-    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46350487821"
+    "run_id": "46356731533",
+    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46356731533"
   },
-  "queue": [],
+  "queue": [
+    {
+      "position": 1,
+      "appid": 1830110,
+      "name": "THE SIGNAL: Stranded on Sirenis",
+      "steam_url": "https://store.steampowered.com/app/1830110/",
+      "release_date": "2027-02-05",
+      "source": "fresh_daily_prefilter_ge4000_pending_official",
+      "priority": false,
+      "state": "waiting",
+      "group_id64": "103582791474035185",
+      "group_resolution": null,
+      "last_attempt_at": "2026-11-28T05:03:10.611243Z",
+      "last_attempt_status": "ok"
+    }
+  ],
   "parked": [],
   "events": [
     {

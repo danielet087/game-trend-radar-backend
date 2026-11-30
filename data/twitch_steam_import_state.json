@@ -6105,16 +6105,16 @@
     },
     "4039200": {
       "status": "pending",
-      "updated_at": "2026-11-30T14:02:08.928757Z",
+      "updated_at": "2026-11-30T15:01:46.659840Z",
       "twitch_admission": {
         "schema_version": 1,
         "method": "twitch_igdb_external_steam_v1",
         "appid": 4039200,
         "twitch_game_id": "791047566",
         "igdb_id": "414975",
-        "checked_at": "2026-11-29T13:15:55Z",
-        "source_database_revision": "07399bb5ec5f2ff4cfcd28b079f71563684af06915231e2df914076f0610969c",
-        "source_database_generation": 2858,
+        "checked_at": "2026-11-30T14:15:10Z",
+        "source_database_revision": "16f7da64c8da85ddefe8d44ae5e9b0600c242e2c8a9256d6c2a9073bd51e4f0a",
+        "source_database_generation": 2860,
         "source_database_namespace": "danielet087/game-trend-radar@main",
         "source_enrollment": {
           "source": "igdb_first_release_date",
@@ -6126,8 +6126,8 @@
       "validation_version": 4,
       "follower_candidate": null,
       "reason": "steam_store_unavailable",
-      "retry_attempts": 257,
-      "retry_at": "2026-11-30T15:02:10.631625Z",
+      "retry_attempts": 258,
+      "retry_at": "2026-11-30T16:01:48.433184Z",
       "retry_source": "transient_backoff",
       "rate_limit_stage": null,
       "rate_limit_attempts": 0,
@@ -7185,8 +7185,41 @@
         "event_type": "steam_game_twitch_discovered",
         "http": 204
       }
+    },
+    "5189950": {
+      "status": "accepted",
+      "updated_at": "2026-11-30T15:01:46.659840Z",
+      "twitch_admission": {
+        "schema_version": 1,
+        "method": "twitch_igdb_external_steam_v1",
+        "appid": 5189950,
+        "twitch_game_id": "1026987837",
+        "igdb_id": "430605",
+        "checked_at": "2026-11-30T14:15:10Z",
+        "source_database_revision": "16f7da64c8da85ddefe8d44ae5e9b0600c242e2c8a9256d6c2a9073bd51e4f0a",
+        "source_database_generation": 2860,
+        "source_database_namespace": "danielet087/game-trend-radar@main",
+        "source_enrollment": {
+          "source": "igdb_first_release_date",
+          "observed_at": "2026-11-30T14:15:10Z",
+          "viewer_count": 11690,
+          "min_viewers": 7000
+        }
+      },
+      "validation_version": 4,
+      "follower_candidate": null,
+      "reason": "steam_verified",
+      "content_signature": "100e026e7cbbd987bcc4e5a9829e99b9107bbd8764a3df90ffc863e5ab64391d",
+      "followers": 2147,
+      "follower_checked_at": "2026-11-09T09:11:02.113545+08:00",
+      "retry_at": null,
+      "retry_attempts": 0,
+      "rate_limit_attempts": 0,
+      "rate_limit_stage": null,
+      "retry_source": null,
+      "retry_after": null
     }
   },
-  "updated_at": "2026-11-30T14:02:08.928757Z",
+  "updated_at": "2026-11-30T15:01:46.659840Z",
   "api_cooldowns": {}
 }

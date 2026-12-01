@@ -135,3 +135,24 @@ python -m radar_core.storage.data_home set --site database --git-projection fals
 ```
 
 改回 `git_projection: true` 就是退回：下一次發布會把資料庫最新版整份 push 回 Git。
+
+### 不用 Git 的工作目錄
+
+`radar_core.storage.workspace.DatabaseWorkspace` 可以直接交給 `publish_with_retry`，取代 `SubprocessGitRepository`。只給不再投影到 Git 的來源用：`data_home.json` 是 `git_projection: false`，或 `sources.py` 標成 database-only。還在投影的來源，在動任何檔案之前就拒絕（`GIT_PROJECTION_ON`）。
+
+```python
+from radar_core.storage.workspace import DatabaseWorkspace
+
+repository = DatabaseWorkspace(directory, "danielet087/game-trend-radar@main", disposable_workspace=True)
+receipt = publish_with_retry(repository, apply, paths=..., message=..., input_revision=..., payload_revision=...)
+```
+
+- 每次嘗試都先把資料庫最新快照寫進目錄，再跑同一個 `apply`，用檔案指紋確認只改了 owned 路徑，最後算出差異，對讀到的世代做 compare-and-swap 寫進資料庫。別人先寫入時就 `STALE_GENERATION` 重試。全程不 clone、不 fetch、不 push，不需要 Git token。
+- operation ID 跟 Git 發布器一樣，所以同一批資料換寫法重跑，會被認成同一個 operation。兩種寫法寫進資料庫的內容一模一樣，測試有比對。
+- 回條：`published_revision` 和 `head_revision()` 都是資料庫 manifest 摘要。`changed` 表示這次提交讓來源快照改變；重跑或空的 `apply` 都是 `false`。
+- 目錄用 `.radar-workspace.json` 記下上次寫入的快照。
+  - 不是從資料庫寫入的檔（例如工作先放進去的輸入）會保留，`apply` 不能改，快照也不能覆蓋（`PublicationScopeError`）。
+  - 上次寫入、但這次不 owned 的檔如果被改過，也會拒絕。
+  - symlink 的規則跟 Git 版相同。
+  - 一個目錄只放一個來源。
+- 只需要讀輸入的工作，用 `hydrate_directory(directory, source)` 或 `python -m radar_core.storage.workspace hydrate --root DIR --source SRC`。它把最新快照寫進目錄（目錄不存在會建立），之後的發布就從這份開始。

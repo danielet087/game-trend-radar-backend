@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T04:02:33.024789Z",
+  "generated_at": "2026-12-01T04:05:32.225116Z",
   "today_taipei": "2026-12-01",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
     "checkpoint_path": "experiments/steam_official_daily_catchup/checkpoint.json",
-    "checkpoint_updated_at": "2026-12-01T03:05:28.438187Z",
+    "checkpoint_updated_at": "2026-12-01T04:05:31.888084Z",
     "group_resolution_updated_at": "2026-11-16T23:40:12.254489Z",
     "candidate_state_updated_at": "2026-11-30T17:04:22.319920Z",
     "prefilter_updated_at": "2026-11-30T17:04:22.301936Z",
     "eligible_screened_at": "2026-11-30T17:04:23.191331Z",
     "twitch_import_updated_at": "2026-12-01T03:06:24.952147Z",
-    "last_official_success_at": "2026-12-01T03:05:28.288427Z",
+    "last_official_success_at": "2026-12-01T04:05:31.741141Z",
     "queue_projection": "official_collector_make_queue"
   },
   "source_status": {
@@ -23,29 +23,29 @@
     "official_rechecks_pending": 0,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 16,
-    "combined_pending_now": 29,
+    "combined_pending_now": 23,
     "likely_threshold_pending": 0,
     "completed_legacy": 408,
-    "completed_new": 6419,
+    "completed_new": 6425,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 29,
+    "normal_pending": 23,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 29,
-    "followers_ready_pending": 29,
+    "ready_pending": 23,
+    "followers_ready_pending": 23,
     "awaiting_group_pending": 0,
-    "total_pending": 29,
-    "today_attempts": 54,
-    "today_successes": 54,
+    "total_pending": 23,
+    "today_attempts": 60,
+    "today_successes": 60,
     "today_429": 0
   },
   "follower_recheck_plan": {
     "schema_version": 1,
     "date_taipei": "2026-12-01",
     "status": "completed",
-    "checked_at": "2026-12-01T04:02:33.024789+00:00",
+    "checked_at": "2026-12-01T12:05:32.225116+08:00",
     "needed": false,
     "planned_count": 0,
     "completed_count": 0,
@@ -69,107 +69,23 @@
   "batch": {
     "active": false,
     "status": "finished",
-    "started_at": "2026-12-01T11:02:57.185625+08:00",
-    "last_updated_at": "2026-12-01T11:05:28.438187+08:00",
-    "finished_at": "2026-12-01T11:05:28.438187+08:00",
+    "started_at": "2026-12-01T12:03:00.878093+08:00",
+    "last_updated_at": "2026-12-01T12:05:31.888084+08:00",
+    "finished_at": "2026-12-01T12:05:31.888084+08:00",
     "stop_reason": "batch_request_limit",
-    "last_appid": 5208080,
-    "last_name": "Gold Digging Simulator",
+    "last_appid": 5312860,
+    "last_name": "Volleyball",
     "requests_this_run": 6,
     "official_new_this_run": 6,
     "http_429_this_run": 0,
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "run_id": "46565291643",
-    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46565291643"
+    "run_id": "46572586561",
+    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46572586561"
   },
   "queue": [
     {
       "position": 1,
-      "appid": 5209450,
-      "name": "Farmer Life",
-      "steam_url": "https://store.steampowered.com/app/5209450/",
-      "release_date": "2027-03-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475836802",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 2,
-      "appid": 5213770,
-      "name": "Grocery Store",
-      "steam_url": "https://store.steampowered.com/app/5213770/",
-      "release_date": "2027-03-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475836803",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 3,
-      "appid": 5215180,
-      "name": "Monster Survivors",
-      "steam_url": "https://store.steampowered.com/app/5215180/",
-      "release_date": "2027-03-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475826750",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 4,
-      "appid": 5218960,
-      "name": "Archer Survivors",
-      "steam_url": "https://store.steampowered.com/app/5218960/",
-      "release_date": "2027-03-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475826751",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 5,
-      "appid": 5296130,
-      "name": "Shooting Range",
-      "steam_url": "https://store.steampowered.com/app/5296130/",
-      "release_date": "2027-03-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476013116",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 6,
-      "appid": 5312860,
-      "name": "Volleyball",
-      "steam_url": "https://store.steampowered.com/app/5312860/",
-      "release_date": "2027-03-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476099110",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 7,
       "appid": 5314180,
       "name": "English Tracing Book",
       "steam_url": "https://store.steampowered.com/app/5314180/",
@@ -183,7 +99,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 8,
+      "position": 2,
       "appid": 5319450,
       "name": "Drawing & Coloring",
       "steam_url": "https://store.steampowered.com/app/5319450/",
@@ -197,7 +113,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 9,
+      "position": 3,
       "appid": 5390030,
       "name": "Alien Insect Invasion",
       "steam_url": "https://store.steampowered.com/app/5390030/",
@@ -211,7 +127,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 10,
+      "position": 4,
       "appid": 5391140,
       "name": "Cute Avatar Dress Up",
       "steam_url": "https://store.steampowered.com/app/5391140/",
@@ -225,7 +141,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 11,
+      "position": 5,
       "appid": 5392240,
       "name": "Desktop Little Pet",
       "steam_url": "https://store.steampowered.com/app/5392240/",
@@ -239,7 +155,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 12,
+      "position": 6,
       "appid": 5399250,
       "name": "Las Vegas Craps",
       "steam_url": "https://store.steampowered.com/app/5399250/",
@@ -253,7 +169,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 13,
+      "position": 7,
       "appid": 5407500,
       "name": "Click the Red Button!",
       "steam_url": "https://store.steampowered.com/app/5407500/",
@@ -267,7 +183,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 14,
+      "position": 8,
       "appid": 5474560,
       "name": "Las Vegas Slots",
       "steam_url": "https://store.steampowered.com/app/5474560/",
@@ -281,7 +197,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 15,
+      "position": 9,
       "appid": 5486190,
       "name": "Football",
       "steam_url": "https://store.steampowered.com/app/5486190/",
@@ -295,7 +211,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 16,
+      "position": 10,
       "appid": 5511920,
       "name": "Monster Truck",
       "steam_url": "https://store.steampowered.com/app/5511920/",
@@ -309,7 +225,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 17,
+      "position": 11,
       "appid": 5530000,
       "name": "Ice Cream Maker",
       "steam_url": "https://store.steampowered.com/app/5530000/",
@@ -323,7 +239,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 18,
+      "position": 12,
       "appid": 5541370,
       "name": "Idle Heroes Clicker",
       "steam_url": "https://store.steampowered.com/app/5541370/",
@@ -337,7 +253,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 19,
+      "position": 13,
       "appid": 5543330,
       "name": "Casino Dragon Tiger",
       "steam_url": "https://store.steampowered.com/app/5543330/",
@@ -351,7 +267,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 20,
+      "position": 14,
       "appid": 5543340,
       "name": "Casino Sic Bo",
       "steam_url": "https://store.steampowered.com/app/5543340/",
@@ -365,7 +281,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 21,
+      "position": 15,
       "appid": 5544220,
       "name": "Go 3D",
       "steam_url": "https://store.steampowered.com/app/5544220/",
@@ -379,7 +295,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 22,
+      "position": 16,
       "appid": 5544780,
       "name": "My Cozy Village",
       "steam_url": "https://store.steampowered.com/app/5544780/",
@@ -393,7 +309,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 23,
+      "position": 17,
       "appid": 5548510,
       "name": "Snooker",
       "steam_url": "https://store.steampowered.com/app/5548510/",
@@ -407,7 +323,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 24,
+      "position": 18,
       "appid": 5333110,
       "name": "ViroSpore",
       "steam_url": "https://store.steampowered.com/app/5333110/",
@@ -421,7 +337,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 25,
+      "position": 19,
       "appid": 5359420,
       "name": "霞客行 Cloudfarer",
       "steam_url": "https://store.steampowered.com/app/5359420/",
@@ -435,7 +351,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 26,
+      "position": 20,
       "appid": 5386070,
       "name": "Oakenwall",
       "steam_url": "https://store.steampowered.com/app/5386070/",
@@ -449,7 +365,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 27,
+      "position": 21,
       "appid": 5642520,
       "name": "Chicken Trophy: Cozy Coop",
       "steam_url": "https://store.steampowered.com/app/5642520/",
@@ -463,7 +379,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 28,
+      "position": 22,
       "appid": 5066430,
       "name": "Sun Smith",
       "steam_url": "https://store.steampowered.com/app/5066430/",
@@ -477,7 +393,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 29,
+      "position": 23,
       "appid": 5234410,
       "name": "The Long Freeze",
       "steam_url": "https://store.steampowered.com/app/5234410/",
@@ -493,84 +409,6 @@
   ],
   "parked": [],
   "events": [
-    {
-      "at": "2026-11-29T02:02:56.928124Z",
-      "kind": "official_attempt",
-      "appid": 5639140,
-      "name": "Deadball DX",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 1,
-      "retry_at": null,
-      "run_id": "46213729956",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46213729956"
-    },
-    {
-      "at": "2026-11-29T02:03:26.928274Z",
-      "kind": "official_attempt",
-      "appid": 4860500,
-      "name": "Man I Just Wanna Live",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 185,
-      "retry_at": null,
-      "run_id": "46213729956",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46213729956"
-    },
-    {
-      "at": "2026-11-29T02:03:56.928364Z",
-      "kind": "official_attempt",
-      "appid": 5428740,
-      "name": "Supervite",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 14,
-      "retry_at": null,
-      "run_id": "46213729956",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46213729956"
-    },
-    {
-      "at": "2026-11-29T02:04:26.928502Z",
-      "kind": "official_attempt",
-      "appid": 5647110,
-      "name": "Jellyfront",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 1,
-      "retry_at": null,
-      "run_id": "46213729956",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46213729956"
-    },
-    {
-      "at": "2026-11-29T02:04:56.928626Z",
-      "kind": "official_attempt",
-      "appid": 5375750,
-      "name": "Terradune: Reclamation",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 3,
-      "retry_at": null,
-      "run_id": "46213729956",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46213729956"
-    },
-    {
-      "at": "2026-11-29T02:05:26.928755Z",
-      "kind": "official_attempt",
-      "appid": 5376520,
-      "name": "Tiny Shaders",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 6,
-      "retry_at": null,
-      "run_id": "46213729956",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46213729956"
-    },
     {
       "at": "2026-11-29T03:02:50.969139Z",
       "kind": "official_attempt",
@@ -1792,6 +1630,84 @@
       "retry_at": null,
       "run_id": "46565291643",
       "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46565291643"
+    },
+    {
+      "at": "2026-12-01T04:03:01.637195Z",
+      "kind": "official_attempt",
+      "appid": 5209450,
+      "name": "Farmer Life",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 13,
+      "retry_at": null,
+      "run_id": "46572586561",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46572586561"
+    },
+    {
+      "at": "2026-12-01T04:03:31.637321Z",
+      "kind": "official_attempt",
+      "appid": 5213770,
+      "name": "Grocery Store",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 17,
+      "retry_at": null,
+      "run_id": "46572586561",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46572586561"
+    },
+    {
+      "at": "2026-12-01T04:04:01.637438Z",
+      "kind": "official_attempt",
+      "appid": 5215180,
+      "name": "Monster Survivors",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 13,
+      "retry_at": null,
+      "run_id": "46572586561",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46572586561"
+    },
+    {
+      "at": "2026-12-01T04:04:31.637556Z",
+      "kind": "official_attempt",
+      "appid": 5218960,
+      "name": "Archer Survivors",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 15,
+      "retry_at": null,
+      "run_id": "46572586561",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46572586561"
+    },
+    {
+      "at": "2026-12-01T04:05:01.637670Z",
+      "kind": "official_attempt",
+      "appid": 5296130,
+      "name": "Shooting Range",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 21,
+      "retry_at": null,
+      "run_id": "46572586561",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46572586561"
+    },
+    {
+      "at": "2026-12-01T04:05:31.637783Z",
+      "kind": "official_attempt",
+      "appid": 5312860,
+      "name": "Volleyball",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 12,
+      "retry_at": null,
+      "run_id": "46572586561",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46572586561"
     }
   ],
   "events_limit": 100

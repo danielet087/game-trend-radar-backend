@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T05:02:16.654344Z",
+  "generated_at": "2026-12-01T05:05:13.608068Z",
   "today_taipei": "2026-12-01",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
     "checkpoint_path": "experiments/steam_official_daily_catchup/checkpoint.json",
-    "checkpoint_updated_at": "2026-12-01T04:05:31.888084Z",
+    "checkpoint_updated_at": "2026-12-01T05:05:13.306016Z",
     "group_resolution_updated_at": "2026-11-16T23:40:12.254489Z",
     "candidate_state_updated_at": "2026-11-30T17:04:22.319920Z",
     "prefilter_updated_at": "2026-11-30T17:04:22.301936Z",
     "eligible_screened_at": "2026-11-30T17:04:23.191331Z",
     "twitch_import_updated_at": "2026-12-01T04:06:31.374235Z",
-    "last_official_success_at": "2026-12-01T04:05:31.741141Z",
+    "last_official_success_at": "2026-12-01T05:05:13.172144Z",
     "queue_projection": "official_collector_make_queue"
   },
   "source_status": {
@@ -23,29 +23,29 @@
     "official_rechecks_pending": 0,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 16,
-    "combined_pending_now": 23,
+    "combined_pending_now": 17,
     "likely_threshold_pending": 0,
     "completed_legacy": 408,
-    "completed_new": 6425,
+    "completed_new": 6431,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 23,
+    "normal_pending": 17,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 23,
-    "followers_ready_pending": 23,
+    "ready_pending": 17,
+    "followers_ready_pending": 17,
     "awaiting_group_pending": 0,
-    "total_pending": 23,
-    "today_attempts": 60,
-    "today_successes": 60,
+    "total_pending": 17,
+    "today_attempts": 66,
+    "today_successes": 66,
     "today_429": 0
   },
   "follower_recheck_plan": {
     "schema_version": 1,
     "date_taipei": "2026-12-01",
     "status": "completed",
-    "checked_at": "2026-12-01T05:02:16.654344+00:00",
+    "checked_at": "2026-12-01T13:05:13.608068+08:00",
     "needed": false,
     "planned_count": 0,
     "completed_count": 0,
@@ -69,107 +69,23 @@
   "batch": {
     "active": false,
     "status": "finished",
-    "started_at": "2026-12-01T12:03:00.878093+08:00",
-    "last_updated_at": "2026-12-01T12:05:31.888084+08:00",
-    "finished_at": "2026-12-01T12:05:31.888084+08:00",
+    "started_at": "2026-12-01T13:02:42.391806+08:00",
+    "last_updated_at": "2026-12-01T13:05:13.306016+08:00",
+    "finished_at": "2026-12-01T13:05:13.306016+08:00",
     "stop_reason": "batch_request_limit",
-    "last_appid": 5312860,
-    "last_name": "Volleyball",
+    "last_appid": 5399250,
+    "last_name": "Las Vegas Craps",
     "requests_this_run": 6,
     "official_new_this_run": 6,
     "http_429_this_run": 0,
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "run_id": "46572586561",
-    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46572586561"
+    "run_id": "46579789506",
+    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46579789506"
   },
   "queue": [
     {
       "position": 1,
-      "appid": 5314180,
-      "name": "English Tracing Book",
-      "steam_url": "https://store.steampowered.com/app/5314180/",
-      "release_date": "2027-03-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476144818",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 2,
-      "appid": 5319450,
-      "name": "Drawing & Coloring",
-      "steam_url": "https://store.steampowered.com/app/5319450/",
-      "release_date": "2027-03-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476144822",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 3,
-      "appid": 5390030,
-      "name": "Alien Insect Invasion",
-      "steam_url": "https://store.steampowered.com/app/5390030/",
-      "release_date": "2027-03-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476099109",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 4,
-      "appid": 5391140,
-      "name": "Cute Avatar Dress Up",
-      "steam_url": "https://store.steampowered.com/app/5391140/",
-      "release_date": "2027-03-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476099106",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 5,
-      "appid": 5392240,
-      "name": "Desktop Little Pet",
-      "steam_url": "https://store.steampowered.com/app/5392240/",
-      "release_date": "2027-03-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476166666",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 6,
-      "appid": 5399250,
-      "name": "Las Vegas Craps",
-      "steam_url": "https://store.steampowered.com/app/5399250/",
-      "release_date": "2027-03-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476099102",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 7,
       "appid": 5407500,
       "name": "Click the Red Button!",
       "steam_url": "https://store.steampowered.com/app/5407500/",
@@ -183,7 +99,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 8,
+      "position": 2,
       "appid": 5474560,
       "name": "Las Vegas Slots",
       "steam_url": "https://store.steampowered.com/app/5474560/",
@@ -197,7 +113,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 9,
+      "position": 3,
       "appid": 5486190,
       "name": "Football",
       "steam_url": "https://store.steampowered.com/app/5486190/",
@@ -211,7 +127,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 10,
+      "position": 4,
       "appid": 5511920,
       "name": "Monster Truck",
       "steam_url": "https://store.steampowered.com/app/5511920/",
@@ -225,7 +141,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 11,
+      "position": 5,
       "appid": 5530000,
       "name": "Ice Cream Maker",
       "steam_url": "https://store.steampowered.com/app/5530000/",
@@ -239,7 +155,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 12,
+      "position": 6,
       "appid": 5541370,
       "name": "Idle Heroes Clicker",
       "steam_url": "https://store.steampowered.com/app/5541370/",
@@ -253,7 +169,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 13,
+      "position": 7,
       "appid": 5543330,
       "name": "Casino Dragon Tiger",
       "steam_url": "https://store.steampowered.com/app/5543330/",
@@ -267,7 +183,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 14,
+      "position": 8,
       "appid": 5543340,
       "name": "Casino Sic Bo",
       "steam_url": "https://store.steampowered.com/app/5543340/",
@@ -281,7 +197,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 15,
+      "position": 9,
       "appid": 5544220,
       "name": "Go 3D",
       "steam_url": "https://store.steampowered.com/app/5544220/",
@@ -295,7 +211,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 16,
+      "position": 10,
       "appid": 5544780,
       "name": "My Cozy Village",
       "steam_url": "https://store.steampowered.com/app/5544780/",
@@ -309,7 +225,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 17,
+      "position": 11,
       "appid": 5548510,
       "name": "Snooker",
       "steam_url": "https://store.steampowered.com/app/5548510/",
@@ -323,7 +239,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 18,
+      "position": 12,
       "appid": 5333110,
       "name": "ViroSpore",
       "steam_url": "https://store.steampowered.com/app/5333110/",
@@ -337,7 +253,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 19,
+      "position": 13,
       "appid": 5359420,
       "name": "霞客行 Cloudfarer",
       "steam_url": "https://store.steampowered.com/app/5359420/",
@@ -351,7 +267,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 20,
+      "position": 14,
       "appid": 5386070,
       "name": "Oakenwall",
       "steam_url": "https://store.steampowered.com/app/5386070/",
@@ -365,7 +281,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 21,
+      "position": 15,
       "appid": 5642520,
       "name": "Chicken Trophy: Cozy Coop",
       "steam_url": "https://store.steampowered.com/app/5642520/",
@@ -379,7 +295,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 22,
+      "position": 16,
       "appid": 5066430,
       "name": "Sun Smith",
       "steam_url": "https://store.steampowered.com/app/5066430/",
@@ -393,7 +309,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 23,
+      "position": 17,
       "appid": 5234410,
       "name": "The Long Freeze",
       "steam_url": "https://store.steampowered.com/app/5234410/",
@@ -409,84 +325,6 @@
   ],
   "parked": [],
   "events": [
-    {
-      "at": "2026-11-29T03:02:50.969139Z",
-      "kind": "official_attempt",
-      "appid": 2155070,
-      "name": "Fate/EXTRA Record",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 4317,
-      "retry_at": null,
-      "run_id": "46218340561",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46218340561"
-    },
-    {
-      "at": "2026-11-29T03:03:20.969264Z",
-      "kind": "official_attempt",
-      "appid": 4993970,
-      "name": "Holy Warriors : The Rift",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 4,
-      "retry_at": null,
-      "run_id": "46218340561",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46218340561"
-    },
-    {
-      "at": "2026-11-29T03:03:50.969377Z",
-      "kind": "official_attempt",
-      "appid": 5577910,
-      "name": "It's a Montage",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 2,
-      "retry_at": null,
-      "run_id": "46218340561",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46218340561"
-    },
-    {
-      "at": "2026-11-29T04:02:33.794666Z",
-      "kind": "official_attempt",
-      "appid": 4193690,
-      "name": "Terranigma",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 3553,
-      "retry_at": null,
-      "run_id": "46222841602",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46222841602"
-    },
-    {
-      "at": "2026-11-29T04:03:03.794791Z",
-      "kind": "official_attempt",
-      "appid": 5066840,
-      "name": "Hack You",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 3025,
-      "retry_at": null,
-      "run_id": "46222841602",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46222841602"
-    },
-    {
-      "at": "2026-11-29T04:03:33.794950Z",
-      "kind": "official_attempt",
-      "appid": 4214960,
-      "name": "Romancing SaGa 3: Destinies United",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 4222,
-      "retry_at": null,
-      "run_id": "46222841602",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46222841602"
-    },
     {
       "at": "2026-11-29T04:04:03.795105Z",
       "kind": "official_attempt",
@@ -1708,6 +1546,84 @@
       "retry_at": null,
       "run_id": "46572586561",
       "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46572586561"
+    },
+    {
+      "at": "2026-12-01T05:02:43.057460Z",
+      "kind": "official_attempt",
+      "appid": 5314180,
+      "name": "English Tracing Book",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 12,
+      "retry_at": null,
+      "run_id": "46579789506",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46579789506"
+    },
+    {
+      "at": "2026-12-01T05:03:13.057637Z",
+      "kind": "official_attempt",
+      "appid": 5319450,
+      "name": "Drawing & Coloring",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 12,
+      "retry_at": null,
+      "run_id": "46579789506",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46579789506"
+    },
+    {
+      "at": "2026-12-01T05:03:43.057806Z",
+      "kind": "official_attempt",
+      "appid": 5390030,
+      "name": "Alien Insect Invasion",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 15,
+      "retry_at": null,
+      "run_id": "46579789506",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46579789506"
+    },
+    {
+      "at": "2026-12-01T05:04:13.058010Z",
+      "kind": "official_attempt",
+      "appid": 5391140,
+      "name": "Cute Avatar Dress Up",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 13,
+      "retry_at": null,
+      "run_id": "46579789506",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46579789506"
+    },
+    {
+      "at": "2026-12-01T05:04:43.058180Z",
+      "kind": "official_attempt",
+      "appid": 5392240,
+      "name": "Desktop Little Pet",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 12,
+      "retry_at": null,
+      "run_id": "46579789506",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46579789506"
+    },
+    {
+      "at": "2026-12-01T05:05:13.058283Z",
+      "kind": "official_attempt",
+      "appid": 5399250,
+      "name": "Las Vegas Craps",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 12,
+      "retry_at": null,
+      "run_id": "46579789506",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/46579789506"
     }
   ],
   "events_limit": 100

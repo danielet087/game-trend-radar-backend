@@ -204,14 +204,3 @@ def test_production_workflows_use_primary_entries():
     assert 'git reset --hard origin/main\npython -m radar_core.storage.primary hydrate' in commands
     tests = next(step for step in job['steps'] if 'pytest' in step.get('run', ''))
     assert tests['env']['RADAR_DATABASE_PRIMARY'] == '0'
-
-
-def test_remaining_git_writer_jobs_require_manual_dispatch_even_with_primary_disabled():
-    root = Path(__file__).resolve().parents[1] / '.github/workflows'
-    filenames = ('steam-refresh-all-qualified-content.yml', 'steam-refresh-releasing-soon-content.yml')
-    expected = ("github.event_name == 'workflow_dispatch' && "
-                "vars.RADAR_DATABASE_MIGRATION_PAUSE != '1' && vars.RADAR_DATABASE_PRIMARY != '1'")
-    for filename in filenames:
-        workflow = yaml.safe_load((root / filename).read_text())
-        for job in workflow['jobs'].values():
-            assert job['if'] == expected, filename

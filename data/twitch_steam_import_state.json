@@ -6105,16 +6105,16 @@
     },
     "4039200": {
       "status": "pending",
-      "updated_at": "2026-12-02T15:02:06.475934Z",
+      "updated_at": "2026-12-02T19:01:53.059631Z",
       "twitch_admission": {
         "schema_version": 1,
         "method": "twitch_igdb_external_steam_v1",
         "appid": 4039200,
         "twitch_game_id": "791047566",
         "igdb_id": "414975",
-        "checked_at": "2026-12-01T15:12:36Z",
-        "source_database_revision": "bbd09f5e3b40e13ef876fefb52da2bb8cef16c79618fe241248addccb6c15c4b",
-        "source_database_generation": 2994,
+        "checked_at": "2026-12-02T15:14:00Z",
+        "source_database_revision": "5c3a5687869d06a470585a8243853fd08f63c6a05fa6b67c7bc1c3e7054dba86",
+        "source_database_generation": 3005,
         "source_database_namespace": "danielet087/game-trend-radar@main",
         "source_enrollment": {
           "source": "igdb_first_release_date",
@@ -6126,8 +6126,8 @@
       "validation_version": 4,
       "follower_candidate": null,
       "reason": "steam_store_unavailable",
-      "retry_attempts": 291,
-      "retry_at": "2026-12-02T16:02:08.193485Z",
+      "retry_attempts": 292,
+      "retry_at": "2026-12-02T20:01:54.761783Z",
       "retry_source": "transient_backoff",
       "rate_limit_stage": null,
       "rate_limit_attempts": 0,
@@ -7431,8 +7431,74 @@
         "event_type": "steam_game_twitch_discovered",
         "http": 204
       }
+    },
+    "4084710": {
+      "status": "accepted",
+      "updated_at": "2026-12-02T19:01:53.059631Z",
+      "twitch_admission": {
+        "schema_version": 1,
+        "method": "twitch_igdb_external_steam_v1",
+        "appid": 4084710,
+        "twitch_game_id": "436018782",
+        "igdb_id": "404044",
+        "checked_at": "2026-12-02T16:13:21Z",
+        "source_database_revision": "5c3a5687869d06a470585a8243853fd08f63c6a05fa6b67c7bc1c3e7054dba86",
+        "source_database_generation": 3005,
+        "source_database_namespace": "danielet087/game-trend-radar@main",
+        "source_enrollment": {
+          "source": "igdb_first_release_date",
+          "observed_at": "2026-12-02T16:13:21Z",
+          "viewer_count": 13785,
+          "min_viewers": 7000
+        }
+      },
+      "validation_version": 4,
+      "follower_candidate": null,
+      "reason": "steam_verified",
+      "content_signature": "5a7b32ddda093b4990c7ef7fe39a95f51726dba4df03f745118219ae236fb730",
+      "followers": 9714,
+      "follower_checked_at": "2026-09-22T16:17:00.553789+08:00",
+      "retry_at": null,
+      "retry_attempts": 0,
+      "rate_limit_attempts": 0,
+      "rate_limit_stage": null,
+      "retry_source": null,
+      "retry_after": null
+    },
+    "5460910": {
+      "status": "accepted",
+      "updated_at": "2026-12-02T19:01:53.059631Z",
+      "twitch_admission": {
+        "schema_version": 1,
+        "method": "twitch_igdb_external_steam_v1",
+        "appid": 5460910,
+        "twitch_game_id": "1446607878",
+        "igdb_id": "428713",
+        "checked_at": "2026-12-02T17:12:05Z",
+        "source_database_revision": "5c3a5687869d06a470585a8243853fd08f63c6a05fa6b67c7bc1c3e7054dba86",
+        "source_database_generation": 3005,
+        "source_database_namespace": "danielet087/game-trend-radar@main",
+        "source_enrollment": {
+          "source": "igdb_first_release_date",
+          "observed_at": "2026-12-02T17:12:05Z",
+          "viewer_count": 18316,
+          "min_viewers": 7000
+        }
+      },
+      "validation_version": 4,
+      "follower_candidate": null,
+      "reason": "twitch_verified",
+      "content_signature": "9d8c1480beec9d1df84248694082be0e687cbab144eb019cdf99682c2509ef29",
+      "followers": null,
+      "follower_checked_at": null,
+      "retry_at": null,
+      "retry_attempts": 0,
+      "rate_limit_attempts": 0,
+      "rate_limit_stage": null,
+      "retry_source": null,
+      "retry_after": null
     }
   },
-  "updated_at": "2026-12-02T15:02:06.475934Z",
+  "updated_at": "2026-12-02T19:01:53.059631Z",
   "api_cooldowns": {}
 }

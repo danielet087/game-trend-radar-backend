@@ -6105,16 +6105,16 @@
     },
     "4039200": {
       "status": "pending",
-      "updated_at": "2026-12-03T14:03:40.144251Z",
+      "updated_at": "2026-12-03T19:01:48.964753Z",
       "twitch_admission": {
         "schema_version": 1,
         "method": "twitch_igdb_external_steam_v1",
         "appid": 4039200,
         "twitch_game_id": "791047566",
         "igdb_id": "414975",
-        "checked_at": "2026-12-02T15:14:00Z",
-        "source_database_revision": "6abe3442c3925aa9f6bb7d53a0f3d030f1d71fbe2a869323cbe01d42b926a722",
-        "source_database_generation": 3060,
+        "checked_at": "2026-12-03T16:12:25Z",
+        "source_database_revision": "b1a999cde8ead4f7304fa7a2f873d0c027ac3ae632638f81160d73a18ff86c11",
+        "source_database_generation": 3074,
         "source_database_namespace": "danielet087/game-trend-radar@main",
         "source_enrollment": {
           "source": "igdb_first_release_date",
@@ -6126,8 +6126,8 @@
       "validation_version": 4,
       "follower_candidate": null,
       "reason": "steam_store_unavailable",
-      "retry_attempts": 307,
-      "retry_at": "2026-12-03T15:03:41.824954Z",
+      "retry_attempts": 308,
+      "retry_at": "2026-12-03T20:01:50.747585Z",
       "retry_source": "transient_backoff",
       "rate_limit_stage": null,
       "rate_limit_attempts": 0,
@@ -7636,8 +7636,36 @@
         "event_type": "steam_game_twitch_discovered",
         "http": 204
       }
+    },
+    "5668510": {
+      "status": "pending",
+      "updated_at": "2026-12-03T19:01:48.964753Z",
+      "twitch_admission": {
+        "schema_version": 1,
+        "method": "twitch_igdb_external_steam_v1",
+        "appid": 5668510,
+        "twitch_game_id": "1849276013",
+        "igdb_id": "429643",
+        "checked_at": "2026-12-03T16:12:25Z",
+        "source_database_revision": "b1a999cde8ead4f7304fa7a2f873d0c027ac3ae632638f81160d73a18ff86c11",
+        "source_database_generation": 3074,
+        "source_database_namespace": "danielet087/game-trend-radar@main",
+        "source_enrollment": {
+          "source": "igdb_first_release_date",
+          "observed_at": "2026-11-18T03:17:52Z",
+          "viewer_count": 21673,
+          "min_viewers": 7000
+        }
+      },
+      "validation_version": 4,
+      "follower_candidate": null,
+      "reason": "uncertain_taiwan_store_date",
+      "retry_at": "2026-12-04T19:01:53.610077Z",
+      "rate_limit_stage": null,
+      "rate_limit_attempts": 0,
+      "retry_after": null
     }
   },
-  "updated_at": "2026-12-03T14:03:40.144251Z",
+  "updated_at": "2026-12-03T19:01:48.964753Z",
   "api_cooldowns": {}
 }

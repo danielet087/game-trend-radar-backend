@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-03T17:05:31.804543Z",
+  "generated_at": "2026-12-03T19:01:53.758221Z",
   "today_taipei": "2026-12-04",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
@@ -10,8 +10,8 @@
     "candidate_state_updated_at": "2026-12-03T17:05:30.102301Z",
     "prefilter_updated_at": "2026-12-03T17:05:30.088600Z",
     "eligible_screened_at": "2026-12-03T17:05:30.810132Z",
-    "twitch_import_updated_at": "2026-12-03T14:03:40.144251Z",
-    "last_official_success_at": "2026-12-03T11:05:42.880504Z",
+    "twitch_import_updated_at": "2026-12-03T19:01:48.964753Z",
+    "last_official_success_at": "2026-12-03T17:24:13.184649Z",
     "queue_projection": "official_collector_make_queue"
   },
   "source_status": {
@@ -20,23 +20,23 @@
     "eligible_screened_at": "2026-12-03T17:05:30.810132+00:00",
     "added_from_daily": 100,
     "eligible_count": 3428,
-    "official_rechecks_pending": 11,
+    "official_rechecks_pending": 0,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 15,
-    "combined_pending_now": 111,
-    "likely_threshold_pending": 14,
+    "combined_pending_now": 100,
+    "likely_threshold_pending": 3,
     "completed_legacy": 408,
     "completed_new": 6654,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 111,
+    "normal_pending": 100,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 111,
-    "followers_ready_pending": 111,
+    "ready_pending": 100,
+    "followers_ready_pending": 100,
     "awaiting_group_pending": 0,
-    "total_pending": 111,
+    "total_pending": 100,
     "today_attempts": 0,
     "today_successes": 0,
     "today_429": 0
@@ -45,12 +45,12 @@
     "schema_version": 1,
     "date_taipei": "2026-12-04",
     "status": "completed",
-    "checked_at": "2026-12-03T17:05:31.804543+00:00",
+    "checked_at": "2026-12-03T19:01:53.758221+00:00",
     "needed": true,
-    "planned_count": 12,
+    "planned_count": 1,
     "completed_count": 0,
-    "remaining_count": 12,
-    "due_now_count": 11
+    "remaining_count": 1,
+    "due_now_count": 0
   },
   "group_resolution_api_cooldown": {
     "attempts": 0,
@@ -63,7 +63,7 @@
     "active": false,
     "until": null,
     "reason": null,
-    "next_eligible_slot": "2026-12-03T19:00:00Z",
+    "next_eligible_slot": "2026-12-03T20:00:00Z",
     "schedule_taipei": "03:00–23:00 hourly"
   },
   "batch": {
@@ -84,118 +84,6 @@
   "queue": [
     {
       "position": 1,
-      "appid": 2870790,
-      "name": "Dumpster Gang",
-      "steam_url": "https://store.steampowered.com/app/2870790/",
-      "release_date": "2026-12-04",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475799631",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 2,
-      "appid": 3681610,
-      "name": "DRAGON QUEST MONSTERS: The Withered World",
-      "steam_url": "https://store.steampowered.com/app/3681610/",
-      "release_date": "2026-12-04",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475679098",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 3,
-      "appid": 4200960,
-      "name": "Thief: The Dark Project Remastered",
-      "steam_url": "https://store.steampowered.com/app/4200960/",
-      "release_date": "2026-12-04",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475676824",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 4,
-      "appid": 3734220,
-      "name": "Guns of Eschaton",
-      "steam_url": "https://store.steampowered.com/app/3734220/",
-      "release_date": "2026-12-08",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475710401",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 5,
-      "appid": 4150720,
-      "name": "Drunken Goddess Reflux",
-      "steam_url": "https://store.steampowered.com/app/4150720/",
-      "release_date": "2026-12-08",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475618958",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 6,
-      "appid": 2262630,
-      "name": "Wish Upon A Llama",
-      "steam_url": "https://store.steampowered.com/app/2262630/",
-      "release_date": "2026-12-10",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791473881392",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 7,
-      "appid": 2916700,
-      "name": "Attack on Titan 3 / A.O.T. 3",
-      "steam_url": "https://store.steampowered.com/app/2916700/",
-      "release_date": "2026-12-10",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475674160",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 8,
-      "appid": 1207360,
-      "name": "Medieval Frontiers",
-      "steam_url": "https://store.steampowered.com/app/1207360/",
-      "release_date": "2027-01-20",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791465851187",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-20T01:03:59.286699Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 9,
       "appid": 2744160,
       "name": "Construction Simulator: Evolution",
       "steam_url": "https://store.steampowered.com/app/2744160/",
@@ -209,35 +97,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 10,
-      "appid": 2979810,
-      "name": "POLYARIS",
-      "steam_url": "https://store.steampowered.com/app/2979810/",
-      "release_date": "2027-01-20",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474560500",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-20T01:06:21.401012Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 11,
-      "appid": 3058660,
-      "name": "HARK THE GHOUL",
-      "steam_url": "https://store.steampowered.com/app/3058660/",
-      "release_date": "2027-01-22",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474631174",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-26T19:02:55.339659Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 12,
+      "position": 2,
       "appid": 3376960,
       "name": "Nighthold",
       "steam_url": "https://store.steampowered.com/app/3376960/",
@@ -251,21 +111,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 13,
-      "appid": 2659410,
-      "name": "Elta: Defy All Gods",
-      "steam_url": "https://store.steampowered.com/app/2659410/",
-      "release_date": "2027-02-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475798373",
-      "group_resolution": null,
-      "last_attempt_at": "2026-11-20T02:03:43.028800Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 14,
+      "position": 3,
       "appid": 1340720,
       "name": "State of Decay 3",
       "steam_url": "https://store.steampowered.com/app/1340720/",
@@ -279,7 +125,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 15,
+      "position": 4,
       "appid": 5151240,
       "name": "LET'S GO! PANJANDRUM",
       "steam_url": "https://store.steampowered.com/app/5151240/",
@@ -293,7 +139,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 16,
+      "position": 5,
       "appid": 5568800,
       "name": "FayFeather",
       "steam_url": "https://store.steampowered.com/app/5568800/",
@@ -307,7 +153,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 17,
+      "position": 6,
       "appid": 5657520,
       "name": "Poop Cleaning Simulator",
       "steam_url": "https://store.steampowered.com/app/5657520/",
@@ -321,7 +167,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 18,
+      "position": 7,
       "appid": 5595120,
       "name": "Dig Up",
       "steam_url": "https://store.steampowered.com/app/5595120/",
@@ -335,7 +181,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 19,
+      "position": 8,
       "appid": 5271090,
       "name": "DEEP BLUE CONTACT",
       "steam_url": "https://store.steampowered.com/app/5271090/",
@@ -349,7 +195,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 20,
+      "position": 9,
       "appid": 5593910,
       "name": "Alchemist's Codex",
       "steam_url": "https://store.steampowered.com/app/5593910/",
@@ -363,7 +209,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 21,
+      "position": 10,
       "appid": 5472150,
       "name": "Super Tank Rumble: Unlimited",
       "steam_url": "https://store.steampowered.com/app/5472150/",
@@ -377,7 +223,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 22,
+      "position": 11,
       "appid": 5609150,
       "name": "Earth-ish",
       "steam_url": "https://store.steampowered.com/app/5609150/",
@@ -391,7 +237,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 23,
+      "position": 12,
       "appid": 4814650,
       "name": "Not Quite Trash",
       "steam_url": "https://store.steampowered.com/app/4814650/",
@@ -405,7 +251,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 24,
+      "position": 13,
       "appid": 5144040,
       "name": "露娜2：拾光之约",
       "steam_url": "https://store.steampowered.com/app/5144040/",
@@ -419,7 +265,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 25,
+      "position": 14,
       "appid": 5638920,
       "name": "Evolicious",
       "steam_url": "https://store.steampowered.com/app/5638920/",
@@ -433,7 +279,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 26,
+      "position": 15,
       "appid": 5127540,
       "name": "Pallas Prospect",
       "steam_url": "https://store.steampowered.com/app/5127540/",
@@ -447,7 +293,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 27,
+      "position": 16,
       "appid": 5178440,
       "name": "Tragedy : The Call of the Estate",
       "steam_url": "https://store.steampowered.com/app/5178440/",
@@ -461,7 +307,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 28,
+      "position": 17,
       "appid": 5608660,
       "name": "Doctor",
       "steam_url": "https://store.steampowered.com/app/5608660/",
@@ -475,7 +321,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 29,
+      "position": 18,
       "appid": 5618940,
       "name": "Diving Club",
       "steam_url": "https://store.steampowered.com/app/5618940/",
@@ -489,7 +335,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 30,
+      "position": 19,
       "appid": 5617100,
       "name": "ODD EXIT",
       "steam_url": "https://store.steampowered.com/app/5617100/",
@@ -503,7 +349,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 31,
+      "position": 20,
       "appid": 5653040,
       "name": "Sort Them Flags",
       "steam_url": "https://store.steampowered.com/app/5653040/",
@@ -517,7 +363,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 32,
+      "position": 21,
       "appid": 5029850,
       "name": "Torque Trails: Beyond Limits",
       "steam_url": "https://store.steampowered.com/app/5029850/",
@@ -531,7 +377,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 33,
+      "position": 22,
       "appid": 5515960,
       "name": "Last Call Market",
       "steam_url": "https://store.steampowered.com/app/5515960/",
@@ -545,7 +391,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 34,
+      "position": 23,
       "appid": 5600010,
       "name": "Happy Dumplings",
       "steam_url": "https://store.steampowered.com/app/5600010/",
@@ -559,7 +405,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 35,
+      "position": 24,
       "appid": 5624320,
       "name": "The Fallen Ronin",
       "steam_url": "https://store.steampowered.com/app/5624320/",
@@ -573,7 +419,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 36,
+      "position": 25,
       "appid": 5644150,
       "name": "Silent Incursion",
       "steam_url": "https://store.steampowered.com/app/5644150/",
@@ -587,7 +433,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 37,
+      "position": 26,
       "appid": 5710880,
       "name": "Hodl Hustle",
       "steam_url": "https://store.steampowered.com/app/5710880/",
@@ -601,7 +447,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 38,
+      "position": 27,
       "appid": 5356550,
       "name": "Dice of Babel",
       "steam_url": "https://store.steampowered.com/app/5356550/",
@@ -615,7 +461,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 39,
+      "position": 28,
       "appid": 5415720,
       "name": "Animus Arcanum: War of the Revenant",
       "steam_url": "https://store.steampowered.com/app/5415720/",
@@ -629,7 +475,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 40,
+      "position": 29,
       "appid": 5496730,
       "name": "Streets Ahead: City Builder",
       "steam_url": "https://store.steampowered.com/app/5496730/",
@@ -643,7 +489,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 41,
+      "position": 30,
       "appid": 5623770,
       "name": "Doombell Dungeon",
       "steam_url": "https://store.steampowered.com/app/5623770/",
@@ -657,7 +503,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 42,
+      "position": 31,
       "appid": 5625810,
       "name": "Import Bees",
       "steam_url": "https://store.steampowered.com/app/5625810/",
@@ -671,7 +517,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 43,
+      "position": 32,
       "appid": 5644920,
       "name": "Le Traître du Roi",
       "steam_url": "https://store.steampowered.com/app/5644920/",
@@ -685,7 +531,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 44,
+      "position": 33,
       "appid": 5658960,
       "name": "Frontier Citadel",
       "steam_url": "https://store.steampowered.com/app/5658960/",
@@ -699,7 +545,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 45,
+      "position": 34,
       "appid": 4388120,
       "name": "Act of God",
       "steam_url": "https://store.steampowered.com/app/4388120/",
@@ -713,7 +559,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 46,
+      "position": 35,
       "appid": 4935200,
       "name": "OrdinaryTD",
       "steam_url": "https://store.steampowered.com/app/4935200/",
@@ -727,7 +573,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 47,
+      "position": 36,
       "appid": 5456650,
       "name": "Love Love Netanyahu",
       "steam_url": "https://store.steampowered.com/app/5456650/",
@@ -741,7 +587,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 48,
+      "position": 37,
       "appid": 5650080,
       "name": "Ants 2D",
       "steam_url": "https://store.steampowered.com/app/5650080/",
@@ -755,7 +601,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 49,
+      "position": 38,
       "appid": 5657800,
       "name": "FateTrigger",
       "steam_url": "https://store.steampowered.com/app/5657800/",
@@ -769,7 +615,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 50,
+      "position": 39,
       "appid": 5659420,
       "name": "ABYSSAL OVERLOAD",
       "steam_url": "https://store.steampowered.com/app/5659420/",
@@ -783,7 +629,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 51,
+      "position": 40,
       "appid": 5494590,
       "name": "Anef Liffa : Tree of Hope",
       "steam_url": "https://store.steampowered.com/app/5494590/",
@@ -797,7 +643,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 52,
+      "position": 41,
       "appid": 5519910,
       "name": "Just Up",
       "steam_url": "https://store.steampowered.com/app/5519910/",
@@ -811,7 +657,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 53,
+      "position": 42,
       "appid": 5634540,
       "name": "Crossword Rivals",
       "steam_url": "https://store.steampowered.com/app/5634540/",
@@ -825,7 +671,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 54,
+      "position": 43,
       "appid": 5656960,
       "name": "Sort Them Bears",
       "steam_url": "https://store.steampowered.com/app/5656960/",
@@ -839,7 +685,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 55,
+      "position": 44,
       "appid": 5183520,
       "name": "Wish Impossible",
       "steam_url": "https://store.steampowered.com/app/5183520/",
@@ -853,7 +699,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 56,
+      "position": 45,
       "appid": 5531030,
       "name": "Austin 2",
       "steam_url": "https://store.steampowered.com/app/5531030/",
@@ -867,7 +713,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 57,
+      "position": 46,
       "appid": 5471340,
       "name": "Ottocup: Illustrated Street Football",
       "steam_url": "https://store.steampowered.com/app/5471340/",
@@ -881,7 +727,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 58,
+      "position": 47,
       "appid": 5608670,
       "name": "Bow Before the Horde",
       "steam_url": "https://store.steampowered.com/app/5608670/",
@@ -895,7 +741,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 59,
+      "position": 48,
       "appid": 5657000,
       "name": "Sort Them Monkeys",
       "steam_url": "https://store.steampowered.com/app/5657000/",
@@ -909,7 +755,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 60,
+      "position": 49,
       "appid": 5461100,
       "name": "60 Days Adrift",
       "steam_url": "https://store.steampowered.com/app/5461100/",
@@ -923,7 +769,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 61,
+      "position": 50,
       "appid": 5631290,
       "name": "Totally Qualified",
       "steam_url": "https://store.steampowered.com/app/5631290/",
@@ -937,7 +783,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 62,
+      "position": 51,
       "appid": 5643400,
       "name": "Cyclomachy",
       "steam_url": "https://store.steampowered.com/app/5643400/",
@@ -951,7 +797,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 63,
+      "position": 52,
       "appid": 5572880,
       "name": "Feed All to a Black Hole",
       "steam_url": "https://store.steampowered.com/app/5572880/",
@@ -965,7 +811,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 64,
+      "position": 53,
       "appid": 4959040,
       "name": "How To Get A Goth GF: 101",
       "steam_url": "https://store.steampowered.com/app/4959040/",
@@ -979,7 +825,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 65,
+      "position": 54,
       "appid": 5634400,
       "name": "Alchemy: All or Nothing",
       "steam_url": "https://store.steampowered.com/app/5634400/",
@@ -993,7 +839,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 66,
+      "position": 55,
       "appid": 5236150,
       "name": "One duck too many",
       "steam_url": "https://store.steampowered.com/app/5236150/",
@@ -1007,7 +853,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 67,
+      "position": 56,
       "appid": 5769480,
       "name": "BREACH",
       "steam_url": "https://store.steampowered.com/app/5769480/",
@@ -1021,7 +867,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 68,
+      "position": 57,
       "appid": 5528720,
       "name": "City of My Making",
       "steam_url": "https://store.steampowered.com/app/5528720/",
@@ -1035,7 +881,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 69,
+      "position": 58,
       "appid": 4851410,
       "name": "Antonym",
       "steam_url": "https://store.steampowered.com/app/4851410/",
@@ -1049,7 +895,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 70,
+      "position": 59,
       "appid": 5291580,
       "name": "Fantastic Abyss",
       "steam_url": "https://store.steampowered.com/app/5291580/",
@@ -1063,7 +909,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 71,
+      "position": 60,
       "appid": 5656530,
       "name": "Post Office Keeper",
       "steam_url": "https://store.steampowered.com/app/5656530/",
@@ -1077,7 +923,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 72,
+      "position": 61,
       "appid": 5464490,
       "name": "Purring Sun",
       "steam_url": "https://store.steampowered.com/app/5464490/",
@@ -1091,7 +937,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 73,
+      "position": 62,
       "appid": 5659150,
       "name": "Crestadium",
       "steam_url": "https://store.steampowered.com/app/5659150/",
@@ -1105,7 +951,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 74,
+      "position": 63,
       "appid": 4992030,
       "name": "PLINKOJI",
       "steam_url": "https://store.steampowered.com/app/4992030/",
@@ -1119,7 +965,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 75,
+      "position": 64,
       "appid": 5651580,
       "name": "Budget Assassins",
       "steam_url": "https://store.steampowered.com/app/5651580/",
@@ -1133,7 +979,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 76,
+      "position": 65,
       "appid": 5622280,
       "name": "The Hole Is Hungry",
       "steam_url": "https://store.steampowered.com/app/5622280/",
@@ -1147,7 +993,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 77,
+      "position": 66,
       "appid": 5020730,
       "name": "RingOut",
       "steam_url": "https://store.steampowered.com/app/5020730/",
@@ -1161,7 +1007,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 78,
+      "position": 67,
       "appid": 5425960,
       "name": "Charwick",
       "steam_url": "https://store.steampowered.com/app/5425960/",
@@ -1175,7 +1021,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 79,
+      "position": 68,
       "appid": 5434430,
       "name": "Gnome Acres",
       "steam_url": "https://store.steampowered.com/app/5434430/",
@@ -1189,7 +1035,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 80,
+      "position": 69,
       "appid": 5637680,
       "name": "Dungeon Manager",
       "steam_url": "https://store.steampowered.com/app/5637680/",
@@ -1203,7 +1049,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 81,
+      "position": 70,
       "appid": 3883060,
       "name": "Dōkyūsei 2: Winter Heat",
       "steam_url": "https://store.steampowered.com/app/3883060/",
@@ -1217,7 +1063,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 82,
+      "position": 71,
       "appid": 4972460,
       "name": "Seasons of Books and Keys",
       "steam_url": "https://store.steampowered.com/app/4972460/",
@@ -1231,7 +1077,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 83,
+      "position": 72,
       "appid": 5033240,
       "name": "Everworlds",
       "steam_url": "https://store.steampowered.com/app/5033240/",
@@ -1245,7 +1091,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 84,
+      "position": 73,
       "appid": 5353040,
       "name": "CastleWright",
       "steam_url": "https://store.steampowered.com/app/5353040/",
@@ -1259,7 +1105,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 85,
+      "position": 74,
       "appid": 5052230,
       "name": "BrickOps",
       "steam_url": "https://store.steampowered.com/app/5052230/",
@@ -1273,7 +1119,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 86,
+      "position": 75,
       "appid": 4831430,
       "name": "I Want to Play the Villain!",
       "steam_url": "https://store.steampowered.com/app/4831430/",
@@ -1287,7 +1133,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 87,
+      "position": 76,
       "appid": 5570860,
       "name": "A Town Takes Shape",
       "steam_url": "https://store.steampowered.com/app/5570860/",
@@ -1301,7 +1147,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 88,
+      "position": 77,
       "appid": 5511800,
       "name": "Cultivator Idle",
       "steam_url": "https://store.steampowered.com/app/5511800/",
@@ -1315,7 +1161,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 89,
+      "position": 78,
       "appid": 5587690,
       "name": "Chainsaw Lumber Jackpot",
       "steam_url": "https://store.steampowered.com/app/5587690/",
@@ -1329,7 +1175,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 90,
+      "position": 79,
       "appid": 5627170,
       "name": "Lamb Chop",
       "steam_url": "https://store.steampowered.com/app/5627170/",
@@ -1343,7 +1189,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 91,
+      "position": 80,
       "appid": 3708600,
       "name": "Village vs Rock",
       "steam_url": "https://store.steampowered.com/app/3708600/",
@@ -1357,7 +1203,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 92,
+      "position": 81,
       "appid": 5360930,
       "name": "A Game About Breaking a Wall",
       "steam_url": "https://store.steampowered.com/app/5360930/",
@@ -1371,7 +1217,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 93,
+      "position": 82,
       "appid": 5655820,
       "name": "Laundry Mountain",
       "steam_url": "https://store.steampowered.com/app/5655820/",
@@ -1385,7 +1231,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 94,
+      "position": 83,
       "appid": 5228680,
       "name": "SCREW IT!",
       "steam_url": "https://store.steampowered.com/app/5228680/",
@@ -1399,7 +1245,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 95,
+      "position": 84,
       "appid": 5306830,
       "name": "Deckwork",
       "steam_url": "https://store.steampowered.com/app/5306830/",
@@ -1413,7 +1259,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 96,
+      "position": 85,
       "appid": 5609690,
       "name": "Back to Scrap",
       "steam_url": "https://store.steampowered.com/app/5609690/",
@@ -1427,7 +1273,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 97,
+      "position": 86,
       "appid": 5470210,
       "name": "Solitaire-y Confinement",
       "steam_url": "https://store.steampowered.com/app/5470210/",
@@ -1441,7 +1287,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 98,
+      "position": 87,
       "appid": 5368500,
       "name": "Mimic Hunt",
       "steam_url": "https://store.steampowered.com/app/5368500/",
@@ -1455,7 +1301,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 99,
+      "position": 88,
       "appid": 5632870,
       "name": "IDOL OFFICE",
       "steam_url": "https://store.steampowered.com/app/5632870/",
@@ -1469,7 +1315,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 100,
+      "position": 89,
       "appid": 5470450,
       "name": "INKarnation",
       "steam_url": "https://store.steampowered.com/app/5470450/",
@@ -1483,7 +1329,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 101,
+      "position": 90,
       "appid": 5395820,
       "name": "Deadhand",
       "steam_url": "https://store.steampowered.com/app/5395820/",
@@ -1497,7 +1343,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 102,
+      "position": 91,
       "appid": 5576500,
       "name": "Incremental POP: Fishing",
       "steam_url": "https://store.steampowered.com/app/5576500/",
@@ -1511,7 +1357,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 103,
+      "position": 92,
       "appid": 5447280,
       "name": "SPATHA",
       "steam_url": "https://store.steampowered.com/app/5447280/",
@@ -1525,7 +1371,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 104,
+      "position": 93,
       "appid": 5653670,
       "name": "Can Your AI Run a Company?",
       "steam_url": "https://store.steampowered.com/app/5653670/",
@@ -1539,7 +1385,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 105,
+      "position": 94,
       "appid": 5655240,
       "name": "Bowler Guys",
       "steam_url": "https://store.steampowered.com/app/5655240/",
@@ -1553,7 +1399,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 106,
+      "position": 95,
       "appid": 5539750,
       "name": "Swipe the Flow",
       "steam_url": "https://store.steampowered.com/app/5539750/",
@@ -1567,7 +1413,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 107,
+      "position": 96,
       "appid": 5641890,
       "name": "Pharm Fun",
       "steam_url": "https://store.steampowered.com/app/5641890/",
@@ -1581,7 +1427,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 108,
+      "position": 97,
       "appid": 5108010,
       "name": "Mira's Whisper",
       "steam_url": "https://store.steampowered.com/app/5108010/",
@@ -1595,7 +1441,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 109,
+      "position": 98,
       "appid": 5623240,
       "name": "Pinball Boss Quest",
       "steam_url": "https://store.steampowered.com/app/5623240/",
@@ -1609,7 +1455,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 110,
+      "position": 99,
       "appid": 5649330,
       "name": "One More Reel",
       "steam_url": "https://store.steampowered.com/app/5649330/",
@@ -1623,7 +1469,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 111,
+      "position": 100,
       "appid": 5657950,
       "name": "Cosmic Catastrophe",
       "steam_url": "https://store.steampowered.com/app/5657950/",

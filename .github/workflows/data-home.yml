@@ -41,7 +41,6 @@ concurrency:
 
 jobs:
   data-home:
-    if: vars.RADAR_DATABASE_MIGRATION_PAUSE != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

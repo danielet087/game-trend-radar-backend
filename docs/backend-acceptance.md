@@ -67,7 +67,7 @@ python -m unittest discover -s tests -p 'test_*.py' -q
 
 # Twitch scheduler
 node --test scheduler/cloudflare/test/*.test.mjs
-bash -n scripts/git_frontend_auth.sh scripts/publish_frontend.sh
+bash -n scripts/publish_frontend.sh
 npm ci --prefix scheduler/cloudflare/test/runtime --no-audit --no-fund
 npm test --prefix scheduler/cloudflare/test/runtime
 ```

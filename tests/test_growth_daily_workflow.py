@@ -1,4 +1,9 @@
-"""Daily capacity and fresh JSON inputs for queued growth workflow runs."""
+"""Daily capacity and fresh JSON inputs for queued growth workflow runs.
+
+The growth state comes from the backend source's newest database snapshot (the
+Git-mode branch went away on 2026-12-04). The step's hydration is radar-core's
+own CLI, reading a SQLite file here instead of Turso.
+"""
 import json
 import os
 from copy import deepcopy
@@ -6,12 +11,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 
 import pytest
 import yaml
 
 from radar_backend.state.official_followers import read_state
 from radar_backend.publication.checkpoint_delivery import publish_growth_checkpoint
+from radar_core.storage import documents, primary_store
+from radar_core.storage.sql import SqliteClient
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +31,8 @@ STATE_PATHS = (
     "data/steam_prefilter_state.json",
 )
 CODE_PATH = "radar_backend/jobs/growth.py"
+BACKEND = "danielet087/game-trend-radar-backend@main"
+HYDRATE = "python -m radar_core.storage.primary hydrate --root . --source " + BACKEND
 FROZEN_PATHS = {
     STATE_PATHS[1]: "output/growth-inputs/legacy-checkpoint.json",
     STATE_PATHS[2]: "output/growth-inputs/original-checkpoint.json",
@@ -68,10 +78,31 @@ def queued_checkout(tmp_path):
     return writer, runner, git(runner, "rev-parse", "HEAD")
 
 
-def refresh(runner):
+def state(marker, *, removed=None):
+    return {name: json.dumps({"marker": marker, "path": name}) for name in STATE_PATHS if name != removed}
+
+
+def backend_database(tmp_path, files):
+    """The backend source with ``files`` as its newest snapshot, in a SQLite file."""
+    path = tmp_path / "backend.sqlite"
+    client = SqliteClient(path)
+    documents.initialize(client)
+    primary_store.bootstrap_primary(client, BACKEND, {name: raw.encode() for name, raw in files.items()}, "a" * 40)
+    client.close()
+    return path
+
+
+def refresh(runner, database):
+    """Run the step; its hydration is the real CLI with the SQLite file behind ``primary.client()``."""
     output = runner.parent / "github-output.txt"
-    result = subprocess.run(["bash", "-c", step("growth_state")["run"]], cwd=runner,
-                            env={**os.environ, "GITHUB_OUTPUT": str(output)},
+    script = step("growth_state")["run"]
+    assert script.count(HYDRATE) == 1
+    local = (f'"{sys.executable}" -c "import sys; from radar_core.storage import primary, sql; '
+             'primary.client = lambda *a, **k: sql.SqliteClient(sys.argv[1]); '
+             f'sys.exit(primary.main(sys.argv[2:]))" "{database}" '
+             + HYDRATE.split("radar_core.storage.primary ", 1)[1])
+    result = subprocess.run(["bash", "-c", script.replace(HYDRATE, local)], cwd=runner,
+                            env={**os.environ, "GITHUB_OUTPUT": str(output), "RADAR_DATABASE_PRIMARY": "1"},
                             capture_output=True, text=True)
     return result, output.read_text() if output.exists() else ""
 
@@ -115,22 +146,22 @@ def test_daily_budget_covers_the_cold_cohort_without_holding_a_slot_for_cooldown
     }
 
 
-def test_latest_inputs_are_frozen_before_baseline_without_changing_unowned_tracked_files(tmp_path):
+def test_newest_database_state_is_frozen_before_baseline_without_changing_code(tmp_path):
     writer, runner, pinned_revision = queued_checkout(tmp_path)
+    # Git main is only the hourly projection: the database is already newer.
     latest_revision = advance_state(writer)
-    result, acknowledgement = refresh(runner)
+    database = backend_database(tmp_path, state("database-newest"))
+    result, acknowledgement = refresh(runner, database)
     assert result.returncode == 0, result.stderr
     assert acknowledgement == f"revision={latest_revision}\n"
     assert f"code={pinned_revision} state={latest_revision}" in result.stdout
-    assert git(runner, "rev-parse", "HEAD") == pinned_revision
+    assert git(runner, "rev-parse", "HEAD~1") == pinned_revision  # the hydrated snapshot's local commit
     assert git(runner, "rev-parse", "refs/remotes/origin/main") == latest_revision
     assert (runner / CODE_PATH).read_text() == "PINNED_CODE = 'queued-version'\n"
-    assert git(runner, "diff", "--cached", "--name-only") == ""
-    assert git(runner, "diff", "--name-only") == STATE_PATHS[0]
-    assert read_state(runner / STATE_PATHS[0]) == {"marker": "latest-after-lock", "path": STATE_PATHS[0]}
+    assert git(runner, "status", "--porcelain", "--untracked-files=no") == ""
+    assert read_state(runner / STATE_PATHS[0]) == {"marker": "database-newest", "path": STATE_PATHS[0]}
     for tracked, frozen in FROZEN_PATHS.items():
-        assert read_state(runner / tracked) == {"marker": "queued-old", "path": tracked}
-        assert read_state(runner / frozen) == {"marker": "latest-after-lock", "path": tracked}
+        assert read_state(runner / frozen) == {"marker": "database-newest", "path": tracked}
     argv = shlex.split(step("collect")["run"].split("python -m radar_backend.jobs.growth", 1)[1].replace("\\\n", " "))
     for flag, frozen in (
         ("--official-cache", FROZEN_PATHS[STATE_PATHS[3]]),
@@ -143,7 +174,7 @@ def test_latest_inputs_are_frozen_before_baseline_without_changing_unowned_track
     prepared = subprocess.run(["bash", "-c", collect_setup], cwd=runner,
                               capture_output=True, text=True)
     assert prepared.returncode == 0, prepared.stderr
-    assert read_state(runner / "output/growth-checkpoint-baseline.json")["marker"] == "latest-after-lock"
+    assert read_state(runner / "output/growth-checkpoint-baseline.json")["marker"] == "database-newest"
     ids = [item.get("id") for item in workflow()["jobs"]["observe"]["steps"]]
     assert ids.index("catalog") < ids.index("growth_state") < ids.index("collect")
 
@@ -151,7 +182,7 @@ def test_latest_inputs_are_frozen_before_baseline_without_changing_unowned_track
 def test_refreshed_inputs_allow_real_checkpoint_publication_with_its_original_owned_scope(tmp_path):
     writer, runner, pinned_revision = queued_checkout(tmp_path)
     advance_state(writer)
-    result, _ = refresh(runner)
+    result, _ = refresh(runner, backend_database(tmp_path, state("latest-after-lock")))
     assert result.returncode == 0, result.stderr
     baseline = read_state(runner / STATE_PATHS[0])
     observed = deepcopy(baseline)
@@ -181,28 +212,17 @@ def test_refreshed_inputs_allow_real_checkpoint_publication_with_its_original_ow
     assert git(runner, "diff", "--name-only") == ""
 
 
-@pytest.mark.parametrize("state_path", STATE_PATHS)
-def test_corrupt_new_state_is_preserved_and_rejected_instead_of_using_stale_progress(tmp_path, state_path):
+def test_missing_newest_state_path_stops_collection_without_a_freshness_acknowledgement(tmp_path):
     writer, runner, pinned_revision = queued_checkout(tmp_path)
-    latest_revision = advance_state(writer, broken=state_path)
-    result, acknowledgement = refresh(runner)
-    assert result.returncode == 0, result.stderr
-    assert acknowledgement == f"revision={latest_revision}\n"
-    assert git(runner, "rev-parse", "HEAD") == pinned_revision
-    current_input = runner / FROZEN_PATHS.get(state_path, state_path)
-    assert current_input.read_text() == "{malformed"
-    with pytest.raises(json.JSONDecodeError):
-        read_state(current_input)
-
-
-def test_missing_latest_state_path_stops_collection_without_a_freshness_acknowledgement(tmp_path):
-    writer, runner, pinned_revision = queued_checkout(tmp_path)
-    advance_state(writer, removed=STATE_PATHS[-1])
-    result, acknowledgement = refresh(runner)
+    advance_state(writer)
+    # The database refuses malformed JSON, so a missing document is the one
+    # broken input left: the hydration removes the stale tracked copy.
+    database = backend_database(tmp_path, state("database-newest", removed=STATE_PATHS[-1]))
+    result, acknowledgement = refresh(runner, database)
     assert result.returncode != 0
     assert acknowledgement == ""
-    assert "fatal:" in result.stderr and STATE_PATHS[-1] in result.stderr
-    assert git(runner, "rev-parse", "HEAD") == pinned_revision
+    assert not (runner / STATE_PATHS[-1]).exists()
+    assert not (runner / FROZEN_PATHS[STATE_PATHS[-1]]).exists()
 
 
 def test_full_coverage_gate_and_durable_delivery_order_are_preserved():

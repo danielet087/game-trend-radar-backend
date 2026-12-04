@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from collectors import steam_upcoming as legacy
-from radar_backend.adapters import github_contents_checkpoint as transport
+from radar_backend.adapters import follower_checkpoint_database as transport
 from radar_backend.application.follower_checkpoint import DatabaseFollowerCheckpointAcknowledgement
 from radar_backend.domain.follower_checkpoint import CheckpointConflict, merge_follower_records
 from radar_backend.state.follower_checkpoint import checkpoint_bytes
@@ -97,7 +97,6 @@ def database(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("RADAR_DATABASE_PRIMARY", "1")
     monkeypatch.setenv("GITHUB_REPOSITORY", REPOSITORY)
-    monkeypatch.delenv("STEAM_CHECKPOINT_TOKEN", raising=False)
     monkeypatch.setattr(legacy, "_utc_now", lambda: NOW)
     value = Database()
     monkeypatch.setattr(storage, "primary_store", value, raising=False)
@@ -296,7 +295,6 @@ def test_real_sqlite_primary_read_merge_write_and_idempotent_ack(tmp_path, monke
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("RADAR_DATABASE_PRIMARY", "1")
     monkeypatch.setenv("GITHUB_REPOSITORY", REPOSITORY)
-    monkeypatch.delenv("STEAM_CHECKPOINT_TOKEN", raising=False)
     monkeypatch.setattr(legacy, "_utc_now", lambda: NOW)
     def no_github(*args, **kwargs):
         pytest.fail("SQLite primary integration must not use GitHub")

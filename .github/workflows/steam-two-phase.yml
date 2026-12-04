@@ -33,9 +33,10 @@ jobs:
   batch:
     # Keep the real job/step failures; the notification job owns the email threshold.
     continue-on-error: true
-    if: vars.RADAR_DATABASE_MIGRATION_PAUSE != '1'
     env:
-      RADAR_DATABASE_PRIMARY: ${{ vars.RADAR_DATABASE_PRIMARY || '0' }}
+      # Until stage 3, radar-core attaches the database to the backend's own
+      # Git-backed sources through this switch; the repository variable is gone.
+      RADAR_DATABASE_PRIMARY: '1'
     # Ephemeral GitHub-hosted runner: safe default before making this repo public.
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -97,7 +98,6 @@ jobs:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
           STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
-          STEAM_CHECKPOINT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           for n in {1..40}; do
@@ -134,7 +134,6 @@ jobs:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
           STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
-          STEAM_CHECKPOINT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >
           python -m radar_backend.jobs.candidates
           --days 365
@@ -217,11 +216,8 @@ jobs:
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-          FRONTEND_REPO_TOKEN: ${{ secrets.FRONTEND_REPO_TOKEN }}
+        # One database commit to the frontend source; nothing is cloned or pushed.
         run: |
-          if [ -f output/steam_upcoming.json ]; then
-            git clone --depth 1 https://github.com/danielet087/game-trend-radar.git frontend
-          fi
           python -m radar_backend.jobs.publish_steam catalog \
             --skip-missing-batch output/steam_upcoming.json \
             --receipt output/steam-catalog-publication.json
@@ -236,7 +232,7 @@ jobs:
 
   notification:
     needs: [batch]
-    if: always() && !cancelled() && vars.RADAR_DATABASE_MIGRATION_PAUSE != '1'
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

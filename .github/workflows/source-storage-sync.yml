@@ -38,7 +38,6 @@ jobs:
   sync:
     # Keep the real job/step failures; the notification job owns the email threshold.
     continue-on-error: true
-    if: vars.RADAR_DATABASE_MIGRATION_PAUSE != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -69,7 +68,7 @@ jobs:
           --backup-dir "$RUNNER_TEMP/storage-backup"
           --daily-backup --publish-backup
       - name: Repair public projections from committed database state
-        if: always() && vars.RADAR_DATABASE_PRIMARY == '1'
+        if: always()
         env:
           RADAR_DATABASE_PRIMARY: '1'
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
@@ -103,7 +102,7 @@ jobs:
 
   notification:
     needs: [sync]
-    if: always() && !cancelled() && vars.RADAR_DATABASE_MIGRATION_PAUSE != '1'
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

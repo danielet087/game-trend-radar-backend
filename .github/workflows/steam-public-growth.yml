@@ -31,9 +31,10 @@ jobs:
   observe:
     # Keep the real job/step failures; the notification job owns the email threshold.
     continue-on-error: true
-    if: vars.RADAR_DATABASE_MIGRATION_PAUSE != '1'
     env:
-      RADAR_DATABASE_PRIMARY: ${{ vars.RADAR_DATABASE_PRIMARY || '0' }}
+      # Until stage 3, radar-core attaches the database to the backend's own
+      # Git-backed sources through this switch; the repository variable is gone.
+      RADAR_DATABASE_PRIMARY: '1'
     runs-on: ubuntu-latest
     # Collection retains its request budget, but releases the shared workflow
     # slot immediately during Community cooldown instead of sleeping in a runner.
@@ -65,10 +66,16 @@ jobs:
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-        run: |
-          git clone --depth 1 https://github.com/danielet087/game-trend-radar.git frontend
-          python -m radar_core.storage.primary hydrate --root frontend --source danielet087/game-trend-radar@main
-          echo "revision=$(git -C frontend rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        # The frontend source's newest database snapshot (no clone); its
+        # manifest digest is the publication's input revision.
+        run: python -m radar_backend.jobs.publish_steam frontend-input --root frontend
+      - name: Check out the frontend's insights builder
+        uses: actions/checkout@v7
+        with:
+          repository: danielet087/game-trend-radar
+          path: frontend-code
+          sparse-checkout: scripts
+          persist-credentials: false
       - name: Refresh growth state after acquiring the shared lock
         id: growth_state
         env:
@@ -89,25 +96,14 @@ jobs:
           # The checkpoint publisher owns only the primary checkpoint. Freeze
           # auxiliary inputs outside tracked paths so its scope guard remains strict.
           mkdir -p output/growth-inputs
-          # Database mode freezes every auxiliary input from the same hydrated
-          # source. Git is retained only as the deployment/cache revision.
-          if [ "${RADAR_DATABASE_PRIMARY:-0}" = "1" ]; then
-            python -m radar_core.storage.primary hydrate --root . --source danielet087/game-trend-radar-backend@main
-            for state_path in "${state_paths[@]}"; do test -s "$state_path"; done
-            cp data/steam_followers_cache.json output/growth-inputs/official-cache.json
-            cp experiments/steam_official_nearfirst_20260922/checkpoint.json output/growth-inputs/legacy-checkpoint.json
-            cp data/steam_prefilter_state.json output/growth-inputs/group-state.json
-            cp experiments/steam_official_followers_20260922/checkpoint.json output/growth-inputs/original-checkpoint.json
-          else
-            for state_path in "${state_paths[@]}"; do
-              git cat-file -e "$state_revision:$state_path"
-            done
-            git show "$state_revision:data/steam_followers_cache.json" > output/growth-inputs/official-cache.json
-            git show "$state_revision:experiments/steam_official_nearfirst_20260922/checkpoint.json" > output/growth-inputs/legacy-checkpoint.json
-            git show "$state_revision:data/steam_prefilter_state.json" > output/growth-inputs/group-state.json
-            git show "$state_revision:experiments/steam_official_followers_20260922/checkpoint.json" > output/growth-inputs/original-checkpoint.json
-            git restore --source="$state_revision" --worktree -- experiments/steam_official_daily_catchup/checkpoint.json
-          fi
+          # Every auxiliary input is frozen from the same hydrated database
+          # snapshot. Git is retained only as the deployment/cache revision.
+          python -m radar_core.storage.primary hydrate --root . --source danielet087/game-trend-radar-backend@main
+          for state_path in "${state_paths[@]}"; do test -s "$state_path"; done
+          cp data/steam_followers_cache.json output/growth-inputs/official-cache.json
+          cp experiments/steam_official_nearfirst_20260922/checkpoint.json output/growth-inputs/legacy-checkpoint.json
+          cp data/steam_prefilter_state.json output/growth-inputs/group-state.json
+          cp experiments/steam_official_followers_20260922/checkpoint.json output/growth-inputs/original-checkpoint.json
           echo "revision=$state_revision" >> "$GITHUB_OUTPUT"
           echo "GROWTH_STATE_INPUT code=$code_revision state=$state_revision"
       - name: Collect dated official measurements
@@ -143,7 +139,6 @@ jobs:
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-          FRONTEND_REPO_TOKEN: ${{ secrets.FRONTEND_REPO_TOKEN }}
         run: |
           python -m radar_backend.jobs.publish_steam growth \
             --input-revision "${{ steps.catalog.outputs.revision }}" \
@@ -234,7 +229,7 @@ jobs:
 
   notification:
     needs: [observe]
-    if: always() && !cancelled() && vars.RADAR_DATABASE_MIGRATION_PAUSE != '1'
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

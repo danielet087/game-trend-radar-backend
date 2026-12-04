@@ -1,7 +1,9 @@
-"""Publish frozen Steam inputs against the latest public Git snapshot.
+"""Publish frozen Steam inputs against the frontend source's newest database snapshot.
 
 Collectors never run in a publication retry. Existing catalog/date gates remain
-in the builders; this adapter owns only Git delivery and its acknowledgement.
+in the builders; this adapter owns only the delivery and its acknowledgement.
+Since 2026-12-04 a publication is a ``DatabaseWorkspace`` on the frontend
+source: nothing is cloned or pushed and no Git credential is needed.
 """
 from __future__ import annotations
 
@@ -14,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 
-from radar_core.publication import SubprocessGitRepository, publish_with_retry, snapshot_revision
+from radar_core.publication import publish_with_retry, snapshot_revision
 from radar_backend.domain.growth import timestamp
 from radar_backend.adapters.public_shards import build
 from radar_backend.publication.activity_origins import (
@@ -22,6 +24,7 @@ from radar_backend.publication.activity_origins import (
 )
 from radar_backend.publication.growth import growth_publication_payload
 
+FRONTEND = "danielet087/game-trend-radar"
 CATALOG_PATHS = (
     "data/index.json", "data/calendar", "data/games", "data/lists",
     "data/steam_upcoming.json", "data/catalog.json", ACTIVITY_ORIGINS_PATH,
@@ -69,9 +72,11 @@ def validate_json_paths(root: Path, paths):
             read_json(path)
 
 
-def frontend_repository(frontend: Path, *, auth_script: Path | None = None):
-    prefix = ("bash", str(auth_script.resolve())) if auth_script else ()
-    return SubprocessGitRepository(frontend, push_command_prefix=prefix, disposable_checkout=True)
+def frontend_workspace(root: Path):
+    """The frontend source's newest database snapshot, written into ``root`` (created if missing)."""
+    from radar_core.storage.workspace import DatabaseWorkspace
+    Path(root).mkdir(parents=True, exist_ok=True)
+    return DatabaseWorkspace(root, FRONTEND, disposable_workspace=True)
 
 
 def require_current_followers(root: Path, source: dict):
@@ -90,8 +95,7 @@ def require_current_followers(root: Path, source: dict):
 
 
 def publish_catalog(frontend: Path, source: dict, *, input_revision: str,
-                    auth_script: Path | None = None, max_attempts=8, repository=None, now=None,
-                    activity_source: str | None = None):
+                    max_attempts=8, repository=None, now=None, activity_source: str | None = None):
     frozen = deepcopy(source)
     clock = now or datetime.now(timezone.utc)
     if clock.tzinfo is None or clock.utcoffset() is None:
@@ -118,16 +122,19 @@ def publish_catalog(frontend: Path, source: dict, *, input_revision: str,
             if origins != previous_origins and (previous_origins or origins["events"]):
                 write_json(root / ACTIVITY_ORIGINS_PATH, origins)
         return publish_with_retry(
-            repository or frontend_repository(frontend, auth_script=auth_script), apply,
+            repository or frontend_workspace(frontend), apply,
             paths=CATALOG_PATHS, message="data: publish consistent Steam catalog",
             input_revision=input_revision, payload_revision=revision, max_attempts=max_attempts,
         )
 
 
-def publish_growth(frontend: Path, report: dict, *, input_revision: str,
-                   auth_script: Path | None = None, max_attempts=5, repository=None, now=None,
-                   published_report: dict | None = None):
+def publish_growth(frontend: Path, report: dict, *, input_revision: str, code: Path,
+                   max_attempts=5, repository=None, now=None, published_report: dict | None = None):
+    """``code`` is a checkout of the frontend's code: its scripts/build_radar_insights.py renders the files."""
     frozen = deepcopy(report)
+    builder = Path(code).resolve() / "scripts/build_radar_insights.py"
+    if not builder.is_file():
+        raise ValueError("The frontend insights builder is missing from the code checkout")
     if not isinstance(frozen, dict) or not isinstance(frozen.get("measurements"), list):
         raise ValueError("Malformed frozen growth collection result")
     clock = timestamp(frozen["generated_at"]) if frozen.get("generated_at") else now
@@ -145,7 +152,7 @@ def publish_growth(frontend: Path, report: dict, *, input_revision: str,
         write_json(measurements, payload)
         def apply(root):
             nonlocal clock
-            # Availability expires independently of frozen observations. A Git
+            # Availability expires independently of frozen observations. A
             # retry must evaluate the newest target with its own real clock.
             delivery_clock = now or datetime.now(timezone.utc)
             if clock is None:
@@ -156,7 +163,7 @@ def publish_growth(frontend: Path, report: dict, *, input_revision: str,
             # Replay the same measurements against the newest accepted cohort;
             # a push race can invalidate completeness without losing history.
             write_json(measurements, current)
-            subprocess.run([sys.executable, "-B", str(root / "scripts/build_radar_insights.py"),
+            subprocess.run([sys.executable, "-B", str(builder),
                             "--data-dir", str(root / "data"), "--measurements", str(measurements),
                             "--observed-at", clock.isoformat()],
                            check=True, capture_output=True, text=True,
@@ -164,7 +171,7 @@ def publish_growth(frontend: Path, report: dict, *, input_revision: str,
             applied.clear()
             applied.update(current)
         receipt = publish_with_retry(
-            repository or frontend_repository(frontend, auth_script=auth_script), apply,
+            repository or frontend_workspace(frontend), apply,
             paths=GROWTH_PATHS,
             message="data: record official growth observations through the release day",
             input_revision=input_revision, payload_revision=revision, max_attempts=max_attempts,

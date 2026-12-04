@@ -1,29 +1,12 @@
 """The existing follower JSON envelope, strict snapshots and local writes."""
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 from copy import deepcopy
-from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-
-
-@dataclass(frozen=True)
-class RemoteFollowerCheckpoint:
-    games: dict[str, dict[str, Any]]
-    blob_sha: str | None = None
-    metadata: dict[str, Any] = field(default_factory=dict)
-
-
-@dataclass(frozen=True)
-class FollowerCheckpointAcknowledgement:
-    commit_sha: str
-    blob_sha: str
-    payload_revision: str
-    observed_at: str
 
 
 def _unique_object(pairs):
@@ -78,13 +61,6 @@ def checkpoint_payload(games: dict[str, dict[str, Any]], now: datetime) -> dict[
 
 def checkpoint_bytes(payload: dict[str, Any]) -> bytes:
     return (json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
-
-
-def git_blob_sha(raw: bytes, *, length: int = 40) -> str:
-    if length not in (40, 64):
-        raise ValueError("Unsupported Git object hash")
-    algorithm = hashlib.sha1 if length == 40 else hashlib.sha256
-    return algorithm(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
 
 
 def validate_checkpoint_locations(path: Path) -> tuple[Path, Path]:

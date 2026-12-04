@@ -1,18 +1,34 @@
 name: Show or switch where the site's data lives
-run-name: "Data home | ${{ inputs.action }}${{ inputs.action == 'set' && format(' | site={0} | git_projection={1}', inputs.site, inputs.git_projection) || '' }}"
+run-name: "Data home | ${{ inputs.source }} | ${{ inputs.action }}${{ inputs.action == 'set' && format(' | site={0} | git_projection={1}', inputs.site, inputs.git_projection) || '' }}"
 
-# The frontend source's data/publication/data_home.json, read from the
-# database, decides whether the hourly deploy builds the site's data from the
-# database ("site": "database") and whether publications still push their
-# snapshot to the frontend Git ("git_projection"). Each switch is one stage of
-# the data-out-of-Git plan and is made only with the owner's approval; "show"
-# changes nothing. Setting the values already in effect writes nothing. The
-# command is a compare-and-swap on the generation it read, so a concurrent
-# publication makes it fail instead of being overwritten; run it again.
+# Each source's data/publication/data_home.json, read from the database,
+# decides whether its publications still push their snapshot to the source's
+# Git ("git_projection"); for the frontend source it also decides whether the
+# hourly deploy builds the site's data from the database ("site": "database").
+# A projection can be switched off only with "site": "database". Each switch
+# is one step of the plan to take Git out of the data path and is made only
+# with the owner's approval, one source at a time (2026-12-04: any Git-backed
+# source, first the backend's steam-state); "show" changes nothing. Setting
+# the values already in effect writes nothing. The command is a
+# compare-and-swap on the generation it read, so a concurrent publication
+# makes it fail instead of being overwritten; run it again.
 # See packages/radar-core/README.md.
 on:
   workflow_dispatch:
     inputs:
+      source:
+        description: "whose switch: one of the Git-backed sources"
+        required: true
+        type: choice
+        options:
+          - danielet087/game-trend-radar@main
+          - danielet087/game-trend-radar-backend@main
+          - danielet087/game-trend-radar-backend@steam-state
+          - danielet087/game-trend-radar-content-backend@main
+          - danielet087/game-trend-radar-igdb-backend@main
+          - danielet087/game-trend-radar-twitch-backend@main
+          - danielet087/game-trend-radar-youtube-backend@main
+        default: danielet087/game-trend-radar@main
       action:
         description: "show (default) or set"
         required: true
@@ -20,7 +36,7 @@ on:
         options: [show, set]
         default: show
       site:
-        description: "set only: where the deploy takes the site's data from"
+        description: "set only: where the deploy takes the site's data from (other sources: database to switch the projection off)"
         required: false
         type: choice
         options: [git, database]
@@ -58,14 +74,16 @@ jobs:
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          SOURCE: ${{ inputs.source }}
           ACTION: ${{ inputs.action }}
           SITE: ${{ inputs.site }}
           GIT_PROJECTION: ${{ inputs.git_projection }}
         run: |
+          args=(--repository "${SOURCE%@*}" --branch "${SOURCE#*@}")
           if [ "$ACTION" = set ]; then
-            args=(set --site "$SITE" --git-projection "$GIT_PROJECTION")
+            args+=(set --site "$SITE" --git-projection "$GIT_PROJECTION")
           else
-            args=(show)
+            args+=(show)
           fi
           # The report holds the source, generation and mode; never credentials.
           status=0

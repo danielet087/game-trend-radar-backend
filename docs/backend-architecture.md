@@ -74,6 +74,8 @@ Git 提交不能在自己的內容中寫入自身 SHA。因此 `published_revisi
 
 Steam 的目錄、growth 公開資料、growth checkpoint 及 hourly 佇列批次透過 `jobs/publish_steam.py` 進入發布層。Twitch 與 Content 使用各自的 publication 用例，保留來源驗證、合併規則與 JSON 契約，共用 Git 重試機制。發布前凍結時間與輸入；併發更新時保留最新狀態，無法安全合併的毀損或過期資料會中止。
 
+2026-12-04 起，寫前端來源的 Steam 發布（每日候選與官方 Followers 的目錄、成長追蹤）改用 radar-core 的 `DatabaseWorkspace`：不 clone 前端、不 push，也不需要 `FRONTEND_REPO_TOKEN`；資料庫的提交就是發布，回條的版號是資料庫的 manifest 摘要。成長追蹤先用 `publish_steam frontend-input` 把前端來源最新快照寫進 `frontend/`（同時輸出它的摘要當輸入版號），再從另外 sparse checkout 的前端程式（`frontend-code/scripts/build_radar_insights.py`）產生公開檔。Hourly 佇列、growth checkpoint、每日私有狀態寫的是後端自己的來源，第 3 階段關掉它的 Git 投影後再換。
+
 核心版本先以獨立 PR 發布，再以該完整 SHA 固定四個 consumer。第三批 consumer PR 接在第二批分支後，避免夾帶前兩批 diff；合併依序為核心、前兩批 consumer、第三批 consumer。Steam 的 growth 發布使用前端 builder 的 `--observed-at`，因此前端第三批須先於 Steam 第三批合併。調整 PR base 時保留提交歷史，確保固定 SHA 可達。
 
 ## 第四批：工作中的 checkpoint 與私有狀態
@@ -100,8 +102,10 @@ daily 在 reset 後、收集前 capture 私有狀態。reset 每次對最新狀�
 | --- | --- |
 | Followers 觀測的時間戳合併 | `domain/follower_checkpoint.py` |
 | 本機 checkpoint JSON 與暫存檔保存 | `state/follower_checkpoint.py` |
-| GitHub Contents GET／條件式 PUT 與回條驗證 | `adapters/github_contents_checkpoint.py` |
+| 資料庫 checkpoint 讀寫與回條驗證（來源 `game-trend-radar-backend@steam-state`） | `adapters/follower_checkpoint_database.py` |
 | 凍結輸入、合併遠端與有界競爭重試 | `application/follower_checkpoint.py` |
+
+2026-12-04 起拿掉 GitHub Contents 傳輸與 `STEAM_CHECKPOINT_TOKEN`，程式不再寫 `steam-state` 分支；不在資料庫模式時只保存本機檔。以下保留原本 Contents 傳輸的設計紀錄。
 
 上表路徑皆相對於 `radar_backend/`。`collectors/steam_upcoming.py` 保留原建構參數、快取合併函式及 checkpoint methods，負責組裝依賴；各 method 在呼叫時提供原 HTTP、時鐘與 payload helper，維持既有呼叫端及 monkeypatch 介面。這個傳輸使用獨立 `steam-state` 分支的 Contents API，不經 runner 的 main Git reset，也不需要調整 Core 版本。
 

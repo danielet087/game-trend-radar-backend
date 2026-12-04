@@ -34,9 +34,10 @@ jobs:
   follower-catchup:
     # Keep the real job/step failures; the notification job owns the email threshold.
     continue-on-error: true
-    if: vars.RADAR_DATABASE_MIGRATION_PAUSE != '1'
     env:
-      RADAR_DATABASE_PRIMARY: ${{ vars.RADAR_DATABASE_PRIMARY || '0' }}
+      # Until stage 3, radar-core attaches the database to the backend's own
+      # Git-backed sources through this switch; the repository variable is gone.
+      RADAR_DATABASE_PRIMARY: '1'
     runs-on: ubuntu-latest
     # Reserve 25 minutes for setup, queue preparation, checkpoint delivery and
     # finalization; collection itself is capped at 35 minutes below.
@@ -88,27 +89,16 @@ jobs:
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: python -m radar_core.storage.primary hydrate --root . --source danielet087/game-trend-radar-backend@main
 
-      - name: Read immutable Twitch discovery inputs
-        if: steps.window.outputs.proceed == 'true'
-        run: |
-          if [ "${RADAR_DATABASE_PRIMARY:-0}" = "1" ]; then
-            # The canonical intake freezes and pins its DB snapshot itself.
-            echo "TWITCH_INPUT_SHA=database-primary" >> "$GITHUB_ENV"
-          else
-            git clone --depth 1 https://github.com/danielet087/game-trend-radar.git frontend-input
-            echo "TWITCH_INPUT_SHA=$(git -C frontend-input rev-parse HEAD)" >> "$GITHUB_ENV"
-          fi
-
       - name: Prepare Twitch priority candidates without Community requests
         id: prepare
         if: steps.window.outputs.proceed == 'true'
+        # The intake freezes and pins the frontend's Twitch inputs from the database itself.
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: |
           set -euo pipefail
           python -u -m radar_backend.jobs.reconcile_twitch_official_queue --phase collect \
-            --frontend-path frontend-input --frontend-commit "$TWITCH_INPUT_SHA" \
             --batch output/steam_official_daily_catchup/twitch_prepare.json --max-seconds 300
           python -m radar_backend.jobs.publish_steam queue \
             --kind twitch --batch output/steam_official_daily_catchup/twitch_prepare.json \
@@ -194,7 +184,6 @@ jobs:
           git reset --hard origin/main
           python -m radar_core.storage.primary hydrate --root . --source danielet087/game-trend-radar-backend@main
           python -u -m radar_backend.jobs.reconcile_twitch_official_queue --phase collect \
-            --frontend-path frontend-input --frontend-commit "$TWITCH_INPUT_SHA" \
             --batch output/steam_official_daily_catchup/twitch_finalize.json --max-seconds 300
           python -m radar_backend.jobs.publish_steam queue \
             --kind twitch --batch output/steam_official_daily_catchup/twitch_finalize.json \
@@ -256,7 +245,7 @@ jobs:
 
   notification:
     needs: [follower-catchup]
-    if: always() && !cancelled() && vars.RADAR_DATABASE_MIGRATION_PAUSE != '1'
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

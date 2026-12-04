@@ -1,9 +1,14 @@
-"""Growth delivery preserves remote work and requires actual Git acknowledgements."""
+"""Growth delivery preserves concurrent work and requires actual acknowledgements.
+
+The backend's own checkpoint still publishes through a Git checkout until stage 3
+(local bare remotes here); since 2026-12-04 the public growth files commit to the
+frontend source's database, SQLite here (tests/frontend_database.py)."""
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -19,6 +24,10 @@ from radar_backend.publication.checkpoint_delivery import publish_growth_checkpo
 from radar_backend.publication.steam import publish_growth
 from radar_backend.state.official_followers import GROWTH_GROUPS, OfficialFollowerCache
 from radar_core.publication import PublicationError, SubprocessGitRepository
+from radar_core.storage import primary_store
+from radar_core.storage.sql import StorageError
+from radar_backend.jobs.publish_steam import main as publish_steam
+from tests.frontend_database import FrontendDatabase, HookedWorkspace, race_once
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKPOINT = "experiments/steam_official_daily_catchup/checkpoint.json"
@@ -375,76 +384,81 @@ def test_rejected_real_git_push_produces_no_durable_acknowledgement(tmp_path):
     assert "official_growth_observations" not in persisted
 
 
-def frontend_repo(tmp_path, backend):
-    remote = tmp_path / "frontend.git"
-    subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(remote)], check=True, capture_output=True)
-    frontend = backend / "frontend"
-    subprocess.run(["git", "clone", str(remote), str(frontend)], check=True, capture_output=True)
-    git(frontend, "config", "user.name", "Test")
-    git(frontend, "config", "user.email", "test@example.com")
-    (frontend / "scripts").mkdir()
-    # A local publisher fixture: the measurement source controls the published
-    # payload, allowing real commits/pushes without querying any external API.
-    (frontend / "scripts/build_radar_insights.py").write_text(
-        "import argparse, json\nfrom pathlib import Path\n"
-        "p=argparse.ArgumentParser();p.add_argument('--data-dir');p.add_argument('--measurements');p.add_argument('--observed-at');a=p.parse_args()\n"
-        "m=json.loads(Path(a.measurements).read_text())\n"
-        "for n in ('insights-state.json','activity.json','growth.json'):\n"
-        "    Path(a.data_dir,n).write_text(json.dumps(m['measurements']))\n", encoding="utf-8",
-    )
-    for name in ("insights-state.json", "activity.json", "growth.json"):
-        write_json(frontend / "data" / name, [])
-    write_json(frontend / "data/catalog.json", {"count": 1, "games": [
-        {"appid": 1, "followers": 6000, "release_start": "2026-10-02"}]})
-    git(frontend, "add", "scripts", "data")
-    git(frontend, "commit", "-m", "seed public catalog")
-    git(frontend, "push", "origin", "HEAD:main")
-    # The production auth wrapper is replaced only in this local fixture.
-    auth = tmp_path / "local-git-auth.sh"
-    auth.write_text('exec git "$@"\n', encoding="utf-8")
-    return remote, frontend
+# A local publisher fixture: the measurement source controls the published
+# payload, so real database commits need no external API.
+MEASUREMENTS_BUILDER = (
+    "import argparse, json\nfrom pathlib import Path\n"
+    "p=argparse.ArgumentParser();p.add_argument('--data-dir');p.add_argument('--measurements');p.add_argument('--observed-at');a=p.parse_args()\n"
+    "m=json.loads(Path(a.measurements).read_text())\n"
+    "for n in ('insights-state.json','activity.json','growth.json'):\n"
+    "    Path(a.data_dir,n).write_text(json.dumps(m['measurements']))\n")
+# Captures the exact frozen observation clock and payload the builder receives.
+CLOCK_BUILDER = (
+    "import argparse,json\nfrom pathlib import Path\n"
+    "p=argparse.ArgumentParser();p.add_argument('--data-dir');p.add_argument('--measurements');p.add_argument('--observed-at');a=p.parse_args()\n"
+    "m=json.loads(Path(a.measurements).read_text());m['builder_observed_at']=a.observed_at\n"
+    "for n in ('insights-state.json','activity.json','growth.json'):\n"
+    "    Path(a.data_dir,n).write_text(json.dumps(m))\n")
 
 
-def run_publish_step(repo):
+def frontend_source(backend, monkeypatch, builder=MEASUREMENTS_BUILDER):
+    """The frontend source in SQLite, and the frontend's code checkout where the workflow puts it."""
+    database = FrontendDatabase({
+        **{f"data/{name}": [] for name in ("insights-state.json", "activity.json", "growth.json")},
+        "data/catalog.json": {"count": 1, "games": [{"appid": 1, "followers": 6000, "release_start": "2026-10-02"}]},
+    }).install(monkeypatch)
+    code = backend / "frontend-code"
+    (code / "scripts").mkdir(parents=True)
+    (code / "scripts/build_radar_insights.py").write_text(builder, encoding="utf-8")
+    return database, backend / "frontend", code
+
+
+def run_publish_step(repo, monkeypatch):
+    """The workflow's publish command, run in this process against the SQLite frontend source."""
     _, steps = workflow_steps()
-    script = next(step["run"] for step in steps if step.get("id") == "publish")
-    # Expressions are expanded by Actions in production; local integration
-    # uses a literal immutable input revision and an external token-free wrapper.
-    script = script.replace("${{ steps.catalog.outputs.revision }}", "local-catalog-input")
-    script = script.rstrip() + f' --auth-script "{repo.parent / "local-git-auth.sh"}"\n'
+    step = next(step for step in steps if step.get("id") == "publish")
+    assert "FRONTEND_REPO_TOKEN" not in step["env"]
+    # Expressions are expanded by Actions in production; locally the input
+    # revision is a literal.
+    script = step["run"].replace("${{ steps.catalog.outputs.revision }}", "local-catalog-input")
+    command = shlex.split(script.replace("\\\n", " "))
+    assert command[:3] == ["python", "-m", "radar_backend.jobs.publish_steam"]
     output = repo / "publish-output.txt"
-    env = {**os.environ, "GITHUB_OUTPUT": str(output), "FRONTEND_REPO_TOKEN": "local-test",
-           "PATH": str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")}
-    result = subprocess.run(["bash", "-c", script], cwd=repo, env=env, text=True, capture_output=True)
+    monkeypatch.chdir(repo)
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    try:
+        result = publish_steam(command[3:])
+    except Exception as error:  # The step fails.
+        result = error
     return result, output.read_text() if output.exists() else ""
 
 
-def test_frontend_publication_requires_a_real_push_and_acknowledges_a_verified_no_diff_retry(tmp_path):
+def test_frontend_publication_commits_to_the_database_and_acknowledges_a_verified_no_diff_retry(tmp_path, monkeypatch):
     _, backend, _ = delivery_repo(tmp_path)
-    remote, frontend = frontend_repo(tmp_path, backend)
-    result, acknowledgement = run_publish_step(backend)
-    assert result.returncode == 0, result.stderr
+    database, frontend, _ = frontend_source(backend, monkeypatch)
+    result, acknowledgement = run_publish_step(backend, monkeypatch)
+    assert result == 0
     assert acknowledgement == "published=true\n"
-    assert json.loads(git(remote, "show", "main:data/growth.json")) == report()["measurements"]
-    prior_head = git(remote, "rev-parse", "main")
+    assert database.json("data/growth.json") == report()["measurements"]
+    prior = database.head()
     (backend / "publish-output.txt").unlink()
-    result, acknowledgement = run_publish_step(backend)
-    assert result.returncode == 0, result.stderr
+    result, acknowledgement = run_publish_step(backend, monkeypatch)
+    assert result == 0
     assert acknowledgement == "published=true\n"
-    assert git(remote, "rev-parse", "main") == prior_head
-    assert git(frontend, "rev-parse", "HEAD") == prior_head
+    assert database.head() == prior
+    assert not (frontend / ".git").exists()
 
 
-def test_frontend_rejected_push_does_not_emit_publication_acknowledgement(tmp_path):
+def test_frontend_refused_commit_does_not_emit_publication_acknowledgement(tmp_path, monkeypatch):
     _, backend, _ = delivery_repo(tmp_path)
-    remote, _ = frontend_repo(tmp_path, backend)
-    hook = remote / "hooks/pre-receive"
-    hook.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
-    hook.chmod(0o755)
-    result, acknowledgement = run_publish_step(backend)
-    assert result.returncode != 0
+    database, _, _ = frontend_source(backend, monkeypatch)
+    def refuse(*args, **kwargs):
+        raise StorageError("DATABASE_UNAVAILABLE", "The database refused the commit.")
+    monkeypatch.setattr(primary_store, "publish_patch", refuse)
+    result, acknowledgement = run_publish_step(backend, monkeypatch)
+    assert isinstance(result, StorageError)
     assert acknowledgement == ""
-    assert json.loads(git(remote, "show", "main:data/growth.json")) == []
+    assert database.json("data/growth.json") == []
 
 
 def test_latest_catalog_cohort_is_verified_even_when_count_did_not_change():
@@ -474,62 +488,48 @@ def test_latest_public_resolution_invalidates_a_frozen_unavailability_outcome(ne
 
 
 @pytest.mark.parametrize("change", ["accepted", "resolved"])
-def test_real_growth_publication_retry_binds_coverage_to_the_acknowledged_catalog(tmp_path, change):
+def test_real_growth_publication_retry_binds_coverage_to_the_acknowledged_catalog(tmp_path, monkeypatch, change):
     _, backend, _ = delivery_repo(tmp_path)
-    remote, frontend = frontend_repo(tmp_path, backend)
-    writer = tmp_path / "catalog-writer"
-    subprocess.run(["git", "clone", str(remote), str(writer)], check=True, capture_output=True)
-    git(writer, "config", "user.name", "Test")
-    git(writer, "config", "user.email", "test@example.com")
-
-    class CatalogRace(SubprocessGitRepository):
-        raced = False
-        def _run(self, *args, push=False):
-            if push and not self.raced:
-                self.raced = True
-                catalog = json.loads((writer / "data/catalog.json").read_text())
-                if change == "accepted":
-                    catalog["games"].append({"appid": 2, "followers": 7000, "release_start": "2026-10-02"})
-                    catalog["count"] = 2
-                else:
-                    catalog["games"][0]["group_id64"] = GID
-                write_json(writer / "data/catalog.json", catalog)
-                git(writer, "add", "data/catalog.json")
-                git(writer, "commit", "-m", "catalog changed while publishing measurements")
-                git(writer, "push", "origin", "HEAD:main")
-            return super()._run(*args, push=push)
-
+    database, frontend, code = frontend_source(backend, monkeypatch)
+    catalog = database.json("data/catalog.json")
+    if change == "accepted":
+        catalog["games"].append({"appid": 2, "followers": 7000, "release_start": "2026-10-02"})
+        catalog["count"] = 2
+    else:
+        catalog["games"][0]["group_id64"] = GID
+    # The catalog changes while the measurements are being published.
+    workspace = HookedWorkspace(frontend, race_once(database, {"data/catalog.json": catalog}))
     frozen = availability_report()
     delivered = {}
-    receipt = publish_growth(frontend, frozen, input_revision="original-catalog",
-                             repository=CatalogRace(frontend, disposable_checkout=True),
-                             now=NOW, published_report=delivered)
+    receipt = publish_growth(frontend, frozen, input_revision="original-catalog", code=code,
+                             repository=workspace, now=NOW, published_report=delivered)
     assert receipt.attempts == 2
-    assert receipt.published_revision == git(remote, "rev-parse", "main")
+    assert receipt.published_revision == database.head()["manifest_digest"]
     assert delivered["published_eligible_appids"] == ([1, 2] if change == "accepted" else [1])
     assert delivered["reason"] == ("accepted_catalog_changed" if change == "accepted" else "official_group_now_resolved")
     assert frozen == availability_report()
     assert delivered["measurements"] == []
-    assert json.loads(git(remote, "show", "main:data/growth.json")) == []
+    assert database.json("data/growth.json") == []
     assert not growth_collection_complete(delivered, NOW)
 
 
-def test_rejected_growth_push_does_not_acknowledge_rendered_coverage(tmp_path):
+def test_unacknowledged_growth_commit_does_not_acknowledge_rendered_coverage(tmp_path, monkeypatch):
     _, backend, _ = delivery_repo(tmp_path)
-    remote, frontend = frontend_repo(tmp_path, backend)
-    hook = remote / "hooks/pre-receive"
-    hook.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
-    hook.chmod(0o755)
+    database, frontend, code = frontend_source(backend, monkeypatch)
+    def always_lose(workspace, attempt):
+        database.commit({"data/unrelated.json": {"attempt": attempt}})
     delivered = {"existing": "untouched"}
     with pytest.raises(PublicationError):
-        publish_growth(frontend, report(), input_revision="original-catalog", now=NOW,
-                       max_attempts=1, published_report=delivered)
+        publish_growth(frontend, report(), input_revision="original-catalog", code=code, now=NOW,
+                       max_attempts=1, published_report=delivered,
+                       repository=HookedWorkspace(frontend, always_lose))
     assert delivered == {"existing": "untouched"}
+    assert database.json("data/growth.json") == []
 
 
-def test_new_remote_checkpoint_resolution_prevents_stale_unavailable_daily_success(tmp_path):
+def test_new_remote_checkpoint_resolution_prevents_stale_unavailable_daily_success(tmp_path, monkeypatch):
     remote, backend, baseline = delivery_repo(tmp_path)
-    _, frontend = frontend_repo(tmp_path, backend)
+    _, frontend, code = frontend_source(backend, monkeypatch)
     writer = tmp_path / "resolution-writer"
     subprocess.run(["git", "clone", str(remote), str(writer)], check=True, capture_output=True)
     git(writer, "config", "user.name", "Test")
@@ -561,7 +561,7 @@ def test_new_remote_checkpoint_resolution_prevents_stale_unavailable_daily_succe
     assert persisted["checkpoint_group_resolutions"]["1"]["status"] == "resolved"
     assert persisted["reason"] == "official_group_now_resolved"
     delivered = {}
-    publication = publish_growth(frontend, persisted, input_revision="old-public-catalog",
+    publication = publish_growth(frontend, persisted, input_revision="old-public-catalog", code=code,
                                  now=NOW, published_report=delivered)
     assert publication.published_revision
     assert delivered["published_resolvable_appids"] == []  # Catalog has not caught up yet.
@@ -572,9 +572,9 @@ def test_new_remote_checkpoint_resolution_prevents_stale_unavailable_daily_succe
     assert stamped["measurements"] == []
 
 
-def test_durable_unavailable_receipt_completes_delivery_without_fabricating_measurements(tmp_path):
+def test_durable_unavailable_receipt_completes_delivery_without_fabricating_measurements(tmp_path, monkeypatch):
     remote, backend, baseline = delivery_repo(tmp_path)
-    public_remote, frontend = frontend_repo(tmp_path, backend)
+    database, frontend, code = frontend_source(backend, monkeypatch)
     observed = {**baseline, GROWTH_GROUPS: {"1": resolution_row()}}
     write_json(backend / CHECKPOINT, observed)
     persisted = {}
@@ -582,13 +582,14 @@ def test_durable_unavailable_receipt_completes_delivery_without_fabricating_meas
                               input_revision="official-result", persisted_report=persisted, now=NOW)
     assert persisted["checkpoint_group_resolutions"]["1"] == resolution()
     delivered = {}
-    publish_growth(frontend, persisted, input_revision="public-catalog", now=NOW, published_report=delivered)
+    publish_growth(frontend, persisted, input_revision="public-catalog", code=code, now=NOW,
+                   published_report=delivered)
     stamped = stamp_growth_publication(delivered, NOW, state_persisted=True, published=True)
     assert stamped["job_result"]["status"] == "complete"
     assert growth_collection_complete(stamped, NOW)
     assert stamped["measurement_complete"] is False
     assert stamped["measurements"] == []
-    assert json.loads(git(public_remote, "show", "main:data/growth.json")) == []
+    assert database.json("data/growth.json") == []
     committed = json.loads(git(remote, "show", f"main:{CHECKPOINT}"))
     assert "official_growth_observations" not in committed
     assert "official_followers" not in committed[GROWTH_GROUPS]["1"]
@@ -668,20 +669,11 @@ def test_invalid_or_future_public_coverage_clock_cannot_complete_daily_tracking(
     assert not growth_collection_complete(original, delivery)
 
 
-def test_real_publisher_passes_coverage_clock_while_freezing_measurement_and_event_clock(tmp_path):
+def test_real_publisher_passes_coverage_clock_while_freezing_measurement_and_event_clock(tmp_path, monkeypatch):
     _, backend, _ = delivery_repo(tmp_path)
-    remote, frontend = frontend_repo(tmp_path, backend)
     # The subprocess fixture captures the exact frozen observation clock and
     # payload received by the same frontend CLI used in production.
-    (frontend / "scripts/build_radar_insights.py").write_text(
-        "import argparse,json\nfrom pathlib import Path\n"
-        "p=argparse.ArgumentParser();p.add_argument('--data-dir');p.add_argument('--measurements');p.add_argument('--observed-at');a=p.parse_args()\n"
-        "m=json.loads(Path(a.measurements).read_text());m['builder_observed_at']=a.observed_at\n"
-        "for n in ('insights-state.json','activity.json','growth.json'):\n"
-        "    Path(a.data_dir,n).write_text(json.dumps(m))\n", encoding="utf-8")
-    git(frontend, "add", "scripts/build_radar_insights.py")
-    git(frontend, "commit", "-m", "capture independent coverage evaluation clock")
-    git(frontend, "push", "origin", "HEAD:main")
+    database, frontend, code = frontend_source(backend, monkeypatch, CLOCK_BUILDER)
     generated = "2026-10-02T01:20:00+00:00"
     delivery = datetime(2026, 10, 2, 1, 40, tzinfo=timezone.utc)
     original = availability_report()
@@ -689,9 +681,9 @@ def test_real_publisher_passes_coverage_clock_while_freezing_measurement_and_eve
     checkpoint = {GROWTH_GROUPS: {"1": resolution_row(at="2026-10-02T01:30:00Z")}}
     state_report = growth_checkpoint_payload(original, checkpoint, now=delivery)
     delivered = {}
-    publish_growth(frontend, state_report, input_revision="frozen-collector-catalog",
+    publish_growth(frontend, state_report, input_revision="frozen-collector-catalog", code=code,
                    now=delivery, published_report=delivered)
-    published = json.loads(git(remote, "show", "main:data/growth.json"))
+    published = database.json("data/growth.json")
     assert published["builder_observed_at"] == generated
     assert published["generated_at"] == generated
     assert published["coverage_checked_at"] == delivery.isoformat()
@@ -706,20 +698,7 @@ def test_real_publisher_passes_coverage_clock_while_freezing_measurement_and_eve
 def test_growth_push_retry_rechecks_receipt_expiry_at_actual_attempt_clock(tmp_path, monkeypatch):
     import radar_backend.publication.steam as publisher
     _, backend, _ = delivery_repo(tmp_path)
-    remote, frontend = frontend_repo(tmp_path, backend)
-    (frontend / "scripts/build_radar_insights.py").write_text(
-        "import argparse,json\nfrom pathlib import Path\n"
-        "p=argparse.ArgumentParser();p.add_argument('--data-dir');p.add_argument('--measurements');p.add_argument('--observed-at');a=p.parse_args()\n"
-        "m=json.loads(Path(a.measurements).read_text());m['builder_observed_at']=a.observed_at\n"
-        "for n in ('insights-state.json','activity.json','growth.json'):\n"
-        "    Path(a.data_dir,n).write_text(json.dumps(m))\n", encoding="utf-8")
-    git(frontend, "add", "scripts/build_radar_insights.py")
-    git(frontend, "commit", "-m", "capture retried coverage evaluation")
-    git(frontend, "push", "origin", "HEAD:main")
-    writer = tmp_path / "coverage-clock-racer"
-    subprocess.run(["git", "clone", str(remote), str(writer)], check=True, capture_output=True)
-    git(writer, "config", "user.name", "Test")
-    git(writer, "config", "user.email", "test@example.com")
+    database, frontend, code = frontend_source(backend, monkeypatch, CLOCK_BUILDER)
     first = datetime(2026, 10, 2, 1, 40, tzinfo=timezone.utc)
     second = datetime(2026, 10, 2, 2, 0, tzinfo=timezone.utc)
     clocks = []
@@ -734,18 +713,10 @@ def test_growth_push_retry_rechecks_receipt_expiry_at_actual_attempt_clock(tmp_p
     monkeypatch.setattr(publisher, "datetime", ProgressingClock)
     renders = []
 
-    class CoverageClockRace(SubprocessGitRepository):
-        raced = False
-        def _run(self, *args, push=False):
-            if push:
-                renders.append(json.loads((frontend / "data/growth.json").read_text()))
-                if not self.raced:
-                    self.raced = True
-                    write_json(writer / "data/unrelated.json", {"newer": True})
-                    git(writer, "add", "data/unrelated.json")
-                    git(writer, "commit", "-m", "concurrent public metadata advance")
-                    git(writer, "push", "origin", "HEAD:main")
-            return super()._run(*args, push=push)
+    def coverage_clock_race(workspace, attempt):
+        renders.append(json.loads((workspace.root / "data/growth.json").read_text()))
+        if attempt == 1:
+            database.commit({"data/unrelated.json": {"newer": True}})  # concurrent public metadata advance
 
     original = availability_report()
     original["generated_at"] = "2026-10-02T01:20:00+00:00"
@@ -753,8 +724,8 @@ def test_growth_push_retry_rechecks_receipt_expiry_at_actual_attempt_clock(tmp_p
     checkpoint = {GROWTH_GROUPS: {"1": {"appid": 1, "group_resolution": latest}}}
     state_report = growth_checkpoint_payload(original, checkpoint, now=first)
     delivered = {}
-    receipt = publish_growth(frontend, state_report, input_revision="original-frozen-catalog",
-                             repository=CoverageClockRace(frontend, disposable_checkout=True),
+    receipt = publish_growth(frontend, state_report, input_revision="original-frozen-catalog", code=code,
+                             repository=HookedWorkspace(frontend, coverage_clock_race),
                              published_report=delivered)
     assert receipt.attempts == 2
     assert clocks == [first, second]

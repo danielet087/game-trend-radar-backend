@@ -30,7 +30,7 @@ flowchart TD
 | --- | --- |
 | `game-trend-radar` / main | `data/` 全部；含成長歷史、Twitch 每日歷史、Nintendo、YouTube、公開頁面資料 |
 | `game-trend-radar-backend` / main | `data/`、`experiments/`、`reports/` |
-| `game-trend-radar-backend` / steam-state | `data/`；另一路 Followers checkpoint |
+| `game-trend-radar-backend` / steam-state | `data/`；另一路 Followers checkpoint（2026-12-04 起程式只寫資料庫，不寫 Git 分支） |
 | `game-trend-radar-content-backend` / main | `data/`、人工 `content_backend/descriptions_zh_tw.json` |
 | `game-trend-radar-igdb-backend` / main | 保留遷移前 `data/` 鏡像；主庫模式的新 IGDB master、catalog 與回條統一寫入 frontend namespace |
 | `game-trend-radar-twitch-backend` / main | `data/` 全部 |

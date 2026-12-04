@@ -1,4 +1,4 @@
-"""Freeze one follower batch and merge it on each Contents conflict retry."""
+"""Freeze one follower batch and merge it again on each database conflict retry."""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -7,14 +7,12 @@ from datetime import datetime
 from typing import Any, Callable
 
 from radar_backend.domain.follower_checkpoint import CheckpointConflict, merge_follower_records
-from radar_backend.state.follower_checkpoint import (
-    FollowerCheckpointAcknowledgement, checkpoint_bytes, follower_records, strict_json_loads,
-)
+from radar_backend.state.follower_checkpoint import checkpoint_bytes, follower_records, strict_json_loads
 
 
 @dataclass(frozen=True)
 class DatabaseFollowerCheckpointAcknowledgement:
-    """Database evidence is distinct from a Git commit or Contents blob."""
+    """The database commit that holds the merged checkpoint."""
     source_id: str
     generation: int
     revision: str
@@ -27,7 +25,7 @@ class DatabaseFollowerCheckpointAcknowledgement:
 @dataclass(frozen=True)
 class PersistedFollowerCheckpoint:
     payload: dict[str, Any]
-    acknowledgement: FollowerCheckpointAcknowledgement | DatabaseFollowerCheckpointAcknowledgement
+    acknowledgement: DatabaseFollowerCheckpointAcknowledgement
     attempts: int
 
 

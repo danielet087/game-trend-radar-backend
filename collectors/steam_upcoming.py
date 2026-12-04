@@ -17,8 +17,7 @@ from typing import Any, Iterable
 import requests
 from bs4 import BeautifulSoup
 
-from radar_backend.adapters import github_contents_checkpoint as checkpoint_transport
-from radar_backend.application.follower_checkpoint import persist_follower_checkpoint
+from radar_backend.adapters import follower_checkpoint_database as checkpoint_transport
 from radar_backend.domain import follower_checkpoint as checkpoint_rules
 from radar_backend.state import follower_checkpoint as checkpoint_state
 from radar_backend.domain import release_window as _release_window
@@ -251,7 +250,6 @@ class SteamUpcomingCollector:
         )
         self.cache_flush_every = max(1, cache_flush_every)
         self.github_repository = os.environ.get("GITHUB_REPOSITORY", "").strip()
-        self.checkpoint_token = os.environ.get("STEAM_CHECKPOINT_TOKEN", "").strip()
         self._checkpoint_dirty_count = 0
         self.database_primary = checkpoint_transport.database_primary_enabled()
 
@@ -285,8 +283,9 @@ class SteamUpcomingCollector:
             self._save_checkpoint_local()
         if remote_checkpoint:
             LOGGER.info(
-                "Loaded %d follower records from persistent checkpoint branch %s",
+                "Loaded %d follower records from the database checkpoint (%s@%s)",
                 len(remote_checkpoint),
+                self.github_repository,
                 self.checkpoint_branch,
             )
 
@@ -321,34 +320,14 @@ class SteamUpcomingCollector:
             LOGGER.warning("Could not read local follower checkpoint")
         return {}
 
-    def _checkpoint_api_url(self) -> str | None:
-        return checkpoint_transport.checkpoint_api_url(
-            self.github_repository, self.checkpoint_path.as_posix(),
-        )
-
-    def _checkpoint_headers(self) -> dict[str, str]:
-        return checkpoint_transport.checkpoint_headers(self.checkpoint_token)
-
     def _load_remote_checkpoint(self) -> dict[str, dict[str, Any]]:
-        if self.database_primary:
-            return checkpoint_transport.load_database_follower_checkpoint(
-                repository=self.github_repository, path=self.checkpoint_path,
-                branch=self.checkpoint_branch,
-            )
-        url = self._checkpoint_api_url()
-        if not url or not self.checkpoint_token:
+        """The database checkpoint; outside the database mode only the local file counts."""
+        if not self.database_primary:
             return {}
-
-        try:
-            return checkpoint_transport.load_remote_checkpoint(
-                url=url, path=self.checkpoint_path.as_posix(), branch=self.checkpoint_branch,
-                headers=self._checkpoint_headers(), timeout=self.timeout_seconds,
-                get=requests.get,
-            ).games
-        except Exception as exc:
-            LOGGER.warning("Could not load remote Steam checkpoint: %s", checkpoint_transport.failure_detail(exc))
-
-        return {}
+        return checkpoint_transport.load_database_follower_checkpoint(
+            repository=self.github_repository, path=self.checkpoint_path,
+            branch=self.checkpoint_branch,
+        )
 
     def _checkpoint_payload(self) -> dict[str, Any]:
         return checkpoint_state.checkpoint_payload(self.follower_cache, _utc_now())
@@ -369,60 +348,26 @@ class SteamUpcomingCollector:
         finally:
             del self._checkpoint_frozen_payload
 
-        if not self.database_primary and (not self.checkpoint_token or not self.github_repository):
+        # Outside the database mode the local file is the only checkpoint, and
+        # its observations stay pending.
+        if not self.database_primary:
             return
         if not force and self._checkpoint_dirty_count < self.checkpoint_every:
             return
         if self._checkpoint_dirty_count <= 0 and not force:
             return
 
-        if self.database_primary:
-            # A primary read/write error must abort the collector. Never turn
-            # unavailable authoritative state into a best-effort Git fallback.
-            persisted = checkpoint_transport.persist_database_follower_checkpoint(
-                frozen, repository=self.github_repository, path=self.checkpoint_path,
-                branch=self.checkpoint_branch, merge_records=merge_follower_records,
-            )
-            checkpoint_state.save_checkpoint_file(self.checkpoint_path, persisted.payload)
-            self.follower_cache.clear()
-            self.follower_cache.update(persisted.payload["games"])
-            self._checkpoint_dirty_count = 0
-            LOGGER.info("Persisted Steam follower checkpoint to database primary (%s)", reason)
-            return
-
-        url = self._checkpoint_api_url()
-        if not url:
-            return
-
-        try:
-            persisted = persist_follower_checkpoint(
-                frozen,
-                read_latest=lambda: checkpoint_transport.load_remote_checkpoint(
-                    url=url, path=self.checkpoint_path.as_posix(), branch=self.checkpoint_branch,
-                    headers=self._checkpoint_headers(), timeout=self.timeout_seconds,
-                    get=requests.get,
-                ),
-                write_merged=lambda previous, payload: checkpoint_transport.save_remote_checkpoint(
-                    payload, previous=previous, url=url, path=self.checkpoint_path.as_posix(),
-                    branch=self.checkpoint_branch, headers=self._checkpoint_headers(),
-                    timeout=self.timeout_seconds, reason=reason, put=requests.put,
-                ),
-                merge_records=merge_follower_records,
-            )
-            # Only a validated remote acknowledgement may update the shared
-            # cache and clear this run's pending observation count.
-            checkpoint_state.save_checkpoint_file(self.checkpoint_path, persisted.payload)
-            self.follower_cache.clear()
-            self.follower_cache.update(persisted.payload["games"])
-            LOGGER.info(
-                "Persisted Steam checkpoint to %s after %d new follower lookups (%s)",
-                self.checkpoint_branch,
-                self._checkpoint_dirty_count,
-                reason,
-            )
-            self._checkpoint_dirty_count = 0
-        except Exception as exc:
-            LOGGER.warning("Could not persist remote Steam checkpoint: %s", checkpoint_transport.failure_detail(exc))
+        # A primary read/write error must abort the collector: unavailable
+        # authoritative state never becomes a best-effort local success.
+        persisted = checkpoint_transport.persist_database_follower_checkpoint(
+            frozen, repository=self.github_repository, path=self.checkpoint_path,
+            branch=self.checkpoint_branch, merge_records=merge_follower_records,
+        )
+        checkpoint_state.save_checkpoint_file(self.checkpoint_path, persisted.payload)
+        self.follower_cache.clear()
+        self.follower_cache.update(persisted.payload["games"])
+        self._checkpoint_dirty_count = 0
+        LOGGER.info("Persisted Steam follower checkpoint to database primary (%s)", reason)
 
     def _save_follower_cache(self) -> None:
         self.follower_cache_path.parent.mkdir(parents=True, exist_ok=True)

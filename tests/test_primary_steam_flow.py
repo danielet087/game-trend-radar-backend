@@ -196,7 +196,10 @@ def test_production_workflows_use_primary_entries():
     root = Path(__file__).resolve().parents[1] / '.github/workflows'
     official = yaml.safe_load((root / 'steam-official-daily-catchup-250.yml').read_text())
     job = official['jobs']['follower-catchup']
-    assert "RADAR_DATABASE_MIGRATION_PAUSE != '1'" in job['if']
+    # Since 2026-12-04 neither repository variable is read: the database is the
+    # only mode, and a pause means stopping the Worker or disabling the workflow.
+    assert 'if' not in job
+    assert job['env']['RADAR_DATABASE_PRIMARY'] == '1'
     commands = '\n'.join(step.get('run', '') for step in job['steps'])
     assert 'python -u -m radar_backend.jobs.official_followers' in commands
     assert 'python -u -m radar_backend.jobs.reconcile_twitch_official_queue' in commands
@@ -204,3 +207,29 @@ def test_production_workflows_use_primary_entries():
     assert 'git reset --hard origin/main\npython -m radar_core.storage.primary hydrate' in commands
     tests = next(step for step in job['steps'] if 'pytest' in step.get('run', ''))
     assert tests['env']['RADAR_DATABASE_PRIMARY'] == '0'
+
+
+STEAM_WORKFLOWS = ('steam-two-phase.yml', 'steam-official-daily-catchup-250.yml', 'steam-public-growth.yml')
+
+
+@pytest.mark.parametrize('name', STEAM_WORKFLOWS)
+def test_steam_workflows_reach_the_frontend_only_through_the_database(name):
+    """No frontend clone, no long-lived token, no steam-state branch, no repository variables."""
+    text = (Path(__file__).resolve().parents[1] / '.github/workflows' / name).read_text()
+    for gone in ('FRONTEND_REPO_TOKEN', 'git clone', 'STEAM_CHECKPOINT_TOKEN', 'vars.',
+                 '--frontend-path', '--auth-script', 'RADAR_DATABASE_MIGRATION_PAUSE'):
+        assert gone not in text, gone
+
+
+def test_growth_reads_the_catalog_snapshot_and_runs_the_builder_from_a_code_checkout():
+    steps = yaml.safe_load((Path(__file__).resolve().parents[1] / '.github/workflows/steam-public-growth.yml')
+                           .read_text())['jobs']['observe']['steps']
+    catalog = next(step for step in steps if step.get('id') == 'catalog')
+    assert catalog['run'] == 'python -m radar_backend.jobs.publish_steam frontend-input --root frontend'
+    code = next(step for step in steps if step.get('name') == "Check out the frontend's insights builder")
+    assert code['with'] == {'repository': 'danielet087/game-trend-radar', 'path': 'frontend-code',
+                            'sparse-checkout': 'scripts', 'persist-credentials': False}
+    names = [step.get('name') for step in steps]
+    publish = next(step for step in steps if step.get('id') == 'publish')
+    assert names.index(code['name']) < names.index(publish['name'])
+    assert '${{ steps.catalog.outputs.revision }}' in publish['run']

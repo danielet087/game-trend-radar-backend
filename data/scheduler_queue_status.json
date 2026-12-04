@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-04T08:02:43.473547Z",
+  "generated_at": "2026-12-04T08:05:43.496073Z",
   "today_taipei": "2026-12-04",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
     "checkpoint_path": "experiments/steam_official_daily_catchup/checkpoint.json",
-    "checkpoint_updated_at": "2026-12-04T07:04:54.400603Z",
+    "checkpoint_updated_at": "2026-12-04T08:05:43.073487Z",
     "group_resolution_updated_at": "2026-11-16T23:40:12.254489Z",
     "candidate_state_updated_at": "2026-12-03T17:05:30.102301Z",
     "prefilter_updated_at": "2026-12-03T17:05:30.088600Z",
     "eligible_screened_at": "2026-12-03T17:05:30.810132Z",
     "twitch_import_updated_at": "2026-12-04T08:02:13.955327Z",
-    "last_official_success_at": "2026-12-04T07:04:54.283264Z",
+    "last_official_success_at": "2026-12-04T08:05:42.913144Z",
     "queue_projection": "official_collector_make_queue"
   },
   "source_status": {
@@ -20,37 +20,37 @@
     "eligible_screened_at": "2026-12-03T17:05:30.810132+00:00",
     "added_from_daily": 0,
     "eligible_count": 3428,
-    "official_rechecks_pending": 1,
+    "official_rechecks_pending": 0,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 15,
-    "combined_pending_now": 23,
-    "likely_threshold_pending": 1,
+    "combined_pending_now": 17,
+    "likely_threshold_pending": 0,
     "completed_legacy": 408,
-    "completed_new": 6732,
+    "completed_new": 6737,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 23,
+    "normal_pending": 17,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 23,
-    "followers_ready_pending": 23,
+    "ready_pending": 17,
+    "followers_ready_pending": 17,
     "awaiting_group_pending": 0,
-    "total_pending": 23,
-    "today_attempts": 78,
-    "today_successes": 78,
+    "total_pending": 17,
+    "today_attempts": 84,
+    "today_successes": 84,
     "today_429": 0
   },
   "follower_recheck_plan": {
     "schema_version": 1,
     "date_taipei": "2026-12-04",
     "status": "completed",
-    "checked_at": "2026-12-04T08:02:43.473547+00:00",
+    "checked_at": "2026-12-04T16:05:43.496073+08:00",
     "needed": true,
     "planned_count": 1,
-    "completed_count": 0,
-    "remaining_count": 1,
-    "due_now_count": 1
+    "completed_count": 1,
+    "remaining_count": 0,
+    "due_now_count": 0
   },
   "group_resolution_api_cooldown": {
     "attempts": 0,
@@ -69,107 +69,23 @@
   "batch": {
     "active": false,
     "status": "finished",
-    "started_at": "2026-12-04T15:02:23.571445+08:00",
-    "last_updated_at": "2026-12-04T15:04:54.400603+08:00",
-    "finished_at": "2026-12-04T15:04:54.400603+08:00",
+    "started_at": "2026-12-04T16:03:11.825142+08:00",
+    "last_updated_at": "2026-12-04T16:05:43.073487+08:00",
+    "finished_at": "2026-12-04T16:05:43.073487+08:00",
     "stop_reason": "batch_request_limit",
-    "last_appid": 5587690,
-    "last_name": "Chainsaw Lumber Jackpot",
+    "last_appid": 5228680,
+    "last_name": "SCREW IT!",
     "requests_this_run": 6,
     "official_new_this_run": 6,
     "http_429_this_run": 0,
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "run_id": "47285705589",
-    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47285705589"
+    "run_id": "47293810808",
+    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47293810808"
   },
   "queue": [
     {
       "position": 1,
-      "appid": 1830110,
-      "name": "THE SIGNAL: Stranded on Sirenis",
-      "steam_url": "https://store.steampowered.com/app/1830110/",
-      "release_date": "2027-02-05",
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791474035185",
-      "group_resolution": null,
-      "last_attempt_at": "2026-12-02T07:02:35.480072Z",
-      "last_attempt_status": "ok"
-    },
-    {
-      "position": 2,
-      "appid": 5627170,
-      "name": "Lamb Chop",
-      "steam_url": "https://store.steampowered.com/app/5627170/",
-      "release_date": "2027-02-02",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476307588",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 3,
-      "appid": 3708600,
-      "name": "Village vs Rock",
-      "steam_url": "https://store.steampowered.com/app/3708600/",
-      "release_date": "2027-02-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476074940",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 4,
-      "appid": 5360930,
-      "name": "A Game About Breaking a Wall",
-      "steam_url": "https://store.steampowered.com/app/5360930/",
-      "release_date": "2027-02-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476101000",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 5,
-      "appid": 5655820,
-      "name": "Laundry Mountain",
-      "steam_url": "https://store.steampowered.com/app/5655820/",
-      "release_date": "2027-02-03",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476308596",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 6,
-      "appid": 5228680,
-      "name": "SCREW IT!",
-      "steam_url": "https://store.steampowered.com/app/5228680/",
-      "release_date": "2027-02-04",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476015395",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 7,
       "appid": 5306830,
       "name": "Deckwork",
       "steam_url": "https://store.steampowered.com/app/5306830/",
@@ -183,7 +99,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 8,
+      "position": 2,
       "appid": 5609690,
       "name": "Back to Scrap",
       "steam_url": "https://store.steampowered.com/app/5609690/",
@@ -197,7 +113,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 9,
+      "position": 3,
       "appid": 5470210,
       "name": "Solitaire-y Confinement",
       "steam_url": "https://store.steampowered.com/app/5470210/",
@@ -211,7 +127,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 10,
+      "position": 4,
       "appid": 5368500,
       "name": "Mimic Hunt",
       "steam_url": "https://store.steampowered.com/app/5368500/",
@@ -225,7 +141,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 11,
+      "position": 5,
       "appid": 5632870,
       "name": "IDOL OFFICE",
       "steam_url": "https://store.steampowered.com/app/5632870/",
@@ -239,7 +155,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 12,
+      "position": 6,
       "appid": 5470450,
       "name": "INKarnation",
       "steam_url": "https://store.steampowered.com/app/5470450/",
@@ -253,7 +169,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 13,
+      "position": 7,
       "appid": 5395820,
       "name": "Deadhand",
       "steam_url": "https://store.steampowered.com/app/5395820/",
@@ -267,7 +183,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 14,
+      "position": 8,
       "appid": 5576500,
       "name": "Incremental POP: Fishing",
       "steam_url": "https://store.steampowered.com/app/5576500/",
@@ -281,7 +197,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 15,
+      "position": 9,
       "appid": 5447280,
       "name": "SPATHA",
       "steam_url": "https://store.steampowered.com/app/5447280/",
@@ -295,7 +211,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 16,
+      "position": 10,
       "appid": 5653670,
       "name": "Can Your AI Run a Company?",
       "steam_url": "https://store.steampowered.com/app/5653670/",
@@ -309,7 +225,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 17,
+      "position": 11,
       "appid": 5655240,
       "name": "Bowler Guys",
       "steam_url": "https://store.steampowered.com/app/5655240/",
@@ -323,7 +239,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 18,
+      "position": 12,
       "appid": 5539750,
       "name": "Swipe the Flow",
       "steam_url": "https://store.steampowered.com/app/5539750/",
@@ -337,7 +253,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 19,
+      "position": 13,
       "appid": 5641890,
       "name": "Pharm Fun",
       "steam_url": "https://store.steampowered.com/app/5641890/",
@@ -351,7 +267,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 20,
+      "position": 14,
       "appid": 5108010,
       "name": "Mira's Whisper",
       "steam_url": "https://store.steampowered.com/app/5108010/",
@@ -365,7 +281,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 21,
+      "position": 15,
       "appid": 5623240,
       "name": "Pinball Boss Quest",
       "steam_url": "https://store.steampowered.com/app/5623240/",
@@ -379,7 +295,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 22,
+      "position": 16,
       "appid": 5649330,
       "name": "One More Reel",
       "steam_url": "https://store.steampowered.com/app/5649330/",
@@ -393,7 +309,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 23,
+      "position": 17,
       "appid": 5657950,
       "name": "Cosmic Catastrophe",
       "steam_url": "https://store.steampowered.com/app/5657950/",
@@ -409,84 +325,6 @@
   ],
   "parked": [],
   "events": [
-    {
-      "at": "2026-12-03T08:03:35.831586Z",
-      "kind": "official_attempt",
-      "appid": 5620080,
-      "name": "BASE Jumping: Mountain Flight",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 2,
-      "retry_at": null,
-      "run_id": "47062640348",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47062640348"
-    },
-    {
-      "at": "2026-12-03T08:04:05.831723Z",
-      "kind": "official_attempt",
-      "appid": 2757970,
-      "name": "Lionheart: Dark Moon",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 6,
-      "retry_at": null,
-      "run_id": "47062640348",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47062640348"
-    },
-    {
-      "at": "2026-12-03T08:04:35.831836Z",
-      "kind": "official_attempt",
-      "appid": 4870640,
-      "name": "Steal Banana",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 12,
-      "retry_at": null,
-      "run_id": "47062640348",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47062640348"
-    },
-    {
-      "at": "2026-12-03T08:05:05.831941Z",
-      "kind": "official_attempt",
-      "appid": 5446220,
-      "name": "Parking Empire Simulator",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 51,
-      "retry_at": null,
-      "run_id": "47062640348",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47062640348"
-    },
-    {
-      "at": "2026-12-03T09:03:04.002743Z",
-      "kind": "official_attempt",
-      "appid": 5602510,
-      "name": "Roadworthy",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 1,
-      "retry_at": null,
-      "run_id": "47071730998",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47071730998"
-    },
-    {
-      "at": "2026-12-03T09:03:34.002867Z",
-      "kind": "official_attempt",
-      "appid": 5611340,
-      "name": "The Tailor Shop",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 1,
-      "retry_at": null,
-      "run_id": "47071730998",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47071730998"
-    },
     {
       "at": "2026-12-03T09:04:04.002993Z",
       "kind": "official_attempt",
@@ -1708,6 +1546,84 @@
       "retry_at": null,
       "run_id": "47285705589",
       "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47285705589"
+    },
+    {
+      "at": "2026-12-04T08:03:12.797485Z",
+      "kind": "official_attempt",
+      "appid": 1830110,
+      "name": "THE SIGNAL: Stranded on Sirenis",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_ge4000_pending_official",
+      "official_followers": 4477,
+      "retry_at": null,
+      "run_id": "47293810808",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47293810808"
+    },
+    {
+      "at": "2026-12-04T08:03:42.797636Z",
+      "kind": "official_attempt",
+      "appid": 5627170,
+      "name": "Lamb Chop",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "47293810808",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47293810808"
+    },
+    {
+      "at": "2026-12-04T08:04:12.797789Z",
+      "kind": "official_attempt",
+      "appid": 3708600,
+      "name": "Village vs Rock",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 75,
+      "retry_at": null,
+      "run_id": "47293810808",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47293810808"
+    },
+    {
+      "at": "2026-12-04T08:04:42.797883Z",
+      "kind": "official_attempt",
+      "appid": 5360930,
+      "name": "A Game About Breaking a Wall",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 203,
+      "retry_at": null,
+      "run_id": "47293810808",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47293810808"
+    },
+    {
+      "at": "2026-12-04T08:05:12.798007Z",
+      "kind": "official_attempt",
+      "appid": 5655820,
+      "name": "Laundry Mountain",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "47293810808",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47293810808"
+    },
+    {
+      "at": "2026-12-04T08:05:42.798133Z",
+      "kind": "official_attempt",
+      "appid": 5228680,
+      "name": "SCREW IT!",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 20,
+      "retry_at": null,
+      "run_id": "47293810808",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47293810808"
     }
   ],
   "events_limit": 100

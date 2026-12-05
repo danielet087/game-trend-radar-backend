@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-05T12:02:10.981252Z",
+  "generated_at": "2026-12-05T12:04:58.245714Z",
   "today_taipei": "2026-12-05",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
     "checkpoint_path": "experiments/steam_official_daily_catchup/checkpoint.json",
-    "checkpoint_updated_at": "2026-12-05T11:05:30.301972Z",
+    "checkpoint_updated_at": "2026-12-05T12:04:57.965104Z",
     "group_resolution_updated_at": "2026-11-16T23:40:12.254489Z",
     "candidate_state_updated_at": "2026-12-04T17:04:48.377919Z",
     "prefilter_updated_at": "2026-12-04T17:04:48.360402Z",
     "eligible_screened_at": "2026-12-04T17:04:49.264886Z",
     "twitch_import_updated_at": "2026-12-05T11:06:21.512835Z",
-    "last_official_success_at": "2026-12-05T11:05:30.134677Z",
+    "last_official_success_at": "2026-12-05T12:04:57.854993Z",
     "queue_projection": "official_collector_make_queue"
   },
   "source_status": {
@@ -23,29 +23,29 @@
     "official_rechecks_pending": 0,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 15,
-    "combined_pending_now": 19,
+    "combined_pending_now": 13,
     "likely_threshold_pending": 0,
     "completed_legacy": 408,
-    "completed_new": 6851,
+    "completed_new": 6857,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 19,
+    "normal_pending": 13,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 19,
-    "followers_ready_pending": 19,
+    "ready_pending": 13,
+    "followers_ready_pending": 13,
     "awaiting_group_pending": 0,
-    "total_pending": 19,
-    "today_attempts": 102,
-    "today_successes": 102,
+    "total_pending": 13,
+    "today_attempts": 108,
+    "today_successes": 108,
     "today_429": 0
   },
   "follower_recheck_plan": {
     "schema_version": 1,
     "date_taipei": "2026-12-05",
     "status": "completed",
-    "checked_at": "2026-12-05T12:02:10.981252+00:00",
+    "checked_at": "2026-12-05T20:04:58.245714+08:00",
     "needed": true,
     "planned_count": 7,
     "completed_count": 7,
@@ -69,107 +69,23 @@
   "batch": {
     "active": false,
     "status": "finished",
-    "started_at": "2026-12-05T19:02:59.010286+08:00",
-    "last_updated_at": "2026-12-05T19:05:30.301972+08:00",
-    "finished_at": "2026-12-05T19:05:30.301972+08:00",
+    "started_at": "2026-12-05T20:02:27.117735+08:00",
+    "last_updated_at": "2026-12-05T20:04:57.965104+08:00",
+    "finished_at": "2026-12-05T20:04:57.965104+08:00",
     "stop_reason": "batch_request_limit",
-    "last_appid": 5653340,
-    "last_name": "The Necromancer's Search",
+    "last_appid": 5587660,
+    "last_name": "Cinema Together",
     "requests_this_run": 6,
     "official_new_this_run": 6,
     "http_429_this_run": 0,
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "run_id": "47512221512",
-    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47512221512"
+    "run_id": "47517345023",
+    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47517345023"
   },
   "queue": [
     {
       "position": 1,
-      "appid": 5330390,
-      "name": "VALD in EUROPA",
-      "steam_url": "https://store.steampowered.com/app/5330390/",
-      "release_date": "2027-02-04",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476058511",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 2,
-      "appid": 5507360,
-      "name": "Pro Court 27",
-      "steam_url": "https://store.steampowered.com/app/5507360/",
-      "release_date": "2027-02-05",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476311849",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 3,
-      "appid": 5291570,
-      "name": "Patadas",
-      "steam_url": "https://store.steampowered.com/app/5291570/",
-      "release_date": "2027-02-08",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476018274",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 4,
-      "appid": 5585090,
-      "name": "Mine a Little",
-      "steam_url": "https://store.steampowered.com/app/5585090/",
-      "release_date": "2027-02-10",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476243731",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 5,
-      "appid": 5249070,
-      "name": "SWEET DELIVERY CO",
-      "steam_url": "https://store.steampowered.com/app/5249070/",
-      "release_date": "2027-02-11",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476289530",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 6,
-      "appid": 5587660,
-      "name": "Cinema Together",
-      "steam_url": "https://store.steampowered.com/app/5587660/",
-      "release_date": "2027-02-11",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476261887",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 7,
       "appid": 5646790,
       "name": "Hardwood Rivals",
       "steam_url": "https://store.steampowered.com/app/5646790/",
@@ -183,7 +99,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 8,
+      "position": 2,
       "appid": 5386960,
       "name": "Sex Shop: Tidy Up!",
       "steam_url": "https://store.steampowered.com/app/5386960/",
@@ -197,7 +113,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 9,
+      "position": 3,
       "appid": 5582610,
       "name": "House of Debt",
       "steam_url": "https://store.steampowered.com/app/5582610/",
@@ -211,7 +127,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 10,
+      "position": 4,
       "appid": 5667660,
       "name": "Gravity Recycler",
       "steam_url": "https://store.steampowered.com/app/5667660/",
@@ -225,7 +141,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 11,
+      "position": 5,
       "appid": 3415640,
       "name": "Acornia: Mirror Worlds",
       "steam_url": "https://store.steampowered.com/app/3415640/",
@@ -239,7 +155,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 12,
+      "position": 6,
       "appid": 5441340,
       "name": "Banner Pact",
       "steam_url": "https://store.steampowered.com/app/5441340/",
@@ -253,7 +169,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 13,
+      "position": 7,
       "appid": 5653860,
       "name": "After Hours GYM",
       "steam_url": "https://store.steampowered.com/app/5653860/",
@@ -267,7 +183,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 14,
+      "position": 8,
       "appid": 5055120,
       "name": "Fate Rift",
       "steam_url": "https://store.steampowered.com/app/5055120/",
@@ -281,7 +197,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 15,
+      "position": 9,
       "appid": 5658760,
       "name": "Area 51 Tidy Up",
       "steam_url": "https://store.steampowered.com/app/5658760/",
@@ -295,7 +211,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 16,
+      "position": 10,
       "appid": 5287110,
       "name": "Astro Riches",
       "steam_url": "https://store.steampowered.com/app/5287110/",
@@ -309,7 +225,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 17,
+      "position": 11,
       "appid": 5653050,
       "name": "Sheepland",
       "steam_url": "https://store.steampowered.com/app/5653050/",
@@ -323,7 +239,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 18,
+      "position": 12,
       "appid": 5498610,
       "name": "Until the Witch Parts Us",
       "steam_url": "https://store.steampowered.com/app/5498610/",
@@ -337,7 +253,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 19,
+      "position": 13,
       "appid": 5607220,
       "name": "Touhou Alkkagi",
       "steam_url": "https://store.steampowered.com/app/5607220/",
@@ -353,84 +269,6 @@
   ],
   "parked": [],
   "events": [
-    {
-      "at": "2026-12-04T19:03:57.953290Z",
-      "kind": "official_attempt",
-      "appid": 2409660,
-      "name": "Wardens of Avalon",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "official_followers": 9182,
-      "retry_at": null,
-      "run_id": "47403721045",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47403721045"
-    },
-    {
-      "at": "2026-12-04T19:04:38.188158Z",
-      "kind": "official_attempt",
-      "appid": 2681560,
-      "name": "Train Station Project",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "official_followers": 4865,
-      "retry_at": null,
-      "run_id": "47403721045",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47403721045"
-    },
-    {
-      "at": "2026-12-04T19:05:08.188299Z",
-      "kind": "official_attempt",
-      "appid": 3211720,
-      "name": "Erosion",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_ge4000_pending_official",
-      "official_followers": 9950,
-      "retry_at": null,
-      "run_id": "47403721045",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47403721045"
-    },
-    {
-      "at": "2026-12-04T19:06:36.888372Z",
-      "kind": "official_attempt",
-      "appid": 5503050,
-      "name": "Very Chinese Time in My Life",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 8,
-      "retry_at": null,
-      "run_id": "47403721045",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47403721045"
-    },
-    {
-      "at": "2026-12-04T20:03:00.966923Z",
-      "kind": "official_attempt",
-      "appid": 2704780,
-      "name": "Hyper Gravity",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 1,
-      "retry_at": null,
-      "run_id": "47414133574",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47414133574"
-    },
-    {
-      "at": "2026-12-04T20:03:30.967049Z",
-      "kind": "official_attempt",
-      "appid": 5007660,
-      "name": "Froggous Grove",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 21,
-      "retry_at": null,
-      "run_id": "47414133574",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47414133574"
-    },
     {
       "at": "2026-12-04T20:04:00.967241Z",
       "kind": "official_attempt",
@@ -1652,6 +1490,84 @@
       "retry_at": null,
       "run_id": "47512221512",
       "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47512221512"
+    },
+    {
+      "at": "2026-12-05T12:02:27.804890Z",
+      "kind": "official_attempt",
+      "appid": 5330390,
+      "name": "VALD in EUROPA",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 9,
+      "retry_at": null,
+      "run_id": "47517345023",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47517345023"
+    },
+    {
+      "at": "2026-12-05T12:02:57.805025Z",
+      "kind": "official_attempt",
+      "appid": 5507360,
+      "name": "Pro Court 27",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "47517345023",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47517345023"
+    },
+    {
+      "at": "2026-12-05T12:03:27.805195Z",
+      "kind": "official_attempt",
+      "appid": 5291570,
+      "name": "Patadas",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 5,
+      "retry_at": null,
+      "run_id": "47517345023",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47517345023"
+    },
+    {
+      "at": "2026-12-05T12:03:57.805353Z",
+      "kind": "official_attempt",
+      "appid": 5585090,
+      "name": "Mine a Little",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 7,
+      "retry_at": null,
+      "run_id": "47517345023",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47517345023"
+    },
+    {
+      "at": "2026-12-05T12:04:27.805489Z",
+      "kind": "official_attempt",
+      "appid": 5249070,
+      "name": "SWEET DELIVERY CO",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "47517345023",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47517345023"
+    },
+    {
+      "at": "2026-12-05T12:04:57.805648Z",
+      "kind": "official_attempt",
+      "appid": 5587660,
+      "name": "Cinema Together",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "47517345023",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47517345023"
     }
   ],
   "events_limit": 100

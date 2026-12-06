@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-06T22:02:37.221724Z",
+  "generated_at": "2026-12-06T22:05:29.916498Z",
   "today_taipei": "2026-12-07",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
     "checkpoint_path": "experiments/steam_official_daily_catchup/checkpoint.json",
-    "checkpoint_updated_at": "2026-12-06T21:05:39.809043Z",
+    "checkpoint_updated_at": "2026-12-06T22:05:29.499527Z",
     "group_resolution_updated_at": "2026-11-16T23:40:12.254489Z",
     "candidate_state_updated_at": "2026-12-06T17:05:10.664279Z",
     "prefilter_updated_at": "2026-12-06T17:05:10.653463Z",
     "eligible_screened_at": "2026-12-06T17:05:11.256069Z",
     "twitch_import_updated_at": "2026-12-06T22:02:11.062403Z",
-    "last_official_success_at": "2026-12-06T21:05:39.645510Z",
+    "last_official_success_at": "2026-12-06T22:05:29.339223Z",
     "queue_projection": "official_collector_make_queue"
   },
   "source_status": {
@@ -23,29 +23,29 @@
     "official_rechecks_pending": 0,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 15,
-    "combined_pending_now": 34,
+    "combined_pending_now": 28,
     "likely_threshold_pending": 0,
     "completed_legacy": 408,
-    "completed_new": 6997,
+    "completed_new": 7003,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 34,
+    "normal_pending": 28,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 34,
-    "followers_ready_pending": 34,
+    "ready_pending": 28,
+    "followers_ready_pending": 28,
     "awaiting_group_pending": 0,
-    "total_pending": 34,
-    "today_attempts": 18,
-    "today_successes": 18,
+    "total_pending": 28,
+    "today_attempts": 24,
+    "today_successes": 24,
     "today_429": 0
   },
   "follower_recheck_plan": {
     "schema_version": 1,
     "date_taipei": "2026-12-07",
     "status": "completed",
-    "checked_at": "2026-12-06T22:02:37.221724+00:00",
+    "checked_at": "2026-12-07T06:05:29.916498+08:00",
     "needed": true,
     "planned_count": 2,
     "completed_count": 2,
@@ -69,107 +69,23 @@
   "batch": {
     "active": false,
     "status": "finished",
-    "started_at": "2026-12-07T05:03:08.541853+08:00",
-    "last_updated_at": "2026-12-07T05:05:39.809043+08:00",
-    "finished_at": "2026-12-07T05:05:39.809043+08:00",
+    "started_at": "2026-12-07T06:02:58.274508+08:00",
+    "last_updated_at": "2026-12-07T06:05:29.499527+08:00",
+    "finished_at": "2026-12-07T06:05:29.499527+08:00",
     "stop_reason": "batch_request_limit",
-    "last_appid": 5632470,
-    "last_name": "Cartridge Garden",
+    "last_appid": 5623750,
+    "last_name": "Flipside 86",
     "requests_this_run": 6,
     "official_new_this_run": 6,
     "http_429_this_run": 0,
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "run_id": "47701132314",
-    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47701132314"
+    "run_id": "47707363791",
+    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47707363791"
   },
   "queue": [
     {
       "position": 1,
-      "appid": 5459890,
-      "name": "灵台;RESONANCE",
-      "steam_url": "https://store.steampowered.com/app/5459890/",
-      "release_date": "2026-12-16",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476136495",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 2,
-      "appid": 5773240,
-      "name": "ShuriSeek",
-      "steam_url": "https://store.steampowered.com/app/5773240/",
-      "release_date": "2026-12-16",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476316953",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 3,
-      "appid": 5483290,
-      "name": "Anabasis - The Long March",
-      "steam_url": "https://store.steampowered.com/app/5483290/",
-      "release_date": "2026-12-17",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476180808",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 4,
-      "appid": 5655280,
-      "name": "Christmas Gingerbread Cookie Shop",
-      "steam_url": "https://store.steampowered.com/app/5655280/",
-      "release_date": "2026-12-17",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476306629",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 5,
-      "appid": 4804980,
-      "name": "Guns & Zombies",
-      "steam_url": "https://store.steampowered.com/app/4804980/",
-      "release_date": "2026-12-18",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476312170",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 6,
-      "appid": 5623750,
-      "name": "Flipside 86",
-      "steam_url": "https://store.steampowered.com/app/5623750/",
-      "release_date": "2026-12-19",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476267092",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 7,
       "appid": 5588290,
       "name": "JUST CLIMB, AI!",
       "steam_url": "https://store.steampowered.com/app/5588290/",
@@ -183,7 +99,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 8,
+      "position": 2,
       "appid": 5674600,
       "name": "Athletics: Summer '96",
       "steam_url": "https://store.steampowered.com/app/5674600/",
@@ -197,7 +113,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 9,
+      "position": 3,
       "appid": 5670970,
       "name": "Santa Ate My Friends",
       "steam_url": "https://store.steampowered.com/app/5670970/",
@@ -211,7 +127,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 10,
+      "position": 4,
       "appid": 5649130,
       "name": "The Unasked Pawnshop",
       "steam_url": "https://store.steampowered.com/app/5649130/",
@@ -225,7 +141,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 11,
+      "position": 5,
       "appid": 5436960,
       "name": "K.O.T.L.O.V.K.A.: Rayon of Oblivion",
       "steam_url": "https://store.steampowered.com/app/5436960/",
@@ -239,7 +155,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 12,
+      "position": 6,
       "appid": 5335700,
       "name": "In a Deep Green Drop",
       "steam_url": "https://store.steampowered.com/app/5335700/",
@@ -253,7 +169,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 13,
+      "position": 7,
       "appid": 5782950,
       "name": "Backrooms: Trapped Inside",
       "steam_url": "https://store.steampowered.com/app/5782950/",
@@ -267,7 +183,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 14,
+      "position": 8,
       "appid": 5374380,
       "name": "She's Coming Over & My Place is a Dump!",
       "steam_url": "https://store.steampowered.com/app/5374380/",
@@ -281,7 +197,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 15,
+      "position": 9,
       "appid": 4126880,
       "name": "Unwilling Executioner",
       "steam_url": "https://store.steampowered.com/app/4126880/",
@@ -295,7 +211,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 16,
+      "position": 10,
       "appid": 5734700,
       "name": "Football Coach Life Simulator",
       "steam_url": "https://store.steampowered.com/app/5734700/",
@@ -309,7 +225,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 17,
+      "position": 11,
       "appid": 5527350,
       "name": "Queued for Destruction",
       "steam_url": "https://store.steampowered.com/app/5527350/",
@@ -323,7 +239,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 18,
+      "position": 12,
       "appid": 5599390,
       "name": "Boxed Into a Corner",
       "steam_url": "https://store.steampowered.com/app/5599390/",
@@ -337,7 +253,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 19,
+      "position": 13,
       "appid": 5655290,
       "name": "Gods of Greed",
       "steam_url": "https://store.steampowered.com/app/5655290/",
@@ -351,7 +267,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 20,
+      "position": 14,
       "appid": 5655300,
       "name": "Heaven Defying Genius",
       "steam_url": "https://store.steampowered.com/app/5655300/",
@@ -365,7 +281,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 21,
+      "position": 15,
       "appid": 5666970,
       "name": "抱朴：丹房志",
       "steam_url": "https://store.steampowered.com/app/5666970/",
@@ -379,7 +295,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 22,
+      "position": 16,
       "appid": 5674680,
       "name": "Let's Pool",
       "steam_url": "https://store.steampowered.com/app/5674680/",
@@ -393,7 +309,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 23,
+      "position": 17,
       "appid": 5246810,
       "name": "Pinewood Inn",
       "steam_url": "https://store.steampowered.com/app/5246810/",
@@ -407,7 +323,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 24,
+      "position": 18,
       "appid": 5254020,
       "name": "The Coin Goblin",
       "steam_url": "https://store.steampowered.com/app/5254020/",
@@ -421,7 +337,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 25,
+      "position": 19,
       "appid": 5515560,
       "name": "Plastic Front",
       "steam_url": "https://store.steampowered.com/app/5515560/",
@@ -435,7 +351,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 26,
+      "position": 20,
       "appid": 4302320,
       "name": "Oreloop",
       "steam_url": "https://store.steampowered.com/app/4302320/",
@@ -449,7 +365,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 27,
+      "position": 21,
       "appid": 5618830,
       "name": "Popscraper",
       "steam_url": "https://store.steampowered.com/app/5618830/",
@@ -463,7 +379,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 28,
+      "position": 22,
       "appid": 3623360,
       "name": "The Big Cleanup: Hotel Palm Beach",
       "steam_url": "https://store.steampowered.com/app/3623360/",
@@ -477,7 +393,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 29,
+      "position": 23,
       "appid": 4411220,
       "name": "Unpatched",
       "steam_url": "https://store.steampowered.com/app/4411220/",
@@ -491,7 +407,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 30,
+      "position": 24,
       "appid": 5296280,
       "name": "Sheet Job",
       "steam_url": "https://store.steampowered.com/app/5296280/",
@@ -505,7 +421,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 31,
+      "position": 25,
       "appid": 5648390,
       "name": "Castle Feast",
       "steam_url": "https://store.steampowered.com/app/5648390/",
@@ -519,7 +435,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 32,
+      "position": 26,
       "appid": 5648170,
       "name": "Cloakroom",
       "steam_url": "https://store.steampowered.com/app/5648170/",
@@ -533,7 +449,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 33,
+      "position": 27,
       "appid": 5394630,
       "name": "Destiny Hinges: A Spring-Time Fever-Dream Unwound. As Hope is Obfuscated, and Meaning is Satirized, Tragedy is Transformed Into a Burst of.",
       "steam_url": "https://store.steampowered.com/app/5394630/",
@@ -547,7 +463,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 34,
+      "position": 28,
       "appid": 5601790,
       "name": "Neiara",
       "steam_url": "https://store.steampowered.com/app/5601790/",
@@ -563,84 +479,6 @@
   ],
   "parked": [],
   "events": [
-    {
-      "at": "2026-12-06T00:03:13.517883Z",
-      "kind": "official_attempt",
-      "appid": 4980620,
-      "name": "Sanitarium Enhanced",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 799,
-      "retry_at": null,
-      "run_id": "47585408016",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47585408016"
-    },
-    {
-      "at": "2026-12-06T00:03:43.517994Z",
-      "kind": "official_attempt",
-      "appid": 5517470,
-      "name": "Petri: Microbe Swarm",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 5,
-      "retry_at": null,
-      "run_id": "47585408016",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47585408016"
-    },
-    {
-      "at": "2026-12-06T00:04:13.518118Z",
-      "kind": "official_attempt",
-      "appid": 5629950,
-      "name": "The Endgame is ME",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 3,
-      "retry_at": null,
-      "run_id": "47585408016",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47585408016"
-    },
-    {
-      "at": "2026-12-06T00:04:43.518234Z",
-      "kind": "official_attempt",
-      "appid": 5645970,
-      "name": "WakeFall",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 1,
-      "retry_at": null,
-      "run_id": "47585408016",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47585408016"
-    },
-    {
-      "at": "2026-12-06T00:05:13.518383Z",
-      "kind": "official_attempt",
-      "appid": 5687000,
-      "name": "Folding to you",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 1,
-      "retry_at": null,
-      "run_id": "47585408016",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47585408016"
-    },
-    {
-      "at": "2026-12-06T01:03:10.106296Z",
-      "kind": "official_attempt",
-      "appid": 5735060,
-      "name": "Auto Supply Simulator",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 25,
-      "retry_at": null,
-      "run_id": "47590795425",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47590795425"
-    },
     {
       "at": "2026-12-06T01:03:40.106428Z",
       "kind": "official_attempt",
@@ -1862,6 +1700,84 @@
       "retry_at": null,
       "run_id": "47701132314",
       "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47701132314"
+    },
+    {
+      "at": "2026-12-06T22:02:59.252109Z",
+      "kind": "official_attempt",
+      "appid": 5459890,
+      "name": "灵台;RESONANCE",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 7,
+      "retry_at": null,
+      "run_id": "47707363791",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47707363791"
+    },
+    {
+      "at": "2026-12-06T22:03:29.252247Z",
+      "kind": "official_attempt",
+      "appid": 5773240,
+      "name": "ShuriSeek",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 3,
+      "retry_at": null,
+      "run_id": "47707363791",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47707363791"
+    },
+    {
+      "at": "2026-12-06T22:03:59.252356Z",
+      "kind": "official_attempt",
+      "appid": 5483290,
+      "name": "Anabasis - The Long March",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 2,
+      "retry_at": null,
+      "run_id": "47707363791",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47707363791"
+    },
+    {
+      "at": "2026-12-06T22:04:29.252478Z",
+      "kind": "official_attempt",
+      "appid": 5655280,
+      "name": "Christmas Gingerbread Cookie Shop",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 2,
+      "retry_at": null,
+      "run_id": "47707363791",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47707363791"
+    },
+    {
+      "at": "2026-12-06T22:04:59.252601Z",
+      "kind": "official_attempt",
+      "appid": 4804980,
+      "name": "Guns & Zombies",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "47707363791",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47707363791"
+    },
+    {
+      "at": "2026-12-06T22:05:29.252684Z",
+      "kind": "official_attempt",
+      "appid": 5623750,
+      "name": "Flipside 86",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 2,
+      "retry_at": null,
+      "run_id": "47707363791",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47707363791"
     }
   ],
   "events_limit": 100

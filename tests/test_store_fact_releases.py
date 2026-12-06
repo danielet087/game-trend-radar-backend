@@ -77,9 +77,37 @@ def test_a_new_full_date_and_a_late_launch_are_exact_on_taiwan_days():
     assert (games[0]["release_start"], games[0]["release_time_utc"]) == ("2026-10-28", "2026-10-27T17:00:44Z")
 
 
+def test_a_game_not_out_yet_follows_any_change_of_steams_time():
+    # 2026-12-06, the owner: 「還沒上市的遊戲 Steam 時間一改就跟」 (it waited for Followers below 12 hours).
+    earlier = facts(**{"2988120": release("2026-12-08T06:45:00Z")})  # 2 h 15 min earlier, still coming
+    games, changes = apply_store_fact_releases([row()], earlier, NOW)
+    assert changes == [{"appid": 2988120, "from": "2026-12-08", "from_time": "2026-12-08T09:00:00Z",
+                        "to": "2026-12-08", "to_time": "2026-12-08T06:45:00Z", "exact": True}]
+    assert games[0]["release_time_utc"] == "2026-12-08T06:45:00Z" and games[0]["release_date_basis"] == EXACT_BASIS
+    # Across midnight in Taiwan: the day moves too (12/09 00:30 → 12/08 23:30).
+    midnight = row(day="2026-12-09", time="2026-12-08T16:30:00Z")
+    moved = apply_store_fact_releases([midnight], facts(**{"2988120": release("2026-12-08T15:30:00Z")}), NOW)[0][0]
+    assert (moved["release_start"], moved["release_time_utc"]) == ("2026-12-08", "2026-12-08T15:30:00Z")
+    # The same time stays, and once moved it stays put.
+    assert apply_store_fact_releases(games, earlier, NOW)[1] == []
+    assert apply_store_fact_releases([row()], facts(**{"2988120": release("2026-12-08T09:00:00Z")}), NOW)[1] == []
+
+
 def test_small_differences_authority_rows_old_history_and_stale_or_missing_facts_stay():
-    early = facts(**{"2988120": release("2026-12-08T06:45:00Z")})  # released 2 h 15 min early
-    assert apply_store_fact_releases([row()], early, NOW)[1] == []
+    def checked(document, at):
+        for entry in document["games"].values():
+            entry["checked_at"] = at
+        return document
+    early = facts(**{"2988120": release("2026-12-08T06:45:00Z", coming_soon=False, display=None)})
+    # Out already: released 2 h 15 min early is left alone.
+    later = datetime(2026, 12, 9, 16, tzinfo=timezone.utc)
+    assert apply_store_fact_releases([row()], checked(copy.deepcopy(early), "2026-12-09T15:00:00Z"), later)[1] == []
+    # Steam's time already past while the row's is still coming: a launch a little early, left alone.
+    launch = datetime(2026, 12, 8, 7, tzinfo=timezone.utc)
+    assert apply_store_fact_releases([row()], checked(copy.deepcopy(early), "2026-12-08T06:50:00Z"), launch)[1] == []
+    # Seven hours later in the row's clock, still both to come: followed (not out yet).
+    assert apply_store_fact_releases([row()], checked(facts(**{"2988120": release("2026-12-08T16:00:00Z")}),
+                                                      "2026-12-08T06:50:00Z"), launch)[1][0]["to_time"] == "2026-12-08T16:00:00Z"
     authority = row(release_date_normalization="steam_taiwan_store_date_authoritative",
                     release_display_provider="Steam Store appdetails cc=TW l=tchinese")
     with patch("radar_backend.domain.store_fact_releases.has_taiwan_store_date_authority", return_value=True):

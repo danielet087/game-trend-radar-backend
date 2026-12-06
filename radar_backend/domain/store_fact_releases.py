@@ -8,7 +8,9 @@ that kept its old date: Never Be Alone stayed on 2026-12-08 after Steam moved
 it to 2027 Q1, and Nomad Drive on 2026-10-20 though it launched on 2026-10-28.
 
 A row whose release time is more than 12 hours from Steam's current one takes
-Steam's time. A full coming-soon date, or a release that has happened, is an
+Steam's time; a game not out yet takes any change of Steam's time (2026-12-06,
+the owner: 「還沒上市的遊戲 Steam 時間一改就跟」), so the calendar and its clock
+follow Steam within a store-facts refresh instead of waiting for Followers. A full coming-soon date, or a release that has happened, is an
 exact date again. A release has happened once its time has passed and Steam
 does not call it coming soon: Store Browse leaves the coming-soon flag out for
 released games (on 2026-11-25 every released game had it null, so six launched
@@ -17,7 +19,8 @@ only as a month, quarter, year or text loses its full-date status, so it
 leaves the published calendar until discovery confirms an exact date and the
 Followers phase takes it back; a row this module took off the calendar comes
 back as soon as Steam's date is exact again, even at the same time. Small
-differences (a launch a few minutes or hours early) are left alone, and so
+differences once the game is out (a launch a few minutes or hours early) are
+left alone, and so
 are rows whose Taiwan Store date is the authority, history more than 60 days
 old on both sides, and facts not confirmed in the last day.
 """
@@ -91,7 +94,9 @@ def corrected_row(row: object, fact: dict[str, Any] | None, now: datetime) -> di
     exact = (fact["coming_soon"] is not True and at <= now) or (
         fact["coming_soon"] is not False and fact["display"] == "date_full")
     restored = exact and row.get("release_date_basis") == NOT_FULL_BASIS
-    if (before is None or (abs(at - before) <= TOLERANCE and not restored)
+    # Not out yet on either time: any change counts (the owner, 2026-12-06).
+    upcoming = before is not None and min(at, before) > now and at != before
+    if (before is None or (abs(at - before) <= TOLERANCE and not restored and not upcoming)
             or max(at, before) < now - HISTORY):
         return None
     day = at.astimezone(TAIPEI).date().isoformat()

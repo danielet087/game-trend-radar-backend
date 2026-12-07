@@ -14,7 +14,15 @@ TWITCH_INPUTS = ('data/twitch_steam_discovery.json', 'data/twitch_tracking.json'
                 'data/steam_upcoming.json', 'data/twitch_steam_mapping.json')
 
 
-def collect_from_database(master, state, *, caches, max_seconds, primary=None):
+def appids(value):
+    """Comma-separated Steam AppIDs for an owner's early recheck."""
+    parts = [part.strip() for part in value.split(',') if part.strip()]
+    if any(not part.isascii() or not part.isdigit() or int(part) <= 0 for part in parts):
+        raise argparse.ArgumentTypeError('AppIDs must be positive integers separated by commas')
+    return frozenset(int(part) for part in parts)
+
+
+def collect_from_database(master, state, *, caches, max_seconds, primary=None, recheck=frozenset()):
     """Freeze and pin DB evidence before any metadata request or admission."""
     if primary is None:
         from radar_core.storage import primary
@@ -34,20 +42,26 @@ def collect_from_database(master, state, *, caches, max_seconds, primary=None):
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(raw)
-        return collect(root, proof, master, state, caches=caches, max_seconds=max_seconds)
+        return collect(root, proof, master, state, caches=caches, max_seconds=max_seconds,
+                       recheck=recheck)
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--phase', required=True, choices=['collect', 'apply', 'dispatch'])
     parser.add_argument('--batch', required=True, type=Path)
     parser.add_argument('--max-seconds', type=int, default=300)
+    parser.add_argument('--recheck', type=appids, default=frozenset(),
+                        help='collect only: AppIDs to look at now even while Twitch is not tracking them')
     args = parser.parse_args()
+    if args.recheck and args.phase != 'collect':
+        parser.error('--recheck belongs to the collect phase')
     master, state, checkpoint = (read_json(MASTER), read_json(STATE, optional=True), read_json(CHECKPOINT))
     if args.phase == 'collect':
         paths = [Path('data/steam_followers_cache.json'), Path('data/steam_followers_checkpoint.json'), Path('experiments/steam_official_followers_20260922/checkpoint.json'), Path('experiments/steam_official_nearfirst_20260922/checkpoint.json')]
         caches = [checkpoint, *(read_json(p) for p in paths if p.is_file())]
         # The frontend's Twitch inputs come only from the database (2026-12-04: no clone).
-        batch = collect_from_database(master, state, caches=caches, max_seconds=args.max_seconds)
+        batch = collect_from_database(master, state, caches=caches, max_seconds=args.max_seconds,
+                                      recheck=args.recheck)
         write_json(args.batch, batch)
     elif args.phase == 'dispatch':
         batch = dispatch(master, state, token=os.environ.get('CONTENT_BACKEND_TOKEN', ''), target=os.environ.get('CONTENT_BACKEND_REPOSITORY', 'danielet087/game-trend-radar-content-backend'), max_seconds=args.max_seconds)

@@ -22,6 +22,11 @@ on:
         required: false
         default: false
         type: boolean
+      recheck_appids:
+        description: "僅限 manual：Twitch 沒在追蹤時也現在重查的 Steam AppID（逗號分隔）"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -96,10 +101,13 @@ jobs:
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          RECHECK_APPIDS: ${{ github.event_name == 'workflow_dispatch' && inputs.trigger_source == 'manual' && inputs.recheck_appids || '' }}
         run: |
           set -euo pipefail
+          args=()
+          if [ -n "$RECHECK_APPIDS" ]; then args+=(--recheck "$RECHECK_APPIDS"); fi
           python -u -m radar_backend.jobs.reconcile_twitch_official_queue --phase collect \
-            --batch output/steam_official_daily_catchup/twitch_prepare.json --max-seconds 300
+            --batch output/steam_official_daily_catchup/twitch_prepare.json --max-seconds 300 "${args[@]}"
           python -m radar_backend.jobs.publish_steam queue \
             --kind twitch --batch output/steam_official_daily_catchup/twitch_prepare.json \
             --receipt output/steam_official_daily_catchup/twitch-prepare-publication.json

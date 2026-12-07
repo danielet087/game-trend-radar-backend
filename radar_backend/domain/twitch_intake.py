@@ -389,9 +389,10 @@ def stored_rechecks(
             continue
         ended = twitch_tracking_ended(proof, tracking)
         if ended is not None:
+            # Keep what it was waiting for, so a later rule can still find it.
             endings[str(appid)] = {**_ended_fields(now, version, stamp=stamp),
                                    "reason": TWITCH_ENDED, "twitch_status_reason": ended,
-                                   "note": TWITCH_ENDED_NOTE}
+                                   "waiting_reason": prior.get("reason"), "note": TWITCH_ENDED_NOTE}
         elif prior.get("validation_version") != version and linked:
             work.append((appid, proof))
     return sorted(work, key=lambda pair: pair[0]), endings

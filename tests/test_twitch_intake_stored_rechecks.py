@@ -260,6 +260,7 @@ def test_ended_twitch_row_from_an_older_version_is_closed_without_requests(tmp_p
     state = batch["state_updates"]["123"]
     assert state["status"] == "ended" and state["reason"] == rules.TWITCH_ENDED
     assert state["twitch_status_reason"] == "release_window_elapsed"
+    assert state["waiting_reason"] == "queued_official_followers"
     assert state["validation_version"] == intake.STATE_VALIDATION_VERSION
     assert state["note"] == rules.TWITCH_ENDED_NOTE and state["follower_candidate"] is None
     merged = intake.apply_batch({"games": []}, {"games": {"123": prior}}, batch)[1]["games"]["123"]

@@ -282,8 +282,8 @@
       }
     },
     "2776270": {
-      "status": "pending",
-      "updated_at": "2026-10-02T22:44:47.022004Z",
+      "status": "ended",
+      "updated_at": "2026-12-07T04:39:52.172647Z",
       "twitch_admission": {
         "schema_version": 1,
         "method": "twitch_igdb_external_steam_v1",
@@ -300,81 +300,17 @@
           "kind": "history_recovery"
         }
       },
-      "reason": "queued_official_followers",
+      "reason": "twitch_tracking_ended",
       "retry_at": null,
-      "validation_version": 3,
+      "validation_version": 4,
       "rate_limit_stage": null,
       "retry_source": null,
       "retry_after": null,
       "retry_attempts": 0,
       "rate_limit_attempts": 0,
-      "follower_candidate": {
-        "appid": 2776270,
-        "name": "Beetleball",
-        "release_date": "2026-09-04",
-        "steam_url": "https://store.steampowered.com/app/2776270/",
-        "group_id64": null,
-        "queue_source": "twitch_steam_discovery",
-        "twitch_admission": {
-          "schema_version": 1,
-          "method": "twitch_igdb_external_steam_v1",
-          "appid": 2776270,
-          "twitch_game_id": "958726331",
-          "igdb_id": "347541",
-          "checked_at": "2026-10-02T09:57:54Z",
-          "source_frontend_commit": "b395be42e80543d9e3a0e6dcbdb287d35e5f18a5",
-          "source_enrollment": {
-            "source": "igdb_first_release_date",
-            "observed_at": "2026-09-29T21:17:08Z",
-            "viewer_count": 40682,
-            "min_viewers": 7000,
-            "kind": "history_recovery"
-          }
-        },
-        "steam_candidate": {
-          "appid": 2776270,
-          "name": "Beetleball",
-          "name_en": "Beetleball",
-          "release_raw": "2026-09-04",
-          "release_start": "2026-09-04",
-          "release_end": "2026-09-04",
-          "release_precision": "day",
-          "release_display_precision": "date_full",
-          "release_display_provider": "Steam IStoreBrowseService/GetItems",
-          "release_date_basis": "steam_store_browse_verified_full_date",
-          "release_date_timezone": "Asia/Taipei",
-          "release_time_utc": "2026-09-03T17:00:19Z",
-          "release_time_source": "Steam IStoreBrowseService/GetItems",
-          "release_timestamp_taipei_date": "2026-09-04",
-          "release_date_conflict": false,
-          "release_store_date": "2026-09-03",
-          "release_date_normalization": "steam_utc_date_normalized_to_taipei",
-          "release_date_verified_at": "2026-10-02T22:44:47.022004Z",
-          "post_followers_store_verified": true,
-          "post_followers_store_verified_at": "2026-10-02T22:44:47.022004Z",
-          "sexual_content_screened": true,
-          "steam_type": "game",
-          "content_descriptorids": [],
-          "store_url": "https://store.steampowered.com/app/2776270/",
-          "community_url": "https://steamcommunity.com/app/2776270/",
-          "twitch_admission": {
-            "schema_version": 1,
-            "method": "twitch_igdb_external_steam_v1",
-            "appid": 2776270,
-            "twitch_game_id": "958726331",
-            "igdb_id": "347541",
-            "checked_at": "2026-10-02T09:57:54Z",
-            "source_frontend_commit": "b395be42e80543d9e3a0e6dcbdb287d35e5f18a5",
-            "source_enrollment": {
-              "source": "igdb_first_release_date",
-              "observed_at": "2026-09-29T21:17:08Z",
-              "viewer_count": 40682,
-              "min_viewers": 7000,
-              "kind": "history_recovery"
-            }
-          }
-        }
-      }
+      "follower_candidate": null,
+      "twitch_status_reason": "release_window_elapsed",
+      "note": "Twitch 追蹤已結束，不能再由 Twitch 收進"
     },
     "3010850": {
       "status": "accepted",
@@ -692,8 +628,8 @@
       "follower_candidate": null
     },
     "3948460": {
-      "status": "pending",
-      "updated_at": "2026-11-24T19:01:59.693091Z",
+      "status": "accepted",
+      "updated_at": "2026-12-07T04:39:52.172647Z",
       "twitch_admission": {
         "schema_version": 1,
         "method": "twitch_igdb_external_steam_v1",
@@ -711,15 +647,18 @@
           "min_viewers": 7000
         }
       },
-      "reason": "uncertain_taiwan_store_date",
-      "retry_at": "2026-11-25T19:02:01.412818Z",
+      "reason": "twitch_verified",
+      "retry_at": null,
       "validation_version": 4,
       "follower_candidate": null,
       "rate_limit_stage": null,
       "rate_limit_attempts": 0,
       "retry_after": null,
-      "retry_attempts": 1,
-      "retry_source": "transient_backoff"
+      "retry_attempts": 0,
+      "retry_source": null,
+      "content_signature": "0f74ecd7de48a37d277665d2e582641d7599e1e315d9daf7636280f4c5f6f300",
+      "followers": null,
+      "follower_checked_at": null
     },
     "4072240": {
       "status": "accepted",
@@ -3120,8 +3059,8 @@
       }
     },
     "4997850": {
-      "status": "pending",
-      "updated_at": "2026-11-24T19:01:59.693091Z",
+      "status": "accepted",
+      "updated_at": "2026-12-07T04:39:52.172647Z",
       "twitch_admission": {
         "schema_version": 1,
         "method": "twitch_igdb_external_steam_v1",
@@ -3141,13 +3080,16 @@
       },
       "validation_version": 4,
       "follower_candidate": null,
-      "reason": "uncertain_taiwan_store_date",
-      "retry_at": "2026-11-25T19:02:13.313340Z",
+      "reason": "steam_verified",
+      "retry_at": null,
       "rate_limit_stage": null,
       "rate_limit_attempts": 0,
       "retry_after": null,
-      "retry_attempts": 1,
-      "retry_source": "transient_backoff"
+      "retry_attempts": 0,
+      "retry_source": null,
+      "content_signature": "535b2830513e7867415f9ec1792dd62ae4f6f06dbccccbe1d9b534b7bfbb228d",
+      "followers": 316,
+      "follower_checked_at": "2026-12-01T10:04:15.828613+08:00"
     },
     "3218230": {
       "status": "accepted",
@@ -6105,7 +6047,7 @@
     },
     "4039200": {
       "status": "pending",
-      "updated_at": "2026-12-07T03:04:55.029869Z",
+      "updated_at": "2026-12-07T04:39:52.172647Z",
       "twitch_admission": {
         "schema_version": 1,
         "method": "twitch_igdb_external_steam_v1",
@@ -6113,8 +6055,8 @@
         "twitch_game_id": "791047566",
         "igdb_id": "414975",
         "checked_at": "2026-12-06T17:16:45Z",
-        "source_database_revision": "b80a61573dca12306e19d71f5197abb9da6b0e081a9293a10339b20cbf42f2a0",
-        "source_database_generation": 3337,
+        "source_database_revision": "44e69bded643aee6ea0ff0120cfb709b39f5d743f8deec4e8f4804c1e0ef0ca2",
+        "source_database_generation": 3341,
         "source_database_namespace": "danielet087/game-trend-radar@main",
         "source_enrollment": {
           "source": "igdb_first_release_date",
@@ -6125,13 +6067,19 @@
       },
       "validation_version": 4,
       "follower_candidate": null,
-      "reason": "steam_store_unavailable",
-      "retry_attempts": 363,
-      "retry_at": "2026-12-07T04:04:56.749944Z",
-      "retry_source": "transient_backoff",
+      "reason": "taiwan_store_unavailable",
+      "retry_attempts": 0,
+      "retry_at": "2026-12-08T04:39:55.618384Z",
+      "retry_source": "taiwan_daily_recheck",
       "rate_limit_stage": null,
       "rate_limit_attempts": 0,
-      "retry_after": null
+      "retry_after": null,
+      "taiwan_unavailable_since": "2026-12-07T04:39:52.172647Z",
+      "taiwan_country_restricted": true,
+      "available_region": "US",
+      "release_outside_taiwan": null,
+      "release_outside_taiwan_basis": null,
+      "note": "Steam 台灣買不到，一天查一次台灣有沒有開放"
     },
     "5173660": {
       "status": "accepted",
@@ -7638,8 +7586,8 @@
       }
     },
     "5668510": {
-      "status": "pending",
-      "updated_at": "2026-12-06T19:02:15.705663Z",
+      "status": "ended",
+      "updated_at": "2026-12-07T04:39:52.172647Z",
       "twitch_admission": {
         "schema_version": 1,
         "method": "twitch_igdb_external_steam_v1",
@@ -7659,11 +7607,15 @@
       },
       "validation_version": 4,
       "follower_candidate": null,
-      "reason": "uncertain_taiwan_store_date",
-      "retry_at": "2026-12-07T19:02:20.406854Z",
+      "reason": "twitch_tracking_ended",
+      "retry_at": null,
       "rate_limit_stage": null,
       "rate_limit_attempts": 0,
-      "retry_after": null
+      "retry_after": null,
+      "retry_attempts": 0,
+      "retry_source": null,
+      "twitch_status_reason": "release_window_elapsed",
+      "note": "Twitch 追蹤已結束，不能再由 Twitch 收進"
     },
     "2590240": {
       "status": "accepted",
@@ -8117,6 +8069,6 @@
       }
     }
   },
-  "updated_at": "2026-12-07T03:04:55.029869Z",
+  "updated_at": "2026-12-07T04:39:52.172647Z",
   "api_cooldowns": {}
 }

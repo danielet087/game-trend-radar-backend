@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-07T23:02:26.364887Z",
+  "generated_at": "2026-12-07T23:05:18.496980Z",
   "today_taipei": "2026-12-08",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
     "checkpoint_path": "experiments/steam_official_daily_catchup/checkpoint.json",
-    "checkpoint_updated_at": "2026-12-07T22:05:30.957345Z",
+    "checkpoint_updated_at": "2026-12-07T23:05:18.208071Z",
     "group_resolution_updated_at": "2026-11-16T23:40:12.254489Z",
     "candidate_state_updated_at": "2026-12-07T17:02:31.455343Z",
     "prefilter_updated_at": "2026-12-07T17:02:31.443045Z",
     "eligible_screened_at": "2026-12-07T17:02:32.040748Z",
     "twitch_import_updated_at": "2026-12-07T19:02:11.586279Z",
-    "last_official_success_at": "2026-12-07T22:05:30.788750Z",
+    "last_official_success_at": "2026-12-07T23:05:18.065479Z",
     "queue_projection": "official_collector_make_queue"
   },
   "source_status": {
@@ -23,29 +23,29 @@
     "official_rechecks_pending": 0,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 15,
-    "combined_pending_now": 42,
+    "combined_pending_now": 36,
     "likely_threshold_pending": 0,
     "completed_legacy": 408,
-    "completed_new": 7055,
+    "completed_new": 7061,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 42,
+    "normal_pending": 36,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 42,
-    "followers_ready_pending": 42,
+    "ready_pending": 36,
+    "followers_ready_pending": 36,
     "awaiting_group_pending": 0,
-    "total_pending": 42,
-    "today_attempts": 24,
-    "today_successes": 24,
+    "total_pending": 36,
+    "today_attempts": 30,
+    "today_successes": 30,
     "today_429": 0
   },
   "follower_recheck_plan": {
     "schema_version": 1,
     "date_taipei": "2026-12-08",
     "status": "completed",
-    "checked_at": "2026-12-07T23:02:26.364887+00:00",
+    "checked_at": "2026-12-08T07:05:18.496980+08:00",
     "needed": true,
     "planned_count": 8,
     "completed_count": 1,
@@ -69,107 +69,23 @@
   "batch": {
     "active": false,
     "status": "finished",
-    "started_at": "2026-12-08T06:02:59.853795+08:00",
-    "last_updated_at": "2026-12-08T06:05:30.957345+08:00",
-    "finished_at": "2026-12-08T06:05:30.957345+08:00",
+    "started_at": "2026-12-08T07:02:47.253931+08:00",
+    "last_updated_at": "2026-12-08T07:05:18.208071+08:00",
+    "finished_at": "2026-12-08T07:05:18.208071+08:00",
     "stop_reason": "batch_request_limit",
-    "last_appid": 5507780,
-    "last_name": "SCRAP RECLAIM スクラップ・リクレイム",
+    "last_appid": 4828800,
+    "last_name": "Alice's Desktop Adventure",
     "requests_this_run": 6,
     "official_new_this_run": 6,
     "http_429_this_run": 0,
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "run_id": "47929255123",
-    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47929255123"
+    "run_id": "47939986904",
+    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47939986904"
   },
   "queue": [
     {
       "position": 1,
-      "appid": 5183150,
-      "name": "Chronicles of Prozis",
-      "steam_url": "https://store.steampowered.com/app/5183150/",
-      "release_date": "2026-12-18",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475817457",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 2,
-      "appid": 5465170,
-      "name": "BLOOD IRON",
-      "steam_url": "https://store.steampowered.com/app/5465170/",
-      "release_date": "2026-12-18",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476310989",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 3,
-      "appid": 5417090,
-      "name": "Finders and Keepers",
-      "steam_url": "https://store.steampowered.com/app/5417090/",
-      "release_date": "2026-12-19",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476259854",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 4,
-      "appid": 5607410,
-      "name": "CRACK TOSS!™",
-      "steam_url": "https://store.steampowered.com/app/5607410/",
-      "release_date": "2026-12-20",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476313934",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 5,
-      "appid": 3658350,
-      "name": "Music Studio Tycoon",
-      "steam_url": "https://store.steampowered.com/app/3658350/",
-      "release_date": "2026-12-21",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476322141",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 6,
-      "appid": 4828800,
-      "name": "Alice's Desktop Adventure",
-      "steam_url": "https://store.steampowered.com/app/4828800/",
-      "release_date": "2026-12-21",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475810803",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 7,
       "appid": 5795690,
       "name": "Rhyme Invasion",
       "steam_url": "https://store.steampowered.com/app/5795690/",
@@ -183,7 +99,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 8,
+      "position": 2,
       "appid": 4895030,
       "name": "Backrooms Clicker",
       "steam_url": "https://store.steampowered.com/app/4895030/",
@@ -197,7 +113,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 9,
+      "position": 3,
       "appid": 5099520,
       "name": "TASK BAR & DRAGONS",
       "steam_url": "https://store.steampowered.com/app/5099520/",
@@ -211,7 +127,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 10,
+      "position": 4,
       "appid": 4979060,
       "name": "END_LINE_65",
       "steam_url": "https://store.steampowered.com/app/4979060/",
@@ -225,7 +141,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 11,
+      "position": 5,
       "appid": 5657270,
       "name": "Abyss Jack",
       "steam_url": "https://store.steampowered.com/app/5657270/",
@@ -239,7 +155,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 12,
+      "position": 6,
       "appid": 5660200,
       "name": "Brush Hour: Tidy up the art shop!",
       "steam_url": "https://store.steampowered.com/app/5660200/",
@@ -253,7 +169,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 13,
+      "position": 7,
       "appid": 5609130,
       "name": "殺手坦克 TK KILLER",
       "steam_url": "https://store.steampowered.com/app/5609130/",
@@ -267,7 +183,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 14,
+      "position": 8,
       "appid": 5521920,
       "name": "Sift Happens: Idle Beach Treasure",
       "steam_url": "https://store.steampowered.com/app/5521920/",
@@ -281,7 +197,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 15,
+      "position": 9,
       "appid": 5626170,
       "name": "SCRAPHEAD",
       "steam_url": "https://store.steampowered.com/app/5626170/",
@@ -295,7 +211,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 16,
+      "position": 10,
       "appid": 4147640,
       "name": "Space Hunter",
       "steam_url": "https://store.steampowered.com/app/4147640/",
@@ -309,7 +225,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 17,
+      "position": 11,
       "appid": 5591300,
       "name": "Get Lost",
       "steam_url": "https://store.steampowered.com/app/5591300/",
@@ -323,7 +239,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 18,
+      "position": 12,
       "appid": 5787640,
       "name": "Meccha! Cat Sushi",
       "steam_url": "https://store.steampowered.com/app/5787640/",
@@ -337,7 +253,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 19,
+      "position": 13,
       "appid": 5469060,
       "name": "Gravity Defied Reincarnation",
       "steam_url": "https://store.steampowered.com/app/5469060/",
@@ -351,7 +267,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 20,
+      "position": 14,
       "appid": 5631940,
       "name": "Aotera",
       "steam_url": "https://store.steampowered.com/app/5631940/",
@@ -365,7 +281,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 21,
+      "position": 15,
       "appid": 5482410,
       "name": "Makers & Challengers",
       "steam_url": "https://store.steampowered.com/app/5482410/",
@@ -379,7 +295,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 22,
+      "position": 16,
       "appid": 5534920,
       "name": "When We Become Shining Stars",
       "steam_url": "https://store.steampowered.com/app/5534920/",
@@ -393,7 +309,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 23,
+      "position": 17,
       "appid": 5400060,
       "name": "Desktop Carina",
       "steam_url": "https://store.steampowered.com/app/5400060/",
@@ -407,7 +323,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 24,
+      "position": 18,
       "appid": 5572350,
       "name": "Pop-Up Purgatory",
       "steam_url": "https://store.steampowered.com/app/5572350/",
@@ -421,7 +337,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 25,
+      "position": 19,
       "appid": 5188920,
       "name": "Dangerous Delivery",
       "steam_url": "https://store.steampowered.com/app/5188920/",
@@ -435,7 +351,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 26,
+      "position": 20,
       "appid": 5539890,
       "name": "MAD: Mission Asteroid Destruction",
       "steam_url": "https://store.steampowered.com/app/5539890/",
@@ -449,7 +365,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 27,
+      "position": 21,
       "appid": 5346540,
       "name": "Brickin' A Toy Town",
       "steam_url": "https://store.steampowered.com/app/5346540/",
@@ -463,7 +379,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 28,
+      "position": 22,
       "appid": 5435510,
       "name": "Chroma: Tidy Up The Paint Store!",
       "steam_url": "https://store.steampowered.com/app/5435510/",
@@ -477,7 +393,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 29,
+      "position": 23,
       "appid": 5038660,
       "name": "PLACER-1",
       "steam_url": "https://store.steampowered.com/app/5038660/",
@@ -491,7 +407,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 30,
+      "position": 24,
       "appid": 5304720,
       "name": "Smash & Settle",
       "steam_url": "https://store.steampowered.com/app/5304720/",
@@ -505,7 +421,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 31,
+      "position": 25,
       "appid": 5523790,
       "name": "Sorry, Slimes! - Demon Lord Deadline",
       "steam_url": "https://store.steampowered.com/app/5523790/",
@@ -519,7 +435,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 32,
+      "position": 26,
       "appid": 5646040,
       "name": "Snackpot",
       "steam_url": "https://store.steampowered.com/app/5646040/",
@@ -533,7 +449,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 33,
+      "position": 27,
       "appid": 4998010,
       "name": "Party Tycoon: Nightlife Empire",
       "steam_url": "https://store.steampowered.com/app/4998010/",
@@ -547,7 +463,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 34,
+      "position": 28,
       "appid": 5769520,
       "name": "Flow Kingdom",
       "steam_url": "https://store.steampowered.com/app/5769520/",
@@ -561,7 +477,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 35,
+      "position": 29,
       "appid": 5590970,
       "name": "Octo Reticula - Desert Mountains",
       "steam_url": "https://store.steampowered.com/app/5590970/",
@@ -575,7 +491,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 36,
+      "position": 30,
       "appid": 5597850,
       "name": "SunDrifters",
       "steam_url": "https://store.steampowered.com/app/5597850/",
@@ -589,7 +505,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 37,
+      "position": 31,
       "appid": 5217810,
       "name": "Triviatro",
       "steam_url": "https://store.steampowered.com/app/5217810/",
@@ -603,7 +519,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 38,
+      "position": 32,
       "appid": 5634580,
       "name": "Live Painter",
       "steam_url": "https://store.steampowered.com/app/5634580/",
@@ -617,7 +533,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 39,
+      "position": 33,
       "appid": 5671520,
       "name": "LINEBREAKERS",
       "steam_url": "https://store.steampowered.com/app/5671520/",
@@ -631,7 +547,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 40,
+      "position": 34,
       "appid": 5603610,
       "name": "Pixel-town",
       "steam_url": "https://store.steampowered.com/app/5603610/",
@@ -645,7 +561,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 41,
+      "position": 35,
       "appid": 5427970,
       "name": "Pack Fever",
       "steam_url": "https://store.steampowered.com/app/5427970/",
@@ -659,7 +575,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 42,
+      "position": 36,
       "appid": 4633510,
       "name": "MoonDrifters",
       "steam_url": "https://store.steampowered.com/app/4633510/",
@@ -675,84 +591,6 @@
   ],
   "parked": [],
   "events": [
-    {
-      "at": "2026-12-06T09:05:41.867066Z",
-      "kind": "official_attempt",
-      "appid": 5649230,
-      "name": "The Adventurers' Forge",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 6,
-      "retry_at": null,
-      "run_id": "47630795318",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47630795318"
-    },
-    {
-      "at": "2026-12-06T10:02:57.080098Z",
-      "kind": "official_attempt",
-      "appid": 5579020,
-      "name": "ASTROFORGE: Idle Colony",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 2,
-      "retry_at": null,
-      "run_id": "47636097453",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47636097453"
-    },
-    {
-      "at": "2026-12-06T10:03:27.080223Z",
-      "kind": "official_attempt",
-      "appid": 2591700,
-      "name": "SetPoint Volleyball",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 27,
-      "retry_at": null,
-      "run_id": "47636097453",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47636097453"
-    },
-    {
-      "at": "2026-12-06T10:03:57.080355Z",
-      "kind": "official_attempt",
-      "appid": 5667770,
-      "name": "Moonbase Makers: Brick by Brick",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 2,
-      "retry_at": null,
-      "run_id": "47636097453",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47636097453"
-    },
-    {
-      "at": "2026-12-06T10:04:27.080469Z",
-      "kind": "official_attempt",
-      "appid": 5512970,
-      "name": "Sunken Choir",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 267,
-      "retry_at": null,
-      "run_id": "47636097453",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47636097453"
-    },
-    {
-      "at": "2026-12-06T10:04:57.080591Z",
-      "kind": "official_attempt",
-      "appid": 5672530,
-      "name": "Odyssey Beat: Twenty Years Off-Beat",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 1,
-      "retry_at": null,
-      "run_id": "47636097453",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47636097453"
-    },
     {
       "at": "2026-12-06T10:05:27.080726Z",
       "kind": "official_attempt",
@@ -1974,6 +1812,84 @@
       "retry_at": null,
       "run_id": "47929255123",
       "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47929255123"
+    },
+    {
+      "at": "2026-12-07T23:02:47.914409Z",
+      "kind": "official_attempt",
+      "appid": 5183150,
+      "name": "Chronicles of Prozis",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 41,
+      "retry_at": null,
+      "run_id": "47939986904",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47939986904"
+    },
+    {
+      "at": "2026-12-07T23:03:17.914540Z",
+      "kind": "official_attempt",
+      "appid": 5465170,
+      "name": "BLOOD IRON",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 4,
+      "retry_at": null,
+      "run_id": "47939986904",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47939986904"
+    },
+    {
+      "at": "2026-12-07T23:03:47.914630Z",
+      "kind": "official_attempt",
+      "appid": 5417090,
+      "name": "Finders and Keepers",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 5,
+      "retry_at": null,
+      "run_id": "47939986904",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47939986904"
+    },
+    {
+      "at": "2026-12-07T23:04:17.914769Z",
+      "kind": "official_attempt",
+      "appid": 5607410,
+      "name": "CRACK TOSS!™",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 2,
+      "retry_at": null,
+      "run_id": "47939986904",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47939986904"
+    },
+    {
+      "at": "2026-12-07T23:04:47.914908Z",
+      "kind": "official_attempt",
+      "appid": 3658350,
+      "name": "Music Studio Tycoon",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 2,
+      "retry_at": null,
+      "run_id": "47939986904",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47939986904"
+    },
+    {
+      "at": "2026-12-07T23:05:17.915055Z",
+      "kind": "official_attempt",
+      "appid": 4828800,
+      "name": "Alice's Desktop Adventure",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 80,
+      "retry_at": null,
+      "run_id": "47939986904",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47939986904"
     }
   ],
   "events_limit": 100

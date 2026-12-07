@@ -9,8 +9,9 @@ from pathlib import Path
 STORE_BROWSE = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
 APPDETAILS = "https://store.steampowered.com/api/appdetails"
 # Fields that explain one particular state; a later state clears them.
-NOTE_FIELDS = ("note", "twitch_status_reason", "taiwan_unavailable_since", "taiwan_country_restricted",
-               "available_region", "release_outside_taiwan", "release_outside_taiwan_basis")
+NOTE_FIELDS = ("note", "twitch_status_reason", "waiting_reason", "taiwan_unavailable_since",
+               "taiwan_country_restricted", "available_region", "release_outside_taiwan",
+               "release_outside_taiwan_basis")
 
 
 def collect(frontend: Path, commit: str, master: dict, previous: dict, *,

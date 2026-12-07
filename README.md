@@ -22,7 +22,7 @@ Twitch 正式收錄的新作是獨立入口：Twitch ID → Helix 的 IGDB ID �
 
 主清單的日期只在遊戲重新排到 Followers 查證時才會更新，Steam 之後延期或提前上市的遊戲會留在舊日期。每日流程整理主清單時讀內容後端發布的 `data/store_facts.json`（Store Browse 台灣商店，一天 4 次），主清單時間和 Steam 目前的上市時間差超過 12 小時就改用 Steam 的（兩個時間都還沒到、也就是還沒上市的遊戲，2026-12-06 起 Steam 時間一改就跟，擁有者：「還沒上市的遊戲 Steam 時間一改就跟」）：已上市（時間已過、Steam 沒說還在即將推出；Store Browse 對已上市的遊戲不給這個旗標）或商店顯示完整日期的算已查證、照常進月曆；改成只標月份、季、年或文字的先移出月曆，等每日查證重新確認完整日期；被這一步移出的遊戲，Steam 日期一變回確定就補回（時間相同也補）。以台灣商店日期為準的遊戲、新舊時間都在 60 天前的歷史資料、超過一天沒更新的商店資料都不動，讀不到商店資料時主清單照舊。改動記在 `MASTER_STORE_FACT_RELEASE` 日誌。
 
-Twitch 沒在追蹤的待查列（2026-12-07）：Steam 台灣區讀不到、但同一個 AppID 在美國區讀得到的，算「台灣買不到」（`taiwan_store_unavailable`），不再當暫時錯誤每小時重試，改成一天查一次；Twitch 停止追蹤後也用收進時存下的 Twitch 證據照查，台灣重新開放就照一般流程收。上市滿 30 天（美國商店的上市日，沒有就用 IGDB 的確切日）還買不到就停止，狀態標 `ended`、`taiwan_unavailable_month_after_release`，`note` 寫「已上市超過一個月、未在台灣上市」。Twitch 追蹤已經結束（不是等上市的暫停）的待查列直接收尾（`ended`、`twitch_tracking_ended`），不留在等待中；版本升級時，舊版留下的待查列不論理由都重新判斷一次。手動執行時填 `recheck_appids`（逗號分隔的 AppID），可以不等 Twitch 恢復追蹤、現在就用存下的證據重查這幾款（只在準備那一步有效）。
+Twitch 沒在追蹤的待查列（2026-12-07）：Steam 台灣區讀不到、但同一個 AppID 在美國區讀得到的，算「台灣買不到」（`taiwan_store_unavailable`），不再當暫時錯誤每小時重試，改成一天查一次；Twitch 停止追蹤後也用收進時存下的 Twitch 證據照查，台灣重新開放就照一般流程收。上市滿 30 天（美國商店的上市日，沒有就用 IGDB 的確切日）還買不到就停止，狀態標 `ended`、`taiwan_unavailable_month_after_release`，`note` 寫「已上市超過一個月、未在台灣上市」。Twitch 追蹤已經結束（不是等上市的暫停）的待查列直接收尾（`ended`、`twitch_tracking_ended`，原本在等的理由留在 `waiting_reason`），不留在等待中；版本升級時，舊版留下的待查列不論理由都重新判斷一次。手動執行時填 `recheck_appids`（逗號分隔的 AppID），可以不等 Twitch 恢復追蹤、現在就用存下的證據重查這幾款（只在準備那一步有效）。
 
 主清單及 `data/twitch_steam_import_state.json` 持久化後，送 `steam_game_twitch_discovered` 內容事件；未知 Followers 隨事件保留未知，內容後端重新核對不可變 Twitch 證據與 Steam metadata 後發布。事件失敗保留重試。來源證據 `twitch_admission` 隨清單、內容、索引與成長紀錄保存，正常更新不能移除已接受的來源；後來取得的真實官方數值不能被未知值覆蓋。沿用既有 `CONTENT_BACKEND_TOKEN`，不新增 Secrets。
 

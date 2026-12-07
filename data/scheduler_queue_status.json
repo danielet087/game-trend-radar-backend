@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-07T01:02:15.269822Z",
+  "generated_at": "2026-12-07T01:05:01.874867Z",
   "today_taipei": "2026-12-07",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
     "checkpoint_path": "experiments/steam_official_daily_catchup/checkpoint.json",
-    "checkpoint_updated_at": "2026-12-07T00:05:14.824783Z",
+    "checkpoint_updated_at": "2026-12-07T01:05:01.587858Z",
     "group_resolution_updated_at": "2026-11-16T23:40:12.254489Z",
     "candidate_state_updated_at": "2026-12-06T17:05:10.664279Z",
     "prefilter_updated_at": "2026-12-06T17:05:10.653463Z",
     "eligible_screened_at": "2026-12-06T17:05:11.256069Z",
     "twitch_import_updated_at": "2026-12-07T00:06:20.937916Z",
-    "last_official_success_at": "2026-12-07T00:05:14.672447Z",
+    "last_official_success_at": "2026-12-07T01:05:01.476460Z",
     "queue_projection": "official_collector_make_queue"
   },
   "source_status": {
@@ -23,29 +23,29 @@
     "official_rechecks_pending": 0,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 15,
-    "combined_pending_now": 16,
+    "combined_pending_now": 10,
     "likely_threshold_pending": 0,
     "completed_legacy": 408,
-    "completed_new": 7015,
+    "completed_new": 7021,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 16,
+    "normal_pending": 10,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 16,
-    "followers_ready_pending": 16,
+    "ready_pending": 10,
+    "followers_ready_pending": 10,
     "awaiting_group_pending": 0,
-    "total_pending": 16,
-    "today_attempts": 36,
-    "today_successes": 36,
+    "total_pending": 10,
+    "today_attempts": 42,
+    "today_successes": 42,
     "today_429": 0
   },
   "follower_recheck_plan": {
     "schema_version": 1,
     "date_taipei": "2026-12-07",
     "status": "completed",
-    "checked_at": "2026-12-07T01:02:15.269822+00:00",
+    "checked_at": "2026-12-07T09:05:01.874867+08:00",
     "needed": true,
     "planned_count": 2,
     "completed_count": 2,
@@ -69,107 +69,23 @@
   "batch": {
     "active": false,
     "status": "finished",
-    "started_at": "2026-12-07T08:02:43.724752+08:00",
-    "last_updated_at": "2026-12-07T08:05:14.824783+08:00",
-    "finished_at": "2026-12-07T08:05:14.824783+08:00",
+    "started_at": "2026-12-07T09:02:30.655721+08:00",
+    "last_updated_at": "2026-12-07T09:05:01.587858+08:00",
+    "finished_at": "2026-12-07T09:05:01.587858+08:00",
     "stop_reason": "batch_request_limit",
-    "last_appid": 5599390,
-    "last_name": "Boxed Into a Corner",
+    "last_appid": 5254020,
+    "last_name": "The Coin Goblin",
     "requests_this_run": 6,
     "official_new_this_run": 6,
     "http_429_this_run": 0,
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "run_id": "47719550137",
-    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47719550137"
+    "run_id": "47726136930",
+    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47726136930"
   },
   "queue": [
     {
       "position": 1,
-      "appid": 5655290,
-      "name": "Gods of Greed",
-      "steam_url": "https://store.steampowered.com/app/5655290/",
-      "release_date": "2027-01-13",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476317934",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 2,
-      "appid": 5655300,
-      "name": "Heaven Defying Genius",
-      "steam_url": "https://store.steampowered.com/app/5655300/",
-      "release_date": "2027-01-13",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476319362",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 3,
-      "appid": 5666970,
-      "name": "抱朴：丹房志",
-      "steam_url": "https://store.steampowered.com/app/5666970/",
-      "release_date": "2027-01-13",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476312463",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 4,
-      "appid": 5674680,
-      "name": "Let's Pool",
-      "steam_url": "https://store.steampowered.com/app/5674680/",
-      "release_date": "2027-01-15",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476318647",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 5,
-      "appid": 5246810,
-      "name": "Pinewood Inn",
-      "steam_url": "https://store.steampowered.com/app/5246810/",
-      "release_date": "2027-01-16",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475837036",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 6,
-      "appid": 5254020,
-      "name": "The Coin Goblin",
-      "steam_url": "https://store.steampowered.com/app/5254020/",
-      "release_date": "2027-01-20",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791475835880",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 7,
       "appid": 5515560,
       "name": "Plastic Front",
       "steam_url": "https://store.steampowered.com/app/5515560/",
@@ -183,7 +99,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 8,
+      "position": 2,
       "appid": 4302320,
       "name": "Oreloop",
       "steam_url": "https://store.steampowered.com/app/4302320/",
@@ -197,7 +113,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 9,
+      "position": 3,
       "appid": 5618830,
       "name": "Popscraper",
       "steam_url": "https://store.steampowered.com/app/5618830/",
@@ -211,7 +127,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 10,
+      "position": 4,
       "appid": 3623360,
       "name": "The Big Cleanup: Hotel Palm Beach",
       "steam_url": "https://store.steampowered.com/app/3623360/",
@@ -225,7 +141,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 11,
+      "position": 5,
       "appid": 4411220,
       "name": "Unpatched",
       "steam_url": "https://store.steampowered.com/app/4411220/",
@@ -239,7 +155,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 12,
+      "position": 6,
       "appid": 5296280,
       "name": "Sheet Job",
       "steam_url": "https://store.steampowered.com/app/5296280/",
@@ -253,7 +169,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 13,
+      "position": 7,
       "appid": 5648390,
       "name": "Castle Feast",
       "steam_url": "https://store.steampowered.com/app/5648390/",
@@ -267,7 +183,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 14,
+      "position": 8,
       "appid": 5648170,
       "name": "Cloakroom",
       "steam_url": "https://store.steampowered.com/app/5648170/",
@@ -281,7 +197,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 15,
+      "position": 9,
       "appid": 5394630,
       "name": "Destiny Hinges: A Spring-Time Fever-Dream Unwound. As Hope is Obfuscated, and Meaning is Satirized, Tragedy is Transformed Into a Burst of.",
       "steam_url": "https://store.steampowered.com/app/5394630/",
@@ -295,7 +211,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 16,
+      "position": 10,
       "appid": 5601790,
       "name": "Neiara",
       "steam_url": "https://store.steampowered.com/app/5601790/",
@@ -311,84 +227,6 @@
   ],
   "parked": [],
   "events": [
-    {
-      "at": "2026-12-06T03:03:02.775383Z",
-      "kind": "official_attempt",
-      "appid": 5709890,
-      "name": "Gamble Taker",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 2,
-      "retry_at": null,
-      "run_id": "47601039184",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47601039184"
-    },
-    {
-      "at": "2026-12-06T03:03:32.775518Z",
-      "kind": "official_attempt",
-      "appid": 4892750,
-      "name": "Santa's Escape",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 1,
-      "retry_at": null,
-      "run_id": "47601039184",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47601039184"
-    },
-    {
-      "at": "2026-12-06T03:04:02.775648Z",
-      "kind": "official_attempt",
-      "appid": 5671510,
-      "name": "Brawlmancer",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 3,
-      "retry_at": null,
-      "run_id": "47601039184",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47601039184"
-    },
-    {
-      "at": "2026-12-06T03:04:32.775748Z",
-      "kind": "official_attempt",
-      "appid": 5673720,
-      "name": "A WEEK TO REMEMBER",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 1,
-      "retry_at": null,
-      "run_id": "47601039184",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47601039184"
-    },
-    {
-      "at": "2026-12-06T03:05:02.775906Z",
-      "kind": "official_attempt",
-      "appid": 5337380,
-      "name": "Fin and Flora",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 2,
-      "retry_at": null,
-      "run_id": "47601039184",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47601039184"
-    },
-    {
-      "at": "2026-12-06T04:03:00.511439Z",
-      "kind": "official_attempt",
-      "appid": 5497210,
-      "name": "Leaf Sorter Revolution",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 17,
-      "retry_at": null,
-      "run_id": "47606045505",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47606045505"
-    },
     {
       "at": "2026-12-06T04:03:30.511574Z",
       "kind": "official_attempt",
@@ -1610,6 +1448,84 @@
       "retry_at": null,
       "run_id": "47719550137",
       "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47719550137"
+    },
+    {
+      "at": "2026-12-07T01:02:31.349307Z",
+      "kind": "official_attempt",
+      "appid": 5655290,
+      "name": "Gods of Greed",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 2,
+      "retry_at": null,
+      "run_id": "47726136930",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47726136930"
+    },
+    {
+      "at": "2026-12-07T01:03:01.349443Z",
+      "kind": "official_attempt",
+      "appid": 5655300,
+      "name": "Heaven Defying Genius",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "47726136930",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47726136930"
+    },
+    {
+      "at": "2026-12-07T01:03:31.349569Z",
+      "kind": "official_attempt",
+      "appid": 5666970,
+      "name": "抱朴：丹房志",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 6,
+      "retry_at": null,
+      "run_id": "47726136930",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47726136930"
+    },
+    {
+      "at": "2026-12-07T01:04:01.349717Z",
+      "kind": "official_attempt",
+      "appid": 5674680,
+      "name": "Let's Pool",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "47726136930",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47726136930"
+    },
+    {
+      "at": "2026-12-07T01:04:31.349868Z",
+      "kind": "official_attempt",
+      "appid": 5246810,
+      "name": "Pinewood Inn",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 9,
+      "retry_at": null,
+      "run_id": "47726136930",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47726136930"
+    },
+    {
+      "at": "2026-12-07T01:05:01.349990Z",
+      "kind": "official_attempt",
+      "appid": 5254020,
+      "name": "The Coin Goblin",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 135,
+      "retry_at": null,
+      "run_id": "47726136930",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47726136930"
     }
   ],
   "events_limit": 100

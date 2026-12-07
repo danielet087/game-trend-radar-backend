@@ -244,7 +244,7 @@ def test_collect_uses_true_cached_count_and_rerun_does_not_request():
 def test_retry_deadline_survives_hourly_frontend_commit():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp); fake_frontend(root)
-        state = {"games": {"123": {"status": "pending", "retry_at": "2026-10-03T00:00:00Z", "twitch_admission": proof(), "validation_version": 2}}}
+        state = {"games": {"123": {"status": "pending", "retry_at": "2026-10-03T00:00:00Z", "twitch_admission": proof(), "validation_version": 4}}}
         session = Mock()
         output = collect(root, "b"*40, {"games": []}, state, session=session, now=NOW, blocked=set())
         assert output["records"] == [] and session.get.call_count == 0
@@ -388,7 +388,7 @@ def test_missing_followers_and_cached_counts_can_both_be_admitted():
 def test_per_game_metadata_retry_is_not_rewritten_as_a_global_cooldown():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp); fake_frontend(root)
-        state = {"games": {"123": {"status": "pending", "reason": "ConnectionError", "validation_version": 3,
+        state = {"games": {"123": {"status": "pending", "reason": "ConnectionError", "validation_version": 4,
             "retry_at": "2026-10-02T15:00:00Z", "twitch_admission": proof()}}}
         session = Mock()
         output = collect(root, "b"*40, {"games": []}, state, session=session, now=NOW, blocked=set())

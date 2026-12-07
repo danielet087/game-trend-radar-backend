@@ -13,6 +13,21 @@ import re
 
 from radar_core.domain.mature_content import decide_content
 
+# Twitch only pauses a game between its two launch windows (these reasons);
+# any other expiry, or an exclusion, means Twitch will not admit it again.
+AWAITING_TWITCH_REASONS = frozenset({"awaiting_full_release", "awaiting_launch", "steam_not_released"})
+TWITCH_ENDED = "twitch_tracking_ended"
+TWITCH_ENDED_NOTE = "Twitch 追蹤已結束，不能再由 Twitch 收進"
+# Steam answers for the same AppID in another region but not in Taiwan
+# (2026-12-07 owner): look once a day until a month after release, then stop.
+TAIWAN_UNAVAILABLE = "taiwan_store_unavailable"
+TAIWAN_UNAVAILABLE_NOTE = "Steam 台灣買不到，一天查一次台灣有沒有開放"
+TAIWAN_ENDED = "taiwan_unavailable_month_after_release"
+TAIWAN_ENDED_NOTE = "已上市超過一個月、未在台灣上市"
+TAIWAN_RECHECK_HOURS = 24
+TAIWAN_UNAVAILABLE_DAYS = 30
+OTHER_REGION = "US"
+
 
 def stamp(now: datetime, *, timezone_type=timezone) -> str:
     return now.astimezone(timezone_type.utc).isoformat().replace("+00:00", "Z")
@@ -311,3 +326,132 @@ def retained_follower_candidate(
     if not is_twitch_qualified(metadata):
         return None
     return follower_candidate(metadata)
+
+
+def _ended_fields(now: datetime, version: int, *, stamp) -> dict:
+    return {"status": "ended", "updated_at": stamp(now), "validation_version": version,
+            "retry_at": None, "retry_attempts": 0, "rate_limit_attempts": 0,
+            "rate_limit_stage": None, "retry_source": None, "retry_after": None,
+            "follower_candidate": None}
+
+
+def twitch_tracking_ended(proof: dict, tracking: dict) -> str | None:
+    """Twitch's reason when it will not admit this game again, else None."""
+    entry = (tracking.get("games") or {}).get(str(proof["twitch_game_id"]))
+    source = ((entry.get("tracking_sources") or {}).get("twitch_new")
+              if isinstance(entry, dict) else None)
+    if not isinstance(source, dict):
+        return None
+    status = source.get("status")
+    if status == "excluded" or (status == "expired"
+                                and source.get("status_reason") not in AWAITING_TWITCH_REASONS):
+        return str(source.get("status_reason") or status)
+    return None
+
+
+def still_linked(appid: int, proof: dict, discovery: dict, *, decimal_id) -> bool:
+    """The Twitch category still maps to this Steam page through the same IGDB game."""
+    row = (discovery.get("games") or {}).get(str(proof["twitch_game_id"]))
+    return (isinstance(row, dict) and row.get("status") == "matched"
+            and decimal_id(row.get("igdb_id")) == decimal_id(proof["igdb_id"])
+            and str(appid) in {decimal_id(aid) for aid in row.get("steam_appids") or []})
+
+
+def stored_rechecks(
+    previous: dict, active: set[int], tracking: dict, discovery: dict, now: datetime, *,
+    recheck: set[int], version: int, decimal_id, normalize_twitch_admission, aware_time, stamp,
+) -> tuple[list[tuple[int, dict]], dict]:
+    """Pending rows Twitch is not tracking now, with the proof stored when Twitch admitted them.
+
+    A Taiwan-unavailable row is looked at once a day, an explicitly requested
+    row and a row left by an older validation version once; a row whose Twitch
+    tracking has ended is closed with its reason instead of waiting forever.
+    """
+    work, endings = [], {}
+    for aid, prior in previous.items():
+        appid = decimal_id(aid)
+        if (appid is None or int(appid) in active or not isinstance(prior, dict)
+                or prior.get("status") != "pending"):
+            continue
+        proof = normalize_twitch_admission(prior.get("twitch_admission"), appid)
+        if proof is None:
+            continue
+        appid = int(appid)
+        linked = still_linked(appid, proof, discovery, decimal_id=decimal_id)
+        if prior.get("reason") == TAIWAN_UNAVAILABLE:
+            due = aware_time(prior.get("retry_at"))
+            if linked and (due is None or due <= now):
+                work.append((appid, proof))
+            continue
+        if appid in recheck:
+            if linked:
+                work.append((appid, proof))
+            continue
+        ended = twitch_tracking_ended(proof, tracking)
+        if ended is not None:
+            endings[str(appid)] = {**_ended_fields(now, version, stamp=stamp),
+                                   "reason": TWITCH_ENDED, "twitch_status_reason": ended,
+                                   "note": TWITCH_ENDED_NOTE}
+        elif prior.get("validation_version") != version and linked:
+            work.append((appid, proof))
+    return sorted(work, key=lambda pair: pair[0]), endings
+
+
+def region_available(item: object, appid: int, *, decimal_id) -> bool:
+    return (isinstance(item, dict) and decimal_id(item.get("appid")) == str(appid)
+            and item.get("success") in (1, True) and item.get("visible") is not False)
+
+
+def release_outside_taiwan(
+    other: dict, proof: dict, tracking: dict, now: datetime, *,
+    parse_store_release_detail, aware_time, taipei,
+):
+    """The release day from the other region's Store, else IGDB's exact day."""
+    detail = parse_store_release_detail(other, today=now.astimezone(taipei).date())
+    if detail.get("exact") is True and detail.get("release_start"):
+        return datetime.fromisoformat(detail["release_start"]).date(), f"steam_store_{OTHER_REGION.lower()}"
+    entry = (tracking.get("games") or {}).get(str(proof["twitch_game_id"]))
+    source = ((entry.get("tracking_sources") or {}).get("twitch_new")
+              if isinstance(entry, dict) else None) or {}
+    released = aware_time(source.get("release_at"))
+    if (released is not None and source.get("release_source") == "igdb_first_release_date"
+            and source.get("release_precision") == "day"):
+        return released.astimezone(timezone.utc).date(), "igdb_first_release_date"
+    return None, None
+
+
+def taiwan_unavailable(
+    appid: int, proof: dict, taiwan: dict, other: dict, prior: dict, tracking: dict,
+    now: datetime, observed: datetime, *, version: int, decimal_id,
+    parse_store_release_detail, aware_time, stamp, taipei,
+    timedelta_type=timedelta,
+) -> dict | None:
+    """State for a Steam page Taiwan cannot buy, or None when no region answers either.
+
+    It is looked at once a day; a month after its release it stops, marked as
+    released for over a month without a Taiwan release.
+    """
+    if not region_available(other, appid, decimal_id=decimal_id):
+        return None
+    day, basis = release_outside_taiwan(other, proof, tracking, now,
+                                        parse_store_release_detail=parse_store_release_detail,
+                                        aware_time=aware_time, taipei=taipei)
+    evidence = {
+        "taiwan_unavailable_since": prior.get("taiwan_unavailable_since") or stamp(now),
+        # Steam spells the flag "unvailable"; accept the corrected spelling too.
+        "taiwan_country_restricted": (isinstance(taiwan, dict) and True in (
+            taiwan.get("unvailable_for_country_restriction"),
+            taiwan.get("unavailable_for_country_restriction"))),
+        "available_region": OTHER_REGION,
+        "release_outside_taiwan": day.isoformat() if day else None,
+        "release_outside_taiwan_basis": basis,
+    }
+    today = now.astimezone(taipei).date()
+    if day is not None and today >= day + timedelta_type(days=TAIWAN_UNAVAILABLE_DAYS):
+        return {**_ended_fields(now, version, stamp=stamp), **evidence,
+                "reason": TAIWAN_ENDED, "note": TAIWAN_ENDED_NOTE}
+    return {**evidence, "status": "pending", "reason": TAIWAN_UNAVAILABLE, "note": TAIWAN_UNAVAILABLE_NOTE,
+            "retry_at": stamp(observed + timedelta_type(hours=TAIWAN_RECHECK_HOURS)),
+            "retry_attempts": 0, "retry_source": "taiwan_daily_recheck",
+            "rate_limit_stage": None, "rate_limit_attempts": 0, "retry_after": None,
+            "follower_candidate": None}

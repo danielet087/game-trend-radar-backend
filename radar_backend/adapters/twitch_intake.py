@@ -183,6 +183,25 @@ def retained_follower_candidate(appid: int, proof: dict, prior: dict, now: datet
     )
 
 
+def stored_rechecks(previous: dict, active: set[int], tracking: dict, discovery: dict,
+                    now: datetime, *, recheck: set[int], version: int):
+    return _intake_rules.stored_rechecks(
+        previous, active, tracking, discovery, now, recheck=recheck, version=version,
+        decimal_id=decimal_id, normalize_twitch_admission=normalize_twitch_admission,
+        aware_time=aware_time, stamp=stamp,
+    )
+
+
+def taiwan_unavailable(appid: int, proof: dict, taiwan: dict, other: dict, prior: dict,
+                       tracking: dict, now: datetime, observed: datetime) -> dict | None:
+    return _intake_rules.taiwan_unavailable(
+        appid, proof, taiwan, other, prior, tracking, now, observed,
+        version=STATE_VALIDATION_VERSION, decimal_id=decimal_id,
+        parse_store_release_detail=parse_store_release_detail, aware_time=aware_time,
+        stamp=stamp, taipei=TAIPEI, timedelta_type=timedelta,
+    )
+
+
 def collect(
     frontend: Path,
     commit: str,
@@ -197,6 +216,7 @@ def collect(
     sleep = time.sleep,
     blocked: set[int] | None = None,
     clock = None,
+    recheck = (),
 ) -> dict:
     application_collect = _intake_application.collect
     ports = {
@@ -234,6 +254,10 @@ def collect(
         'timedelta_type': timedelta,
         'json_module': json,
         'deepcopy_fn': deepcopy,
+        'recheck': recheck,
+        'stored_rechecks': stored_rechecks,
+        'taiwan_unavailable': taiwan_unavailable,
+        'other_region': _intake_rules.OTHER_REGION,
     }
     fixed_now = ports['now']
     datetime_type, timezone_type = ports['datetime_type'], ports['timezone_type']

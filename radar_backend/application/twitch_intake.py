@@ -8,6 +8,9 @@ from pathlib import Path
 
 STORE_BROWSE = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
 APPDETAILS = "https://store.steampowered.com/api/appdetails"
+# Fields that explain one particular state; a later state clears them.
+NOTE_FIELDS = ("note", "twitch_status_reason", "taiwan_unavailable_since", "taiwan_country_restricted",
+               "available_region", "release_outside_taiwan", "release_outside_taiwan_basis")
 
 
 def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
@@ -22,7 +25,16 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
             store_browse=STORE_BROWSE, appdetails=APPDETAILS,
             state_validation_version=4, datetime_type=datetime,
             timezone_type=timezone, timedelta_type=timedelta,
-            json_module=json, deepcopy_fn=deepcopy) -> dict:
+            json_module=json, deepcopy_fn=deepcopy,
+            recheck=(), stored_rechecks=None, taiwan_unavailable=None,
+            other_region="US") -> dict:
+    """One bounded intake pass over Twitch's current games and the stored rows it may recheck.
+
+    ``recheck`` names AppIDs to look at now even while Twitch is not tracking
+    them (an owner's early recheck). Without the ``stored_rechecks`` and
+    ``taiwan_unavailable`` ports only Twitch's current games are processed and
+    a Taiwan Store failure stays a temporary error.
+    """
     now = now or clock()
     session = session or session_factory()
     session.headers.update({"User-Agent": "GameTrendRadarTwitchSteamImport/1.0"})
@@ -36,6 +48,14 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
     batch = {"schema_version": 1, "generated_at": stamp(now), **provenance,
              "records": [], "state_updates": {}, "cooldown_updates": {}, "stop_reason": "complete",
              "active_twitch_appids": [appid for appid, _ in candidates]}
+    recheck = {int(aid) for aid in recheck}
+    stored, endings = ([], {}) if stored_rechecks is None else stored_rechecks(
+        previous.get("games") or {}, {appid for appid, _ in candidates}, tracking, discovery, now,
+        recheck=recheck, version=state_validation_version)
+    # Rows Twitch no longer tracks are closed without a request; stored rows
+    # are looked at after Twitch's current games and never join its queue.
+    batch["state_updates"].update(deepcopy_fn(endings))
+    forced = recheck | {appid for appid, _ in stored}
     queued = {}
     # Seed all active rows before bounded processing. A deadline or global
     # metadata cooldown must not drop candidates that were already verified.
@@ -67,11 +87,13 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
                                 "updated_at": recovered_at, "last_success_at": recovered_at}
             batch["cooldown_updates"][stage] = deepcopy_fn(cooldowns[stage])
         return response
-    for appid, proof in candidates:
+    for appid, proof in [*candidates, *stored]:
         if monotonic() >= deadline:
             batch["stop_reason"] = "deadline"
             break
         prior = (previous.get("games") or {}).get(str(appid), {})
+        # A note or Taiwan evidence describes only the state that wrote it.
+        stale = {key: None for key in NOTE_FIELDS if prior.get(key) is not None}
         record = by_id.get(appid)
         count = (cached_follower(appid, caches or [], now)
                  if isinstance(record, dict) and record.get("followers") is None else None)
@@ -96,7 +118,7 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
                 "content_signature": content_signature, "reason": "steam_verified",
                 "retry_at": None, "retry_attempts": 0, "rate_limit_attempts": 0,
                 "rate_limit_stage": None, "retry_source": None, "retry_after": None,
-                "follower_candidate": None,
+                "follower_candidate": None, **stale,
             }
             continue
         count = count or cached_follower(appid, caches or [], now)
@@ -106,15 +128,16 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
             }}}], now)
         retry_at = aware_time(prior.get("retry_at"))
         prior_proof = prior.get("twitch_admission")
-        parser_migration = (prior.get("validation_version") != state_validation_version
-                             and prior.get("reason") in {"uncertain_steam_date", "uncertain_taiwan_store_date", "steam_date_conflict"})
-        if (not parser_migration
+        # Every waiting row an older version left is judged again once (2026-12-07).
+        parser_migration = (bool(prior) and prior.get("validation_version") != state_validation_version
+                            and prior.get("status", "pending") == "pending")
+        if (not parser_migration and appid not in forced
                 and retry_at is not None and retry_at > clock() and isinstance(prior_proof, dict)
                 and identity_signature(prior_proof) == identity_signature(proof)):
             continue
         state = {"status": "pending", "updated_at": stamp(now), "twitch_admission": proof,
                  "validation_version": state_validation_version,
-                 "follower_candidate": deepcopy_fn(queued.get(appid))}
+                 "follower_candidate": deepcopy_fn(queued.get(appid)), **stale}
         batch["state_updates"][str(appid)] = state
         metadata_blocked = next((stage for stage in ("steam_store_browse", "steam_appdetails")
             if aware_time((cooldowns.get(stage) or {}).get("retry_at")) is not None
@@ -140,6 +163,17 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
             details = envelope.get("data") if envelope.get("success") is True else {}
             # Verify all metadata gates before adding work to the shared queue.
             probe, reason = build_candidate(appid, proof, item, details, 0, stamp(now), now, blocked)
+            if probe is None and reason == "steam_store_unavailable" and taiwan_unavailable is not None:
+                # Readable in another region means Taiwan cannot buy it, not a temporary error.
+                payload["context"]["country_code"] = other_region
+                data = get(store_browse, params={"input_json": json_module.dumps(payload)}).json()
+                items = (data.get("response") or {}).get("store_items") or []
+                other = next((x for x in items if isinstance(x, dict) and x.get("appid") == appid), {})
+                outcome = taiwan_unavailable(appid, proof, item, other, prior, tracking, now, clock())
+                if outcome is not None:
+                    state.update(outcome)
+                    queued.pop(appid, None)
+                    continue
             if probe is None:
                 excluded = reason in {"adult_content", "not_a_steam_game", "outside_new_game_window"}
                 retry = (transient_retry_policy(prior, clock()) if reason in {

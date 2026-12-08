@@ -3,7 +3,7 @@
   "cohort": "steam_official_daily_catchup_dynamic_v1",
   "community_daily_requests": {
     "date": "2026-12-08",
-    "requests": 72
+    "requests": 73
   },
   "community_identity": {
     "active": "zh-TW",
@@ -70292,18 +70292,20 @@
     }
   },
   "scheduler_batch": {
-    "run_id": "48024997660",
+    "run_id": "48035201943",
     "active": false,
     "status": "finished",
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "started_at": "2026-12-08T17:02:50.076640+08:00",
-    "last_updated_at": "2026-12-08T17:02:51.087845+08:00",
-    "requests_this_run": 0,
-    "official_new_this_run": 0,
+    "started_at": "2026-12-08T18:03:15.296702+08:00",
+    "last_updated_at": "2026-12-08T18:03:16.576705+08:00",
+    "requests_this_run": 1,
+    "official_new_this_run": 1,
     "http_429_this_run": 0,
-    "finished_at": "2026-12-08T17:02:51.087845+08:00",
-    "stop_reason": "nothing_pending"
+    "last_appid": 1830110,
+    "last_name": "THE SIGNAL: Stranded on Sirenis",
+    "finished_at": "2026-12-08T18:03:16.576705+08:00",
+    "stop_reason": "batch_request_limit"
   },
   "temporary_error_migration_note": "First 200 non-XML ParseError migrated from 12h to 15m; next run captures response diagnostic; do not claim official data for failed app.",
   "twitch_admitted_candidates": {
@@ -73718,19 +73720,19 @@
     },
     "1830110": {
       "appid": 1830110,
-      "daily_source_updated_at": "2026-12-05T17:04:42.585390+00:00",
-      "follower_recheck": true,
-      "follower_recheck_after": "2026-12-04T16:03:12.937037+08:00",
-      "follower_recheck_previous_at": "2026-12-04T16:03:12.937037+08:00",
-      "group_id64": "103582791474035185",
       "name": "THE SIGNAL: Stranded on Sirenis",
-      "official_checked_at_taipei": "2026-12-06T17:03:12.015858+08:00",
+      "release_date": "2027-02-05",
+      "group_id64": "103582791474035185",
+      "steam_url": "https://store.steampowered.com/app/1830110/",
+      "queue_source": "fresh_daily_prefilter_ge4000_pending_official",
+      "daily_source_updated_at": "2026-12-07T17:02:31.443045+00:00",
+      "follower_recheck": true,
+      "follower_recheck_after": "2026-12-06T17:03:12.015858+08:00",
+      "follower_recheck_previous_at": "2026-12-06T17:03:12.015858+08:00",
       "official_followers": 4475,
       "official_ge5000": false,
-      "official_source": "Steam Community XML memberCount",
-      "queue_source": "fresh_daily_prefilter_ge4000_pending_official",
-      "release_date": "2027-02-05",
-      "steam_url": "https://store.steampowered.com/app/1830110/"
+      "official_checked_at_taipei": "2026-12-08T18:03:16.400325+08:00",
+      "official_source": "Steam Community XML memberCount"
     },
     "1846700": {
       "appid": 1846700,
@@ -171490,7 +171492,7 @@
   "temporary_error_count": 0,
   "next_request_after_taipei": null,
   "community_cooldown": null,
-  "community_last_success_at": "2026-12-08T16:02:50.320310+08:00",
+  "community_last_success_at": "2026-12-08T18:03:16.400325+08:00",
   "official_growth_observations": {
     "1154960": {
       "appid": 1154960,
@@ -189753,6 +189755,16 @@
       "status": "ok",
       "github_run_id": "48015551003",
       "official_followers": 3534
+    },
+    {
+      "appid": 1830110,
+      "when_taipei": "2026-12-08T18:03:16.271252+08:00",
+      "release_date": "2027-02-05",
+      "queue_source": "fresh_daily_prefilter_ge4000_pending_official",
+      "http": 200,
+      "status": "ok",
+      "github_run_id": "48035201943",
+      "official_followers": 4475
     }
   ]
 }

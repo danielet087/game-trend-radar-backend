@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T22:02:30.698140Z",
+  "generated_at": "2026-12-08T22:05:26.171518Z",
   "today_taipei": "2026-12-09",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
     "checkpoint_path": "experiments/steam_official_daily_catchup/checkpoint.json",
-    "checkpoint_updated_at": "2026-12-08T21:05:15.621291Z",
+    "checkpoint_updated_at": "2026-12-08T22:05:25.816730Z",
     "group_resolution_updated_at": "2026-11-16T23:40:12.254489Z",
     "candidate_state_updated_at": "2026-12-08T17:04:33.951965Z",
     "prefilter_updated_at": "2026-12-08T17:04:33.935709Z",
     "eligible_screened_at": "2026-12-08T17:04:34.764320Z",
     "twitch_import_updated_at": "2026-12-08T21:06:18.898056Z",
-    "last_official_success_at": "2026-12-08T21:05:15.492279Z",
+    "last_official_success_at": "2026-12-08T22:05:25.648800Z",
     "queue_projection": "official_collector_make_queue"
   },
   "source_status": {
@@ -23,29 +23,29 @@
     "official_rechecks_pending": 0,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 15,
-    "combined_pending_now": 62,
+    "combined_pending_now": 56,
     "likely_threshold_pending": 0,
     "completed_legacy": 408,
-    "completed_new": 7113,
+    "completed_new": 7119,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 62,
+    "normal_pending": 56,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 62,
-    "followers_ready_pending": 62,
+    "ready_pending": 56,
+    "followers_ready_pending": 56,
     "awaiting_group_pending": 0,
-    "total_pending": 62,
-    "today_attempts": 18,
-    "today_successes": 18,
+    "total_pending": 56,
+    "today_attempts": 24,
+    "today_successes": 24,
     "today_429": 0
   },
   "follower_recheck_plan": {
     "schema_version": 1,
     "date_taipei": "2026-12-09",
     "status": "completed",
-    "checked_at": "2026-12-08T22:02:30.698140+00:00",
+    "checked_at": "2026-12-09T06:05:26.171518+08:00",
     "needed": true,
     "planned_count": 3,
     "completed_count": 3,
@@ -69,107 +69,23 @@
   "batch": {
     "active": false,
     "status": "finished",
-    "started_at": "2026-12-09T05:02:44.645761+08:00",
-    "last_updated_at": "2026-12-09T05:05:15.621291+08:00",
-    "finished_at": "2026-12-09T05:05:15.621291+08:00",
+    "started_at": "2026-12-09T06:02:54.703087+08:00",
+    "last_updated_at": "2026-12-09T06:05:25.816730+08:00",
+    "finished_at": "2026-12-09T06:05:25.816730+08:00",
     "stop_reason": "batch_request_limit",
-    "last_appid": 5506080,
-    "last_name": "Fantasy League Simulator",
+    "last_appid": 5391910,
+    "last_name": "Project 14",
     "requests_this_run": 6,
     "official_new_this_run": 6,
     "http_429_this_run": 0,
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "run_id": "48160228180",
-    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48160228180"
+    "run_id": "48171539137",
+    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48171539137"
   },
   "queue": [
     {
       "position": 1,
-      "appid": 5595560,
-      "name": "WHO'S LIVE?",
-      "steam_url": "https://store.steampowered.com/app/5595560/",
-      "release_date": "2026-12-18",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476279282",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 2,
-      "appid": 5640230,
-      "name": "Royal Risk",
-      "steam_url": "https://store.steampowered.com/app/5640230/",
-      "release_date": "2026-12-18",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476312389",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 3,
-      "appid": 5384040,
-      "name": "Clayboo",
-      "steam_url": "https://store.steampowered.com/app/5384040/",
-      "release_date": "2026-12-21",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476304579",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 4,
-      "appid": 5610070,
-      "name": "Glitchhunter",
-      "steam_url": "https://store.steampowered.com/app/5610070/",
-      "release_date": "2026-12-21",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476324277",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 5,
-      "appid": 5794720,
-      "name": "Peel These Walls",
-      "steam_url": "https://store.steampowered.com/app/5794720/",
-      "release_date": "2026-12-21",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476324059",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 6,
-      "appid": 5391910,
-      "name": "Project 14",
-      "steam_url": "https://store.steampowered.com/app/5391910/",
-      "release_date": "2026-12-22",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476093660",
-      "group_resolution": null,
-      "last_attempt_at": null,
-      "last_attempt_status": null
-    },
-    {
-      "position": 7,
       "appid": 5680450,
       "name": "JUNGLE OF TITANS",
       "steam_url": "https://store.steampowered.com/app/5680450/",
@@ -183,7 +99,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 8,
+      "position": 2,
       "appid": 5049100,
       "name": "Mary, and Xmas...",
       "steam_url": "https://store.steampowered.com/app/5049100/",
@@ -197,7 +113,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 9,
+      "position": 3,
       "appid": 5212790,
       "name": "BATTLE SHRIMP",
       "steam_url": "https://store.steampowered.com/app/5212790/",
@@ -211,7 +127,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 10,
+      "position": 4,
       "appid": 5633260,
       "name": "Solitaire After Dark",
       "steam_url": "https://store.steampowered.com/app/5633260/",
@@ -225,7 +141,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 11,
+      "position": 5,
       "appid": 5679510,
       "name": "PURE GRIND",
       "steam_url": "https://store.steampowered.com/app/5679510/",
@@ -239,7 +155,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 12,
+      "position": 6,
       "appid": 5687470,
       "name": "Kudryavka",
       "steam_url": "https://store.steampowered.com/app/5687470/",
@@ -253,7 +169,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 13,
+      "position": 7,
       "appid": 4685010,
       "name": "Cat Chefs",
       "steam_url": "https://store.steampowered.com/app/4685010/",
@@ -267,7 +183,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 14,
+      "position": 8,
       "appid": 5640070,
       "name": "Rafters",
       "steam_url": "https://store.steampowered.com/app/5640070/",
@@ -281,7 +197,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 15,
+      "position": 9,
       "appid": 5795450,
       "name": "Adaptors",
       "steam_url": "https://store.steampowered.com/app/5795450/",
@@ -295,7 +211,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 16,
+      "position": 10,
       "appid": 4195340,
       "name": "Path of Idle Immortals",
       "steam_url": "https://store.steampowered.com/app/4195340/",
@@ -309,7 +225,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 17,
+      "position": 11,
       "appid": 4741510,
       "name": "DANJIRI RAMPAGE",
       "steam_url": "https://store.steampowered.com/app/4741510/",
@@ -323,7 +239,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 18,
+      "position": 12,
       "appid": 5797700,
       "name": "Sigil Wright",
       "steam_url": "https://store.steampowered.com/app/5797700/",
@@ -337,7 +253,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 19,
+      "position": 13,
       "appid": 5320030,
       "name": "Cold Start",
       "steam_url": "https://store.steampowered.com/app/5320030/",
@@ -351,7 +267,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 20,
+      "position": 14,
       "appid": 5412050,
       "name": "UnLoop: Flat As Your Ass",
       "steam_url": "https://store.steampowered.com/app/5412050/",
@@ -365,7 +281,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 21,
+      "position": 15,
       "appid": 5655910,
       "name": "The Simulation Project",
       "steam_url": "https://store.steampowered.com/app/5655910/",
@@ -379,7 +295,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 22,
+      "position": 16,
       "appid": 5283140,
       "name": "WHAT THE BOOM AM I?",
       "steam_url": "https://store.steampowered.com/app/5283140/",
@@ -393,7 +309,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 23,
+      "position": 17,
       "appid": 5789620,
       "name": "Micro Bench",
       "steam_url": "https://store.steampowered.com/app/5789620/",
@@ -407,7 +323,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 24,
+      "position": 18,
       "appid": 5537520,
       "name": "Chaos Workshop",
       "steam_url": "https://store.steampowered.com/app/5537520/",
@@ -421,7 +337,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 25,
+      "position": 19,
       "appid": 5509430,
       "name": "Kung Fu King: Motion Game",
       "steam_url": "https://store.steampowered.com/app/5509430/",
@@ -435,7 +351,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 26,
+      "position": 20,
       "appid": 4891830,
       "name": "Mongrel Debacle",
       "steam_url": "https://store.steampowered.com/app/4891830/",
@@ -449,7 +365,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 27,
+      "position": 21,
       "appid": 5186570,
       "name": "Flat Earth Runner",
       "steam_url": "https://store.steampowered.com/app/5186570/",
@@ -463,7 +379,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 28,
+      "position": 22,
       "appid": 5496070,
       "name": "The Fickle Wand",
       "steam_url": "https://store.steampowered.com/app/5496070/",
@@ -477,7 +393,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 29,
+      "position": 23,
       "appid": 5607130,
       "name": "The Cheesemonger: Tidy Up!",
       "steam_url": "https://store.steampowered.com/app/5607130/",
@@ -491,7 +407,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 30,
+      "position": 24,
       "appid": 5514820,
       "name": "The Last Summons",
       "steam_url": "https://store.steampowered.com/app/5514820/",
@@ -505,7 +421,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 31,
+      "position": 25,
       "appid": 5666310,
       "name": "Goblin Mode",
       "steam_url": "https://store.steampowered.com/app/5666310/",
@@ -519,7 +435,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 32,
+      "position": 26,
       "appid": 5538760,
       "name": "Fur Fun 2",
       "steam_url": "https://store.steampowered.com/app/5538760/",
@@ -533,7 +449,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 33,
+      "position": 27,
       "appid": 5593260,
       "name": "Poker Dice Machina",
       "steam_url": "https://store.steampowered.com/app/5593260/",
@@ -547,7 +463,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 34,
+      "position": 28,
       "appid": 5763630,
       "name": "Mapfia: Desktop Turf War Simulator",
       "steam_url": "https://store.steampowered.com/app/5763630/",
@@ -561,7 +477,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 35,
+      "position": 29,
       "appid": 4986670,
       "name": "Just Skill Shooter: Japan",
       "steam_url": "https://store.steampowered.com/app/4986670/",
@@ -575,7 +491,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 36,
+      "position": 30,
       "appid": 5043430,
       "name": "PROJECT_JUMP",
       "steam_url": "https://store.steampowered.com/app/5043430/",
@@ -589,7 +505,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 37,
+      "position": 31,
       "appid": 4800660,
       "name": "The Unsung Cultivator",
       "steam_url": "https://store.steampowered.com/app/4800660/",
@@ -603,7 +519,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 38,
+      "position": 32,
       "appid": 5033220,
       "name": "Crazy Carnivores",
       "steam_url": "https://store.steampowered.com/app/5033220/",
@@ -617,7 +533,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 39,
+      "position": 33,
       "appid": 5667400,
       "name": "Cursefall",
       "steam_url": "https://store.steampowered.com/app/5667400/",
@@ -631,7 +547,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 40,
+      "position": 34,
       "appid": 5670340,
       "name": "Harbor Rush",
       "steam_url": "https://store.steampowered.com/app/5670340/",
@@ -645,7 +561,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 41,
+      "position": 35,
       "appid": 5080340,
       "name": "Zombie Cleaner",
       "steam_url": "https://store.steampowered.com/app/5080340/",
@@ -659,7 +575,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 42,
+      "position": 36,
       "appid": 5716310,
       "name": "Fivefold Garden",
       "steam_url": "https://store.steampowered.com/app/5716310/",
@@ -673,7 +589,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 43,
+      "position": 37,
       "appid": 5802390,
       "name": "The Tavern at the End of the Taskbar",
       "steam_url": "https://store.steampowered.com/app/5802390/",
@@ -687,7 +603,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 44,
+      "position": 38,
       "appid": 5264810,
       "name": "What a Wish",
       "steam_url": "https://store.steampowered.com/app/5264810/",
@@ -701,7 +617,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 45,
+      "position": 39,
       "appid": 5566250,
       "name": "Incremental Naval Defense",
       "steam_url": "https://store.steampowered.com/app/5566250/",
@@ -715,7 +631,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 46,
+      "position": 40,
       "appid": 4749570,
       "name": "STEEL CORE",
       "steam_url": "https://store.steampowered.com/app/4749570/",
@@ -729,7 +645,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 47,
+      "position": 41,
       "appid": 5630150,
       "name": "The Life Gamble",
       "steam_url": "https://store.steampowered.com/app/5630150/",
@@ -743,7 +659,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 48,
+      "position": 42,
       "appid": 5009670,
       "name": "Crunch Time VTuber: One Week ‘til Deadline",
       "steam_url": "https://store.steampowered.com/app/5009670/",
@@ -757,7 +673,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 49,
+      "position": 43,
       "appid": 5680870,
       "name": "Mars Valley: Dig & Plant",
       "steam_url": "https://store.steampowered.com/app/5680870/",
@@ -771,7 +687,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 50,
+      "position": 44,
       "appid": 5642930,
       "name": "Gym Simulator",
       "steam_url": "https://store.steampowered.com/app/5642930/",
@@ -785,7 +701,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 51,
+      "position": 45,
       "appid": 5010030,
       "name": "Green Brigade Operation Green Dawn",
       "steam_url": "https://store.steampowered.com/app/5010030/",
@@ -799,7 +715,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 52,
+      "position": 46,
       "appid": 5464150,
       "name": "Hi no Michi",
       "steam_url": "https://store.steampowered.com/app/5464150/",
@@ -813,7 +729,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 53,
+      "position": 47,
       "appid": 5633340,
       "name": "Night Shift Exterminators",
       "steam_url": "https://store.steampowered.com/app/5633340/",
@@ -827,7 +743,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 54,
+      "position": 48,
       "appid": 5545090,
       "name": "Planed Together",
       "steam_url": "https://store.steampowered.com/app/5545090/",
@@ -841,7 +757,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 55,
+      "position": 49,
       "appid": 4977950,
       "name": "Voxel Dynasties",
       "steam_url": "https://store.steampowered.com/app/4977950/",
@@ -855,7 +771,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 56,
+      "position": 50,
       "appid": 5345640,
       "name": "Vault of Memories",
       "steam_url": "https://store.steampowered.com/app/5345640/",
@@ -869,7 +785,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 57,
+      "position": 51,
       "appid": 5619970,
       "name": "Sea Glass Simulator",
       "steam_url": "https://store.steampowered.com/app/5619970/",
@@ -883,7 +799,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 58,
+      "position": 52,
       "appid": 5034550,
       "name": "Steal This Station",
       "steam_url": "https://store.steampowered.com/app/5034550/",
@@ -897,7 +813,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 59,
+      "position": 53,
       "appid": 5074040,
       "name": "Honghuang: Loot to Sagehood",
       "steam_url": "https://store.steampowered.com/app/5074040/",
@@ -911,7 +827,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 60,
+      "position": 54,
       "appid": 4134420,
       "name": "BOTCLOPS",
       "steam_url": "https://store.steampowered.com/app/4134420/",
@@ -925,7 +841,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 61,
+      "position": 55,
       "appid": 5341290,
       "name": "Lead Foot",
       "steam_url": "https://store.steampowered.com/app/5341290/",
@@ -939,7 +855,7 @@
       "last_attempt_status": null
     },
     {
-      "position": 62,
+      "position": 56,
       "appid": 5430030,
       "name": "Trophy Rex",
       "steam_url": "https://store.steampowered.com/app/5430030/",
@@ -955,84 +871,6 @@
   ],
   "parked": [],
   "events": [
-    {
-      "at": "2026-12-07T02:04:29.692505Z",
-      "kind": "official_attempt",
-      "appid": 4302320,
-      "name": "Oreloop",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 80,
-      "retry_at": null,
-      "run_id": "47732660908",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47732660908"
-    },
-    {
-      "at": "2026-12-07T02:04:59.692646Z",
-      "kind": "official_attempt",
-      "appid": 5618830,
-      "name": "Popscraper",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 2,
-      "retry_at": null,
-      "run_id": "47732660908",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47732660908"
-    },
-    {
-      "at": "2026-12-07T02:05:29.692776Z",
-      "kind": "official_attempt",
-      "appid": 3623360,
-      "name": "The Big Cleanup: Hotel Palm Beach",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 48,
-      "retry_at": null,
-      "run_id": "47732660908",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47732660908"
-    },
-    {
-      "at": "2026-12-07T02:05:59.692870Z",
-      "kind": "official_attempt",
-      "appid": 4411220,
-      "name": "Unpatched",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 4,
-      "retry_at": null,
-      "run_id": "47732660908",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47732660908"
-    },
-    {
-      "at": "2026-12-07T02:06:29.692962Z",
-      "kind": "official_attempt",
-      "appid": 5296280,
-      "name": "Sheet Job",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 5,
-      "retry_at": null,
-      "run_id": "47732660908",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47732660908"
-    },
-    {
-      "at": "2026-12-07T03:02:44.870467Z",
-      "kind": "official_attempt",
-      "appid": 5648390,
-      "name": "Castle Feast",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 1,
-      "retry_at": null,
-      "run_id": "47739368435",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47739368435"
-    },
     {
       "at": "2026-12-07T03:03:14.870607Z",
       "kind": "official_attempt",
@@ -2254,6 +2092,84 @@
       "retry_at": null,
       "run_id": "48160228180",
       "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48160228180"
+    },
+    {
+      "at": "2026-12-08T22:02:55.515988Z",
+      "kind": "official_attempt",
+      "appid": 5595560,
+      "name": "WHO'S LIVE?",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 5,
+      "retry_at": null,
+      "run_id": "48171539137",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48171539137"
+    },
+    {
+      "at": "2026-12-08T22:03:25.516137Z",
+      "kind": "official_attempt",
+      "appid": 5640230,
+      "name": "Royal Risk",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 3,
+      "retry_at": null,
+      "run_id": "48171539137",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48171539137"
+    },
+    {
+      "at": "2026-12-08T22:03:55.516233Z",
+      "kind": "official_attempt",
+      "appid": 5384040,
+      "name": "Clayboo",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 3,
+      "retry_at": null,
+      "run_id": "48171539137",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48171539137"
+    },
+    {
+      "at": "2026-12-08T22:04:25.516345Z",
+      "kind": "official_attempt",
+      "appid": 5610070,
+      "name": "Glitchhunter",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "48171539137",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48171539137"
+    },
+    {
+      "at": "2026-12-08T22:04:55.516438Z",
+      "kind": "official_attempt",
+      "appid": 5794720,
+      "name": "Peel These Walls",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 1,
+      "retry_at": null,
+      "run_id": "48171539137",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48171539137"
+    },
+    {
+      "at": "2026-12-08T22:05:25.516569Z",
+      "kind": "official_attempt",
+      "appid": 5391910,
+      "name": "Project 14",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 14,
+      "retry_at": null,
+      "run_id": "48171539137",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48171539137"
     }
   ],
   "events_limit": 100

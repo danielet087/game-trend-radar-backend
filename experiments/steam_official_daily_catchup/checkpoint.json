@@ -16351,14 +16351,27 @@
       "release_date": "2027-02-05",
       "status": "ok",
       "when_taipei": "2026-12-08T18:03:16.271252+08:00"
+    },
+    {
+      "appid": 3245640,
+      "content_dispatch": "dispatched",
+      "github_run_id": "48136930189",
+      "http": 200,
+      "official_followers": 11181,
+      "queue_source": "fresh_daily_prefilter_ge4000_pending_official",
+      "release_date": "2027-01-21",
+      "status": "ok",
+      "store_date_exact": true,
+      "store_date_status": "date_full",
+      "when_taipei": "2026-12-09T03:02:57.005105+08:00"
     }
   ],
   "checkpoint_migration_note": "Clear transient XML-error cooldown only for confirmed AppID 4435490 without group ID; preserve HTTP 429 history and official results.",
   "cohort": "steam_official_daily_catchup_dynamic_v1",
   "community_cooldown": null,
   "community_daily_requests": {
-    "date": "2026-12-08",
-    "requests": 73
+    "date": "2026-12-09",
+    "requests": 2
   },
   "community_identity": {
     "active": "zh-TW",
@@ -16370,7 +16383,7 @@
     "standby_retry_at": "2026-11-20T19:03:04.465427+08:00",
     "switched_at": "2026-11-20T03:03:08.016271+08:00"
   },
-  "community_last_success_at": "2026-12-09T01:21:21.244771+08:00",
+  "community_last_success_at": "2026-12-09T03:03:29.751022+08:00",
   "content_dispatches": {
     "1154960": {
       "dispatched_at_taipei": "2026-11-10T17:28:13.789837+08:00",
@@ -16712,6 +16725,20 @@
       "dispatched_at_taipei": "2026-11-26T07:08:20.463865+08:00",
       "event_type": "steam_game_qualified",
       "signature": "3224600:11471:2026-11-28:store-v2",
+      "status": "dispatched",
+      "target_repository": "danielet087/game-trend-radar-content-backend"
+    },
+    "3225880": {
+      "dispatched_at_taipei": "2026-12-09T03:03:29.862999+08:00",
+      "event_type": "steam_game_qualified",
+      "signature": "3225880:5284:2027-01-23:store-v2",
+      "status": "dispatched",
+      "target_repository": "danielet087/game-trend-radar-content-backend"
+    },
+    "3245640": {
+      "dispatched_at_taipei": "2026-12-09T03:02:57.389559+08:00",
+      "event_type": "steam_game_qualified",
+      "signature": "3245640:11181:2027-01-21:store-v2",
       "status": "dispatched",
       "target_repository": "danielet087/game-trend-radar-content-backend"
     },
@@ -23780,6 +23807,29 @@
       "store_date_exact": true,
       "store_date_status": "date_full"
     },
+    "3225880": {
+      "appid": 3225880,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791474975212",
+      "name": "Lenin Street Geek Shop",
+      "official_checked_at_taipei": "2026-12-09T03:03:29.751022+08:00",
+      "official_followers": 5284,
+      "official_ge5000": true,
+      "official_source": "Steam Community XML memberCount",
+      "queue_source": "fresh_daily_prefilter_ge4000_pending_official",
+      "release_date": "2027-01-23",
+      "release_date_basis": "steam_store_browse_verified_full_date",
+      "release_date_conflict": false,
+      "release_date_timezone": "Asia/Taipei",
+      "release_display_precision": "date_full",
+      "release_display_provider": "Steam IStoreBrowseService/GetItems",
+      "release_time_utc": "2027-01-22T16:00:00Z",
+      "release_timestamp_taipei_date": "2027-01-23",
+      "steam_url": "https://store.steampowered.com/app/3225880/",
+      "store_date_checked_at_taipei": "2026-12-09T03:03:29.849420+08:00",
+      "store_date_exact": true,
+      "store_date_status": "date_full"
+    },
     "3230780": {
       "appid": 3230780,
       "daily_source_updated_at": "2026-10-17T17:10:36.588178+00:00",
@@ -23818,6 +23868,32 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-28",
       "steam_url": "https://store.steampowered.com/app/3242050/"
+    },
+    "3245640": {
+      "appid": 3245640,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "follower_recheck": true,
+      "follower_recheck_after": "2026-09-20T01:31:06Z",
+      "follower_recheck_previous_at": null,
+      "group_id64": "103582791475243840",
+      "name": "Starfinder: Afterlight",
+      "official_checked_at_taipei": "2026-12-09T03:02:57.149771+08:00",
+      "official_followers": 11181,
+      "official_ge5000": true,
+      "official_source": "Steam Community XML memberCount",
+      "queue_source": "fresh_daily_prefilter_ge4000_pending_official",
+      "release_date": "2027-01-21",
+      "release_date_basis": "steam_store_browse_verified_full_date",
+      "release_date_conflict": false,
+      "release_date_timezone": "Asia/Taipei",
+      "release_display_precision": "date_full",
+      "release_display_provider": "Steam IStoreBrowseService/GetItems",
+      "release_time_utc": "2027-01-21T14:00:00Z",
+      "release_timestamp_taipei_date": "2027-01-21",
+      "steam_url": "https://store.steampowered.com/app/3245640/",
+      "store_date_checked_at_taipei": "2026-12-09T03:02:57.375137+08:00",
+      "store_date_exact": true,
+      "store_date_status": "date_full"
     },
     "3255110": {
       "appid": 3255110,
@@ -23870,7 +23946,7 @@
       "queue_source": "fresh_daily_prefilter_ge4000_pending_official",
       "release_date": "2027-04-01",
       "steam_url": "https://store.steampowered.com/app/3266110/",
-      "store_date_checked_at_taipei": "2026-12-08T03:03:11.686101+08:00",
+      "store_date_checked_at_taipei": "2026-12-09T03:02:56.675554+08:00",
       "store_date_exact": false,
       "store_date_status": "text_comingsoon"
     },
@@ -120036,6 +120112,15 @@
       "release_date": "2026-11-28",
       "steam_url": "https://store.steampowered.com/app/3224600/"
     },
+    "3225880": {
+      "appid": 3225880,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791474975212",
+      "name": "Lenin Street Geek Shop",
+      "queue_source": "fresh_daily_prefilter_ge4000_pending_official",
+      "release_date": "2027-01-23",
+      "steam_url": "https://store.steampowered.com/app/3225880/"
+    },
     "3230780": {
       "appid": 3230780,
       "daily_source_updated_at": "2026-10-17T17:10:36.588178+00:00",
@@ -120062,6 +120147,18 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-28",
       "steam_url": "https://store.steampowered.com/app/3242050/"
+    },
+    "3245640": {
+      "appid": 3245640,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "follower_recheck": true,
+      "follower_recheck_after": "2026-09-20T01:31:06Z",
+      "follower_recheck_previous_at": null,
+      "group_id64": "103582791475243840",
+      "name": "Starfinder: Afterlight",
+      "queue_source": "fresh_daily_prefilter_ge4000_pending_official",
+      "release_date": "2027-01-21",
+      "steam_url": "https://store.steampowered.com/app/3245640/"
     },
     "3255110": {
       "appid": 3255110,
@@ -122145,6 +122242,15 @@
       "release_date": "2027-01-17",
       "steam_url": "https://store.steampowered.com/app/4134240/"
     },
+    "4134420": {
+      "appid": 4134420,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475794767",
+      "name": "BOTCLOPS",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-04-07",
+      "steam_url": "https://store.steampowered.com/app/4134420/"
+    },
     "4135110": {
       "appid": 4135110,
       "daily_source_updated_at": "2026-11-09T23:07:40.090992+00:00",
@@ -122399,6 +122505,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2027-01-14",
       "steam_url": "https://store.steampowered.com/app/4193690/"
+    },
+    "4195340": {
+      "appid": 4195340,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475791484",
+      "name": "Path of Idle Immortals",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-25",
+      "steam_url": "https://store.steampowered.com/app/4195340/"
     },
     "4198360": {
       "appid": 4198360,
@@ -125036,6 +125151,15 @@
       "release_date": "2026-10-20",
       "steam_url": "https://store.steampowered.com/app/4684450/"
     },
+    "4685010": {
+      "appid": 4685010,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476091607",
+      "name": "Cat Chefs",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-24",
+      "steam_url": "https://store.steampowered.com/app/4685010/"
+    },
     "4685680": {
       "appid": 4685680,
       "daily_source_updated_at": "2026-10-09T17:03:43.688539+00:00",
@@ -125678,6 +125802,15 @@
       "release_date": "2026-11-11",
       "steam_url": "https://store.steampowered.com/app/4741130/"
     },
+    "4741510": {
+      "appid": 4741510,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475795908",
+      "name": "DANJIRI RAMPAGE",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-25",
+      "steam_url": "https://store.steampowered.com/app/4741510/"
+    },
     "4741810": {
       "appid": 4741810,
       "daily_source_updated_at": "2026-11-26T17:07:44.692024+00:00",
@@ -125748,6 +125881,15 @@
       "queue_source": "frozen_20260922_original_third_party_missing",
       "release_date": "2026-11-26",
       "steam_url": "https://store.steampowered.com/app/4749510/"
+    },
+    "4749570": {
+      "appid": 4749570,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475785964",
+      "name": "STEEL CORE",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-28",
+      "steam_url": "https://store.steampowered.com/app/4749570/"
     },
     "4750760": {
       "appid": 4750760,
@@ -126287,6 +126429,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2027-05-07",
       "steam_url": "https://store.steampowered.com/app/4800640/"
+    },
+    "4800660": {
+      "appid": 4800660,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476216734",
+      "name": "The Unsung Cultivator",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-12",
+      "steam_url": "https://store.steampowered.com/app/4800660/"
     },
     "4801520": {
       "appid": 4801520,
@@ -127800,6 +127951,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-23",
       "steam_url": "https://store.steampowered.com/app/4891770/"
+    },
+    "4891830": {
+      "appid": 4891830,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476323709",
+      "name": "Mongrel Debacle",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-06",
+      "steam_url": "https://store.steampowered.com/app/4891830/"
     },
     "4892750": {
       "appid": 4892750,
@@ -130902,6 +131062,15 @@
       "release_date": "2026-10-22",
       "steam_url": "https://store.steampowered.com/app/4977840/"
     },
+    "4977950": {
+      "appid": 4977950,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475756949",
+      "name": "Voxel Dynasties",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-02-17",
+      "steam_url": "https://store.steampowered.com/app/4977950/"
+    },
     "4978010": {
       "appid": 4978010,
       "group_id64": "103582791475760025",
@@ -131338,6 +131507,15 @@
       "queue_source": "frozen_20260922_original_third_party_missing",
       "release_date": "2026-10-12",
       "steam_url": "https://store.steampowered.com/app/4986590/"
+    },
+    "4986670": {
+      "appid": 4986670,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475762535",
+      "name": "Just Skill Shooter: Japan",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-11",
+      "steam_url": "https://store.steampowered.com/app/4986670/"
     },
     "4986730": {
       "appid": 4986730,
@@ -132860,6 +133038,15 @@
       "release_date": "2026-11-02",
       "steam_url": "https://store.steampowered.com/app/5009390/"
     },
+    "5009670": {
+      "appid": 5009670,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475782876",
+      "name": "Crunch Time VTuber: One Week ‘til Deadline",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-02-03",
+      "steam_url": "https://store.steampowered.com/app/5009670/"
+    },
     "5009950": {
       "appid": 5009950,
       "daily_source_updated_at": "2026-10-05T17:04:37.711885+00:00",
@@ -132886,6 +133073,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-10-31",
       "steam_url": "https://store.steampowered.com/app/5010000/"
+    },
+    "5010030": {
+      "appid": 5010030,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475809535",
+      "name": "Green Brigade Operation Green Dawn",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-02-09",
+      "steam_url": "https://store.steampowered.com/app/5010030/"
     },
     "5010820": {
       "appid": 5010820,
@@ -134439,6 +134635,15 @@
       "release_date": "2027-01-12",
       "steam_url": "https://store.steampowered.com/app/5033170/"
     },
+    "5033220": {
+      "appid": 5033220,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476322862",
+      "name": "Crazy Carnivores",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-14",
+      "steam_url": "https://store.steampowered.com/app/5033220/"
+    },
     "5033240": {
       "appid": 5033240,
       "daily_source_updated_at": "2026-12-03T17:05:30.088600+00:00",
@@ -134571,6 +134776,15 @@
       "queue_source": "frozen_20260922_original_third_party_missing",
       "release_date": "2026-10-01",
       "steam_url": "https://store.steampowered.com/app/5034440/"
+    },
+    "5034550": {
+      "appid": 5034550,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476275569",
+      "name": "Steal This Station",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-03-17",
+      "steam_url": "https://store.steampowered.com/app/5034550/"
     },
     "5034570": {
       "appid": 5034570,
@@ -135287,6 +135501,15 @@
       "release_date": "2027-03-03",
       "steam_url": "https://store.steampowered.com/app/5043380/"
     },
+    "5043430": {
+      "appid": 5043430,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475789799",
+      "name": "PROJECT_JUMP",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-11",
+      "steam_url": "https://store.steampowered.com/app/5043430/"
+    },
     "5043660": {
       "appid": 5043660,
       "daily_source_updated_at": "2026-11-02T17:15:54.246416+00:00",
@@ -135804,6 +136027,15 @@
       "queue_source": "frozen_20260922_original_third_party_missing",
       "release_date": "2026-11-04",
       "steam_url": "https://store.steampowered.com/app/5049000/"
+    },
+    "5049100": {
+      "appid": 5049100,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476325460",
+      "name": "Mary, and Xmas...",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-23",
+      "steam_url": "https://store.steampowered.com/app/5049100/"
     },
     "5049110": {
       "appid": 5049110,
@@ -137945,6 +138177,15 @@
       "release_date": "2026-11-08",
       "steam_url": "https://store.steampowered.com/app/5074020/"
     },
+    "5074040": {
+      "appid": 5074040,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475815063",
+      "name": "Honghuang: Loot to Sagehood",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-03-17",
+      "steam_url": "https://store.steampowered.com/app/5074040/"
+    },
     "5074200": {
       "appid": 5074200,
       "daily_source_updated_at": "2026-09-23T20:23:32.996292+00:00",
@@ -138292,6 +138533,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-27",
       "steam_url": "https://store.steampowered.com/app/5080210/"
+    },
+    "5080340": {
+      "appid": 5080340,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476324947",
+      "name": "Zombie Cleaner",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-15",
+      "steam_url": "https://store.steampowered.com/app/5080340/"
     },
     "5080400": {
       "appid": 5080400,
@@ -140588,6 +140838,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2027-04-01",
       "steam_url": "https://store.steampowered.com/app/5108020/"
+    },
+    "5108090": {
+      "appid": 5108090,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476235401",
+      "name": "GOSIWON: THE 3CM GAP",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-14",
+      "steam_url": "https://store.steampowered.com/app/5108090/"
     },
     "5108270": {
       "appid": 5108270,
@@ -147480,6 +147739,15 @@
       "release_date": "2026-10-17",
       "steam_url": "https://store.steampowered.com/app/5186540/"
     },
+    "5186570": {
+      "appid": 5186570,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476144265",
+      "name": "Flat Earth Runner",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-06",
+      "steam_url": "https://store.steampowered.com/app/5186570/"
+    },
     "5186690": {
       "appid": 5186690,
       "group_id64": "103582791475831552",
@@ -148749,6 +149017,15 @@
       "queue_source": "frozen_20260922_original_third_party_missing",
       "release_date": "2026-10-05",
       "steam_url": "https://store.steampowered.com/app/5198760/"
+    },
+    "5198810": {
+      "appid": 5198810,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475820253",
+      "name": "Idler Coin Pusher",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-18",
+      "steam_url": "https://store.steampowered.com/app/5198810/"
     },
     "5198860": {
       "appid": 5198860,
@@ -150035,6 +150312,15 @@
       "release_date": "2026-11-03",
       "steam_url": "https://store.steampowered.com/app/5212740/"
     },
+    "5212790": {
+      "appid": 5212790,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476324939",
+      "name": "BATTLE SHRIMP",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-23",
+      "steam_url": "https://store.steampowered.com/app/5212790/"
+    },
     "5212910": {
       "appid": 5212910,
       "daily_source_updated_at": "2026-11-04T17:08:21.566313+00:00",
@@ -150623,6 +150909,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-25",
       "steam_url": "https://store.steampowered.com/app/5219370/"
+    },
+    "5219410": {
+      "appid": 5219410,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475825053",
+      "name": "Ping & Prowl",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-17",
+      "steam_url": "https://store.steampowered.com/app/5219410/"
     },
     "5219520": {
       "appid": 5219520,
@@ -154454,6 +154749,15 @@
       "release_date": "2026-10-19",
       "steam_url": "https://store.steampowered.com/app/5264690/"
     },
+    "5264810": {
+      "appid": 5264810,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476106041",
+      "name": "What a Wish",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-19",
+      "steam_url": "https://store.steampowered.com/app/5264810/"
+    },
     "5264830": {
       "appid": 5264830,
       "daily_source_updated_at": "2026-11-08T17:05:56.077866+00:00",
@@ -155844,6 +156148,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-21",
       "steam_url": "https://store.steampowered.com/app/5283120/"
+    },
+    "5283140": {
+      "appid": 5283140,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476259142",
+      "name": "WHAT THE BOOM AM I?",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-29",
+      "steam_url": "https://store.steampowered.com/app/5283140/"
     },
     "5283170": {
       "appid": 5283170,
@@ -157368,6 +157681,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-10-27",
       "steam_url": "https://store.steampowered.com/app/5299880/"
+    },
+    "5300110": {
+      "appid": 5300110,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791475927428",
+      "name": "Sort The Mart",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-18",
+      "steam_url": "https://store.steampowered.com/app/5300110/"
     },
     "5300160": {
       "appid": 5300160,
@@ -159276,6 +159598,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-10-28",
       "steam_url": "https://store.steampowered.com/app/5320010/"
+    },
+    "5320030": {
+      "appid": 5320030,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476273132",
+      "name": "Cold Start",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-26",
+      "steam_url": "https://store.steampowered.com/app/5320030/"
     },
     "5320140": {
       "appid": 5320140,
@@ -161440,6 +161771,15 @@
       "release_date": "2026-11-11",
       "steam_url": "https://store.steampowered.com/app/5341270/"
     },
+    "5341290": {
+      "appid": 5341290,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476011879",
+      "name": "Lead Foot",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-04-15",
+      "steam_url": "https://store.steampowered.com/app/5341290/"
+    },
     "5341410": {
       "appid": 5341410,
       "daily_source_updated_at": "2026-11-09T23:07:40.090992+00:00",
@@ -161760,6 +162100,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-27",
       "steam_url": "https://store.steampowered.com/app/5345620/"
+    },
+    "5345640": {
+      "appid": 5345640,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476323036",
+      "name": "Vault of Memories",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-02-20",
+      "steam_url": "https://store.steampowered.com/app/5345640/"
     },
     "5345650": {
       "appid": 5345650,
@@ -165496,6 +165845,15 @@
       "release_date": "2027-03-10",
       "steam_url": "https://store.steampowered.com/app/5383930/"
     },
+    "5384040": {
+      "appid": 5384040,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476304579",
+      "name": "Clayboo",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-21",
+      "steam_url": "https://store.steampowered.com/app/5384040/"
+    },
     "5384260": {
       "appid": 5384260,
       "daily_source_updated_at": "2026-11-21T23:05:16.171692+00:00",
@@ -166329,6 +166687,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-03",
       "steam_url": "https://store.steampowered.com/app/5391790/"
+    },
+    "5391910": {
+      "appid": 5391910,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476093660",
+      "name": "Project 14",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-22",
+      "steam_url": "https://store.steampowered.com/app/5391910/"
     },
     "5392170": {
       "appid": 5392170,
@@ -168076,6 +168443,15 @@
       "release_date": "2026-11-07",
       "steam_url": "https://store.steampowered.com/app/5411990/"
     },
+    "5412050": {
+      "appid": 5412050,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476239514",
+      "name": "UnLoop: Flat As Your Ass",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-26",
+      "steam_url": "https://store.steampowered.com/app/5412050/"
+    },
     "5412110": {
       "appid": 5412110,
       "daily_source_updated_at": "2026-11-04T17:08:21.566313+00:00",
@@ -169662,6 +170038,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-12-02",
       "steam_url": "https://store.steampowered.com/app/5430020/"
+    },
+    "5430030": {
+      "appid": 5430030,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476112670",
+      "name": "Trophy Rex",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-05-07",
+      "steam_url": "https://store.steampowered.com/app/5430030/"
     },
     "5430070": {
       "appid": 5430070,
@@ -172585,6 +172970,15 @@
       "release_date": "2026-11-25",
       "steam_url": "https://store.steampowered.com/app/5462060/"
     },
+    "5462080": {
+      "appid": 5462080,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476232662",
+      "name": "Who is the Thief?",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-15",
+      "steam_url": "https://store.steampowered.com/app/5462080/"
+    },
     "5462360": {
       "appid": 5462360,
       "daily_source_updated_at": "2026-10-29T23:15:48.850736+00:00",
@@ -172746,6 +173140,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-12-04",
       "steam_url": "https://store.steampowered.com/app/5464010/"
+    },
+    "5464150": {
+      "appid": 5464150,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476156177",
+      "name": "Hi no Michi",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-02-10",
+      "steam_url": "https://store.steampowered.com/app/5464150/"
     },
     "5464210": {
       "appid": 5464210,
@@ -175684,6 +176087,15 @@
       "release_date": "2026-11-24",
       "steam_url": "https://store.steampowered.com/app/5496040/"
     },
+    "5496070": {
+      "appid": 5496070,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476279538",
+      "name": "The Fickle Wand",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-06",
+      "steam_url": "https://store.steampowered.com/app/5496070/"
+    },
     "5496150": {
       "appid": 5496150,
       "daily_source_updated_at": "2026-11-03T17:14:31.456682+00:00",
@@ -176323,6 +176735,15 @@
       "release_date": "2026-12-07",
       "steam_url": "https://store.steampowered.com/app/5503050/"
     },
+    "5503120": {
+      "appid": 5503120,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476276805",
+      "name": "Firebase Zero",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-18",
+      "steam_url": "https://store.steampowered.com/app/5503120/"
+    },
     "5503160": {
       "appid": 5503160,
       "daily_source_updated_at": "2026-11-07T17:04:24.350352+00:00",
@@ -176602,6 +177023,15 @@
       "release_date": "2027-01-08",
       "steam_url": "https://store.steampowered.com/app/5506020/"
     },
+    "5506080": {
+      "appid": 5506080,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476270639",
+      "name": "Fantasy League Simulator",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-18",
+      "steam_url": "https://store.steampowered.com/app/5506080/"
+    },
     "5506110": {
       "appid": 5506110,
       "daily_source_updated_at": "2026-10-29T23:15:48.850736+00:00",
@@ -176800,6 +177230,15 @@
       "release_date": "2027-04-14",
       "steam_url": "https://store.steampowered.com/app/5508130/"
     },
+    "5508150": {
+      "appid": 5508150,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476325330",
+      "name": "破煞吧，大师！",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-11",
+      "steam_url": "https://store.steampowered.com/app/5508150/"
+    },
     "5508260": {
       "appid": 5508260,
       "daily_source_updated_at": "2026-11-02T17:15:54.246416+00:00",
@@ -176853,6 +177292,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-17",
       "steam_url": "https://store.steampowered.com/app/5509420/"
+    },
+    "5509430": {
+      "appid": 5509430,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476325158",
+      "name": "Kung Fu King: Motion Game",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-05",
+      "steam_url": "https://store.steampowered.com/app/5509430/"
     },
     "5509560": {
       "appid": 5509560,
@@ -177267,6 +177715,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-30",
       "steam_url": "https://store.steampowered.com/app/5514700/"
+    },
+    "5514820": {
+      "appid": 5514820,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476268804",
+      "name": "The Last Summons",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-07",
+      "steam_url": "https://store.steampowered.com/app/5514820/"
     },
     "5514840": {
       "appid": 5514840,
@@ -179230,6 +179687,15 @@
       "release_date": "2026-12-17",
       "steam_url": "https://store.steampowered.com/app/5537500/"
     },
+    "5537520": {
+      "appid": 5537520,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476208137",
+      "name": "Chaos Workshop",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-31",
+      "steam_url": "https://store.steampowered.com/app/5537520/"
+    },
     "5537960": {
       "appid": 5537960,
       "daily_source_updated_at": "2026-11-15T17:04:47.454579+00:00",
@@ -179301,6 +179767,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-18",
       "steam_url": "https://store.steampowered.com/app/5538670/"
+    },
+    "5538760": {
+      "appid": 5538760,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476206653",
+      "name": "Fur Fun 2",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-08",
+      "steam_url": "https://store.steampowered.com/app/5538760/"
     },
     "5538780": {
       "appid": 5538780,
@@ -179868,6 +180343,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2027-02-11",
       "steam_url": "https://store.steampowered.com/app/5545080/"
+    },
+    "5545090": {
+      "appid": 5545090,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476325600",
+      "name": "Planed Together",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-02-16",
+      "steam_url": "https://store.steampowered.com/app/5545090/"
     },
     "5545200": {
       "appid": 5545200,
@@ -181381,6 +181865,15 @@
       "release_date": "2026-12-19",
       "steam_url": "https://store.steampowered.com/app/5566200/"
     },
+    "5566250": {
+      "appid": 5566250,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476324496",
+      "name": "Incremental Naval Defense",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-19",
+      "steam_url": "https://store.steampowered.com/app/5566250/"
+    },
     "5566330": {
       "appid": 5566330,
       "daily_source_updated_at": "2026-11-30T17:04:22.301936+00:00",
@@ -181677,6 +182170,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2027-01-30",
       "steam_url": "https://store.steampowered.com/app/5570860/"
+    },
+    "5570890": {
+      "appid": 5570890,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476233699",
+      "name": "Bull Trap",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-09",
+      "steam_url": "https://store.steampowered.com/app/5570890/"
     },
     "5571110": {
       "appid": 5571110,
@@ -183262,6 +183764,15 @@
       "release_date": "2026-12-10",
       "steam_url": "https://store.steampowered.com/app/5590880/"
     },
+    "5590910": {
+      "appid": 5590910,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476306148",
+      "name": "Car Showroom Rush: Tidy Up Together",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-17",
+      "steam_url": "https://store.steampowered.com/app/5590910/"
+    },
     "5590970": {
       "appid": 5590970,
       "daily_source_updated_at": "2026-12-07T17:02:31.443045+00:00",
@@ -183379,6 +183890,15 @@
       "release_date": "2026-12-12",
       "steam_url": "https://store.steampowered.com/app/5592890/"
     },
+    "5593260": {
+      "appid": 5593260,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476267720",
+      "name": "Poker Dice Machina",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-08",
+      "steam_url": "https://store.steampowered.com/app/5593260/"
+    },
     "5593450": {
       "appid": 5593450,
       "daily_source_updated_at": "2026-11-25T17:10:53.037460+00:00",
@@ -183477,6 +183997,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2027-01-14",
       "steam_url": "https://store.steampowered.com/app/5595490/"
+    },
+    "5595560": {
+      "appid": 5595560,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476279282",
+      "name": "WHO'S LIVE?",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-18",
+      "steam_url": "https://store.steampowered.com/app/5595560/"
     },
     "5596240": {
       "appid": 5596240,
@@ -183865,6 +184394,15 @@
       "release_date": "2026-12-08",
       "steam_url": "https://store.steampowered.com/app/5603700/"
     },
+    "5603860": {
+      "appid": 5603860,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476257047",
+      "name": "Recently Extinct",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-15",
+      "steam_url": "https://store.steampowered.com/app/5603860/"
+    },
     "5603920": {
       "appid": 5603920,
       "daily_source_updated_at": "2026-11-19T17:06:07.179661+00:00",
@@ -183918,6 +184456,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2027-03-04",
       "steam_url": "https://store.steampowered.com/app/5604730/"
+    },
+    "5604770": {
+      "appid": 5604770,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476279994",
+      "name": "Sword Enhance",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-10",
+      "steam_url": "https://store.steampowered.com/app/5604770/"
     },
     "5604930": {
       "appid": 5604930,
@@ -184107,6 +184654,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-12-09",
       "steam_url": "https://store.steampowered.com/app/5607020/"
+    },
+    "5607130": {
+      "appid": 5607130,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476257349",
+      "name": "The Cheesemonger: Tidy Up!",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-06",
+      "steam_url": "https://store.steampowered.com/app/5607130/"
     },
     "5607210": {
       "appid": 5607210,
@@ -184323,6 +184879,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2027-02-04",
       "steam_url": "https://store.steampowered.com/app/5609690/"
+    },
+    "5610070": {
+      "appid": 5610070,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476324277",
+      "name": "Glitchhunter",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-21",
+      "steam_url": "https://store.steampowered.com/app/5610070/"
     },
     "5610110": {
       "appid": 5610110,
@@ -184800,6 +185365,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2027-01-21",
       "steam_url": "https://store.steampowered.com/app/5619950/"
+    },
+    "5619970": {
+      "appid": 5619970,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476325410",
+      "name": "Sea Glass Simulator",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-03-05",
+      "steam_url": "https://store.steampowered.com/app/5619970/"
     },
     "5620030": {
       "appid": 5620030,
@@ -185350,6 +185924,15 @@
       "release_date": "2026-12-16",
       "steam_url": "https://store.steampowered.com/app/5629950/"
     },
+    "5630150": {
+      "appid": 5630150,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476325249",
+      "name": "The Life Gamble",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-29",
+      "steam_url": "https://store.steampowered.com/app/5630150/"
+    },
     "5630300": {
       "appid": 5630300,
       "daily_source_updated_at": "2026-11-29T17:09:25.011824+00:00",
@@ -185547,6 +186130,24 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-12-29",
       "steam_url": "https://store.steampowered.com/app/5633140/"
+    },
+    "5633260": {
+      "appid": 5633260,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476324631",
+      "name": "Solitaire After Dark",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-23",
+      "steam_url": "https://store.steampowered.com/app/5633260/"
+    },
+    "5633340": {
+      "appid": 5633340,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476325641",
+      "name": "Night Shift Exterminators",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-02-15",
+      "steam_url": "https://store.steampowered.com/app/5633340/"
     },
     "5633640": {
       "appid": 5633640,
@@ -185818,6 +186419,15 @@
       "release_date": "2026-12-12",
       "steam_url": "https://store.steampowered.com/app/5639050/"
     },
+    "5639130": {
+      "appid": 5639130,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476283372",
+      "name": "Dungekon Online",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-11",
+      "steam_url": "https://store.steampowered.com/app/5639130/"
+    },
     "5639140": {
       "appid": 5639140,
       "daily_source_updated_at": "2026-11-28T17:07:10.096847+00:00",
@@ -185853,6 +186463,24 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-12-02",
       "steam_url": "https://store.steampowered.com/app/5639860/"
+    },
+    "5640070": {
+      "appid": 5640070,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476321811",
+      "name": "Rafters",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-24",
+      "steam_url": "https://store.steampowered.com/app/5640070/"
+    },
+    "5640230": {
+      "appid": 5640230,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476312389",
+      "name": "Royal Risk",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-18",
+      "steam_url": "https://store.steampowered.com/app/5640230/"
     },
     "5640270": {
       "appid": 5640270,
@@ -185961,6 +186589,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2027-01-29",
       "steam_url": "https://store.steampowered.com/app/5642590/"
+    },
+    "5642930": {
+      "appid": 5642930,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476302115",
+      "name": "Gym Simulator",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-02-05",
+      "steam_url": "https://store.steampowered.com/app/5642930/"
     },
     "5643020": {
       "appid": 5643020,
@@ -186538,6 +187175,15 @@
       "release_date": "2027-02-03",
       "steam_url": "https://store.steampowered.com/app/5655820/"
     },
+    "5655910": {
+      "appid": 5655910,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476324126",
+      "name": "The Simulation Project",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-26",
+      "steam_url": "https://store.steampowered.com/app/5655910/"
+    },
     "5656450": {
       "appid": 5656450,
       "daily_source_updated_at": "2026-12-02T17:03:59.074384+00:00",
@@ -186871,6 +187517,15 @@
       "release_date": "2026-12-18",
       "steam_url": "https://store.steampowered.com/app/5666200/"
     },
+    "5666310": {
+      "appid": 5666310,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476324661",
+      "name": "Goblin Mode",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-07",
+      "steam_url": "https://store.steampowered.com/app/5666310/"
+    },
     "5666970": {
       "appid": 5666970,
       "daily_source_updated_at": "2026-12-06T17:05:10.653463+00:00",
@@ -186888,6 +187543,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-12-18",
       "steam_url": "https://store.steampowered.com/app/5667170/"
+    },
+    "5667400": {
+      "appid": 5667400,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476323281",
+      "name": "Cursefall",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-14",
+      "steam_url": "https://store.steampowered.com/app/5667400/"
     },
     "5667570": {
       "appid": 5667570,
@@ -186942,6 +187606,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2027-02-02",
       "steam_url": "https://store.steampowered.com/app/5669060/"
+    },
+    "5670340": {
+      "appid": 5670340,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476325009",
+      "name": "Harbor Rush",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-14",
+      "steam_url": "https://store.steampowered.com/app/5670340/"
     },
     "5670970": {
       "appid": 5670970,
@@ -187105,6 +187778,15 @@
       "release_date": "2027-01-26",
       "steam_url": "https://store.steampowered.com/app/5679220/"
     },
+    "5679510": {
+      "appid": 5679510,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476323041",
+      "name": "PURE GRIND",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-23",
+      "steam_url": "https://store.steampowered.com/app/5679510/"
+    },
     "5680230": {
       "appid": 5680230,
       "daily_source_updated_at": "2026-12-05T17:04:42.585390+00:00",
@@ -187114,6 +187796,24 @@
       "release_date": "2026-12-07",
       "steam_url": "https://store.steampowered.com/app/5680230/"
     },
+    "5680450": {
+      "appid": 5680450,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476324081",
+      "name": "JUNGLE OF TITANS",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-22",
+      "steam_url": "https://store.steampowered.com/app/5680450/"
+    },
+    "5680870": {
+      "appid": 5680870,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476323806",
+      "name": "Mars Valley: Dig & Plant",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-02-03",
+      "steam_url": "https://store.steampowered.com/app/5680870/"
+    },
     "5687000": {
       "appid": 5687000,
       "daily_source_updated_at": "2026-12-05T17:04:42.585390+00:00",
@@ -187122,6 +187822,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-12-17",
       "steam_url": "https://store.steampowered.com/app/5687000/"
+    },
+    "5687470": {
+      "appid": 5687470,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476325947",
+      "name": "Kudryavka",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-23",
+      "steam_url": "https://store.steampowered.com/app/5687470/"
     },
     "5702090": {
       "appid": 5702090,
@@ -187159,6 +187868,15 @@
       "release_date": "2026-12-16",
       "steam_url": "https://store.steampowered.com/app/5710880/"
     },
+    "5716310": {
+      "appid": 5716310,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476324664",
+      "name": "Fivefold Garden",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-15",
+      "steam_url": "https://store.steampowered.com/app/5716310/"
+    },
     "5734700": {
       "appid": 5734700,
       "daily_source_updated_at": "2026-12-06T17:05:10.653463+00:00",
@@ -187185,6 +187903,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-12-17",
       "steam_url": "https://store.steampowered.com/app/5735060/"
+    },
+    "5763630": {
+      "appid": 5763630,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476323734",
+      "name": "Mapfia: Desktop Turf War Simulator",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-08",
+      "steam_url": "https://store.steampowered.com/app/5763630/"
     },
     "5767180": {
       "appid": 5767180,
@@ -187258,6 +187985,33 @@
       "release_date": "2027-01-06",
       "steam_url": "https://store.steampowered.com/app/5787640/"
     },
+    "5789620": {
+      "appid": 5789620,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476324234",
+      "name": "Micro Bench",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-29",
+      "steam_url": "https://store.steampowered.com/app/5789620/"
+    },
+    "5794720": {
+      "appid": 5794720,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476324059",
+      "name": "Peel These Walls",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-21",
+      "steam_url": "https://store.steampowered.com/app/5794720/"
+    },
+    "5795450": {
+      "appid": 5795450,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476325285",
+      "name": "Adaptors",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-24",
+      "steam_url": "https://store.steampowered.com/app/5795450/"
+    },
     "5795690": {
       "appid": 5795690,
       "daily_source_updated_at": "2026-12-07T17:02:31.443045+00:00",
@@ -187266,6 +188020,24 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-12-21",
       "steam_url": "https://store.steampowered.com/app/5795690/"
+    },
+    "5797700": {
+      "appid": 5797700,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476324734",
+      "name": "Sigil Wright",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-25",
+      "steam_url": "https://store.steampowered.com/app/5797700/"
+    },
+    "5802390": {
+      "appid": 5802390,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476325839",
+      "name": "The Tavern at the End of the Taskbar",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2027-01-15",
+      "steam_url": "https://store.steampowered.com/app/5802390/"
     },
     "689540": {
       "appid": 689540,
@@ -187296,6 +188068,15 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-11",
       "steam_url": "https://store.steampowered.com/app/766270/"
+    },
+    "770470": {
+      "appid": 770470,
+      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
+      "group_id64": "103582791476284577",
+      "name": "Modern Life",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "release_date": "2026-12-10",
+      "steam_url": "https://store.steampowered.com/app/770470/"
     },
     "804280": {
       "appid": 804280,
@@ -187349,727 +188130,22 @@
       "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2026-11-05",
       "steam_url": "https://store.steampowered.com/app/910550/"
-    },
-    "5570890": {
-      "appid": 5570890,
-      "name": "Bull Trap",
-      "release_date": "2026-12-09",
-      "group_id64": "103582791476233699",
-      "steam_url": "https://store.steampowered.com/app/5570890/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "770470": {
-      "appid": 770470,
-      "name": "Modern Life",
-      "release_date": "2026-12-10",
-      "group_id64": "103582791476284577",
-      "steam_url": "https://store.steampowered.com/app/770470/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5604770": {
-      "appid": 5604770,
-      "name": "Sword Enhance",
-      "release_date": "2026-12-10",
-      "group_id64": "103582791476279994",
-      "steam_url": "https://store.steampowered.com/app/5604770/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5508150": {
-      "appid": 5508150,
-      "name": "破煞吧，大师！",
-      "release_date": "2026-12-11",
-      "group_id64": "103582791476325330",
-      "steam_url": "https://store.steampowered.com/app/5508150/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5639130": {
-      "appid": 5639130,
-      "name": "Dungekon Online",
-      "release_date": "2026-12-11",
-      "group_id64": "103582791476283372",
-      "steam_url": "https://store.steampowered.com/app/5639130/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5108090": {
-      "appid": 5108090,
-      "name": "GOSIWON: THE 3CM GAP",
-      "release_date": "2026-12-14",
-      "group_id64": "103582791476235401",
-      "steam_url": "https://store.steampowered.com/app/5108090/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5462080": {
-      "appid": 5462080,
-      "name": "Who is the Thief?",
-      "release_date": "2026-12-15",
-      "group_id64": "103582791476232662",
-      "steam_url": "https://store.steampowered.com/app/5462080/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5603860": {
-      "appid": 5603860,
-      "name": "Recently Extinct",
-      "release_date": "2026-12-15",
-      "group_id64": "103582791476257047",
-      "steam_url": "https://store.steampowered.com/app/5603860/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5219410": {
-      "appid": 5219410,
-      "name": "Ping & Prowl",
-      "release_date": "2026-12-17",
-      "group_id64": "103582791475825053",
-      "steam_url": "https://store.steampowered.com/app/5219410/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5590910": {
-      "appid": 5590910,
-      "name": "Car Showroom Rush: Tidy Up Together",
-      "release_date": "2026-12-17",
-      "group_id64": "103582791476306148",
-      "steam_url": "https://store.steampowered.com/app/5590910/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5198810": {
-      "appid": 5198810,
-      "name": "Idler Coin Pusher",
-      "release_date": "2026-12-18",
-      "group_id64": "103582791475820253",
-      "steam_url": "https://store.steampowered.com/app/5198810/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5300110": {
-      "appid": 5300110,
-      "name": "Sort The Mart",
-      "release_date": "2026-12-18",
-      "group_id64": "103582791475927428",
-      "steam_url": "https://store.steampowered.com/app/5300110/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5503120": {
-      "appid": 5503120,
-      "name": "Firebase Zero",
-      "release_date": "2026-12-18",
-      "group_id64": "103582791476276805",
-      "steam_url": "https://store.steampowered.com/app/5503120/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5506080": {
-      "appid": 5506080,
-      "name": "Fantasy League Simulator",
-      "release_date": "2026-12-18",
-      "group_id64": "103582791476270639",
-      "steam_url": "https://store.steampowered.com/app/5506080/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5595560": {
-      "appid": 5595560,
-      "name": "WHO'S LIVE?",
-      "release_date": "2026-12-18",
-      "group_id64": "103582791476279282",
-      "steam_url": "https://store.steampowered.com/app/5595560/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5640230": {
-      "appid": 5640230,
-      "name": "Royal Risk",
-      "release_date": "2026-12-18",
-      "group_id64": "103582791476312389",
-      "steam_url": "https://store.steampowered.com/app/5640230/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5384040": {
-      "appid": 5384040,
-      "name": "Clayboo",
-      "release_date": "2026-12-21",
-      "group_id64": "103582791476304579",
-      "steam_url": "https://store.steampowered.com/app/5384040/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5610070": {
-      "appid": 5610070,
-      "name": "Glitchhunter",
-      "release_date": "2026-12-21",
-      "group_id64": "103582791476324277",
-      "steam_url": "https://store.steampowered.com/app/5610070/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5794720": {
-      "appid": 5794720,
-      "name": "Peel These Walls",
-      "release_date": "2026-12-21",
-      "group_id64": "103582791476324059",
-      "steam_url": "https://store.steampowered.com/app/5794720/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5391910": {
-      "appid": 5391910,
-      "name": "Project 14",
-      "release_date": "2026-12-22",
-      "group_id64": "103582791476093660",
-      "steam_url": "https://store.steampowered.com/app/5391910/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5680450": {
-      "appid": 5680450,
-      "name": "JUNGLE OF TITANS",
-      "release_date": "2026-12-22",
-      "group_id64": "103582791476324081",
-      "steam_url": "https://store.steampowered.com/app/5680450/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5049100": {
-      "appid": 5049100,
-      "name": "Mary, and Xmas...",
-      "release_date": "2026-12-23",
-      "group_id64": "103582791476325460",
-      "steam_url": "https://store.steampowered.com/app/5049100/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5212790": {
-      "appid": 5212790,
-      "name": "BATTLE SHRIMP",
-      "release_date": "2026-12-23",
-      "group_id64": "103582791476324939",
-      "steam_url": "https://store.steampowered.com/app/5212790/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5633260": {
-      "appid": 5633260,
-      "name": "Solitaire After Dark",
-      "release_date": "2026-12-23",
-      "group_id64": "103582791476324631",
-      "steam_url": "https://store.steampowered.com/app/5633260/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5679510": {
-      "appid": 5679510,
-      "name": "PURE GRIND",
-      "release_date": "2026-12-23",
-      "group_id64": "103582791476323041",
-      "steam_url": "https://store.steampowered.com/app/5679510/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5687470": {
-      "appid": 5687470,
-      "name": "Kudryavka",
-      "release_date": "2026-12-23",
-      "group_id64": "103582791476325947",
-      "steam_url": "https://store.steampowered.com/app/5687470/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "4685010": {
-      "appid": 4685010,
-      "name": "Cat Chefs",
-      "release_date": "2026-12-24",
-      "group_id64": "103582791476091607",
-      "steam_url": "https://store.steampowered.com/app/4685010/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5640070": {
-      "appid": 5640070,
-      "name": "Rafters",
-      "release_date": "2026-12-24",
-      "group_id64": "103582791476321811",
-      "steam_url": "https://store.steampowered.com/app/5640070/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5795450": {
-      "appid": 5795450,
-      "name": "Adaptors",
-      "release_date": "2026-12-24",
-      "group_id64": "103582791476325285",
-      "steam_url": "https://store.steampowered.com/app/5795450/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "4195340": {
-      "appid": 4195340,
-      "name": "Path of Idle Immortals",
-      "release_date": "2026-12-25",
-      "group_id64": "103582791475791484",
-      "steam_url": "https://store.steampowered.com/app/4195340/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "4741510": {
-      "appid": 4741510,
-      "name": "DANJIRI RAMPAGE",
-      "release_date": "2026-12-25",
-      "group_id64": "103582791475795908",
-      "steam_url": "https://store.steampowered.com/app/4741510/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5797700": {
-      "appid": 5797700,
-      "name": "Sigil Wright",
-      "release_date": "2026-12-25",
-      "group_id64": "103582791476324734",
-      "steam_url": "https://store.steampowered.com/app/5797700/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5320030": {
-      "appid": 5320030,
-      "name": "Cold Start",
-      "release_date": "2026-12-26",
-      "group_id64": "103582791476273132",
-      "steam_url": "https://store.steampowered.com/app/5320030/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5412050": {
-      "appid": 5412050,
-      "name": "UnLoop: Flat As Your Ass",
-      "release_date": "2026-12-26",
-      "group_id64": "103582791476239514",
-      "steam_url": "https://store.steampowered.com/app/5412050/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5655910": {
-      "appid": 5655910,
-      "name": "The Simulation Project",
-      "release_date": "2026-12-26",
-      "group_id64": "103582791476324126",
-      "steam_url": "https://store.steampowered.com/app/5655910/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5283140": {
-      "appid": 5283140,
-      "name": "WHAT THE BOOM AM I?",
-      "release_date": "2026-12-29",
-      "group_id64": "103582791476259142",
-      "steam_url": "https://store.steampowered.com/app/5283140/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5789620": {
-      "appid": 5789620,
-      "name": "Micro Bench",
-      "release_date": "2026-12-29",
-      "group_id64": "103582791476324234",
-      "steam_url": "https://store.steampowered.com/app/5789620/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5537520": {
-      "appid": 5537520,
-      "name": "Chaos Workshop",
-      "release_date": "2026-12-31",
-      "group_id64": "103582791476208137",
-      "steam_url": "https://store.steampowered.com/app/5537520/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5509430": {
-      "appid": 5509430,
-      "name": "Kung Fu King: Motion Game",
-      "release_date": "2027-01-05",
-      "group_id64": "103582791476325158",
-      "steam_url": "https://store.steampowered.com/app/5509430/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "4891830": {
-      "appid": 4891830,
-      "name": "Mongrel Debacle",
-      "release_date": "2027-01-06",
-      "group_id64": "103582791476323709",
-      "steam_url": "https://store.steampowered.com/app/4891830/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5186570": {
-      "appid": 5186570,
-      "name": "Flat Earth Runner",
-      "release_date": "2027-01-06",
-      "group_id64": "103582791476144265",
-      "steam_url": "https://store.steampowered.com/app/5186570/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5496070": {
-      "appid": 5496070,
-      "name": "The Fickle Wand",
-      "release_date": "2027-01-06",
-      "group_id64": "103582791476279538",
-      "steam_url": "https://store.steampowered.com/app/5496070/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5607130": {
-      "appid": 5607130,
-      "name": "The Cheesemonger: Tidy Up!",
-      "release_date": "2027-01-06",
-      "group_id64": "103582791476257349",
-      "steam_url": "https://store.steampowered.com/app/5607130/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5514820": {
-      "appid": 5514820,
-      "name": "The Last Summons",
-      "release_date": "2027-01-07",
-      "group_id64": "103582791476268804",
-      "steam_url": "https://store.steampowered.com/app/5514820/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5666310": {
-      "appid": 5666310,
-      "name": "Goblin Mode",
-      "release_date": "2027-01-07",
-      "group_id64": "103582791476324661",
-      "steam_url": "https://store.steampowered.com/app/5666310/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5538760": {
-      "appid": 5538760,
-      "name": "Fur Fun 2",
-      "release_date": "2027-01-08",
-      "group_id64": "103582791476206653",
-      "steam_url": "https://store.steampowered.com/app/5538760/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5593260": {
-      "appid": 5593260,
-      "name": "Poker Dice Machina",
-      "release_date": "2027-01-08",
-      "group_id64": "103582791476267720",
-      "steam_url": "https://store.steampowered.com/app/5593260/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5763630": {
-      "appid": 5763630,
-      "name": "Mapfia: Desktop Turf War Simulator",
-      "release_date": "2027-01-08",
-      "group_id64": "103582791476323734",
-      "steam_url": "https://store.steampowered.com/app/5763630/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "4986670": {
-      "appid": 4986670,
-      "name": "Just Skill Shooter: Japan",
-      "release_date": "2027-01-11",
-      "group_id64": "103582791475762535",
-      "steam_url": "https://store.steampowered.com/app/4986670/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5043430": {
-      "appid": 5043430,
-      "name": "PROJECT_JUMP",
-      "release_date": "2027-01-11",
-      "group_id64": "103582791475789799",
-      "steam_url": "https://store.steampowered.com/app/5043430/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "4800660": {
-      "appid": 4800660,
-      "name": "The Unsung Cultivator",
-      "release_date": "2027-01-12",
-      "group_id64": "103582791476216734",
-      "steam_url": "https://store.steampowered.com/app/4800660/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5033220": {
-      "appid": 5033220,
-      "name": "Crazy Carnivores",
-      "release_date": "2027-01-14",
-      "group_id64": "103582791476322862",
-      "steam_url": "https://store.steampowered.com/app/5033220/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5667400": {
-      "appid": 5667400,
-      "name": "Cursefall",
-      "release_date": "2027-01-14",
-      "group_id64": "103582791476323281",
-      "steam_url": "https://store.steampowered.com/app/5667400/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5670340": {
-      "appid": 5670340,
-      "name": "Harbor Rush",
-      "release_date": "2027-01-14",
-      "group_id64": "103582791476325009",
-      "steam_url": "https://store.steampowered.com/app/5670340/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5080340": {
-      "appid": 5080340,
-      "name": "Zombie Cleaner",
-      "release_date": "2027-01-15",
-      "group_id64": "103582791476324947",
-      "steam_url": "https://store.steampowered.com/app/5080340/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5716310": {
-      "appid": 5716310,
-      "name": "Fivefold Garden",
-      "release_date": "2027-01-15",
-      "group_id64": "103582791476324664",
-      "steam_url": "https://store.steampowered.com/app/5716310/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5802390": {
-      "appid": 5802390,
-      "name": "The Tavern at the End of the Taskbar",
-      "release_date": "2027-01-15",
-      "group_id64": "103582791476325839",
-      "steam_url": "https://store.steampowered.com/app/5802390/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5264810": {
-      "appid": 5264810,
-      "name": "What a Wish",
-      "release_date": "2027-01-19",
-      "group_id64": "103582791476106041",
-      "steam_url": "https://store.steampowered.com/app/5264810/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5566250": {
-      "appid": 5566250,
-      "name": "Incremental Naval Defense",
-      "release_date": "2027-01-19",
-      "group_id64": "103582791476324496",
-      "steam_url": "https://store.steampowered.com/app/5566250/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "3245640": {
-      "appid": 3245640,
-      "name": "Starfinder: Afterlight",
-      "release_date": "2027-01-21",
-      "group_id64": "103582791475243840",
-      "steam_url": "https://store.steampowered.com/app/3245640/",
-      "queue_source": "fresh_daily_prefilter_ge4000_pending_official",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00",
-      "follower_recheck": true,
-      "follower_recheck_after": "2026-09-20T01:31:06Z",
-      "follower_recheck_previous_at": null
-    },
-    "3225880": {
-      "appid": 3225880,
-      "name": "Lenin Street Geek Shop",
-      "release_date": "2027-01-23",
-      "group_id64": "103582791474975212",
-      "steam_url": "https://store.steampowered.com/app/3225880/",
-      "queue_source": "fresh_daily_prefilter_ge4000_pending_official",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "4749570": {
-      "appid": 4749570,
-      "name": "STEEL CORE",
-      "release_date": "2027-01-28",
-      "group_id64": "103582791475785964",
-      "steam_url": "https://store.steampowered.com/app/4749570/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5630150": {
-      "appid": 5630150,
-      "name": "The Life Gamble",
-      "release_date": "2027-01-29",
-      "group_id64": "103582791476325249",
-      "steam_url": "https://store.steampowered.com/app/5630150/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5009670": {
-      "appid": 5009670,
-      "name": "Crunch Time VTuber: One Week ‘til Deadline",
-      "release_date": "2027-02-03",
-      "group_id64": "103582791475782876",
-      "steam_url": "https://store.steampowered.com/app/5009670/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5680870": {
-      "appid": 5680870,
-      "name": "Mars Valley: Dig & Plant",
-      "release_date": "2027-02-03",
-      "group_id64": "103582791476323806",
-      "steam_url": "https://store.steampowered.com/app/5680870/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5642930": {
-      "appid": 5642930,
-      "name": "Gym Simulator",
-      "release_date": "2027-02-05",
-      "group_id64": "103582791476302115",
-      "steam_url": "https://store.steampowered.com/app/5642930/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5010030": {
-      "appid": 5010030,
-      "name": "Green Brigade Operation Green Dawn",
-      "release_date": "2027-02-09",
-      "group_id64": "103582791475809535",
-      "steam_url": "https://store.steampowered.com/app/5010030/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5464150": {
-      "appid": 5464150,
-      "name": "Hi no Michi",
-      "release_date": "2027-02-10",
-      "group_id64": "103582791476156177",
-      "steam_url": "https://store.steampowered.com/app/5464150/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5633340": {
-      "appid": 5633340,
-      "name": "Night Shift Exterminators",
-      "release_date": "2027-02-15",
-      "group_id64": "103582791476325641",
-      "steam_url": "https://store.steampowered.com/app/5633340/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5545090": {
-      "appid": 5545090,
-      "name": "Planed Together",
-      "release_date": "2027-02-16",
-      "group_id64": "103582791476325600",
-      "steam_url": "https://store.steampowered.com/app/5545090/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "4977950": {
-      "appid": 4977950,
-      "name": "Voxel Dynasties",
-      "release_date": "2027-02-17",
-      "group_id64": "103582791475756949",
-      "steam_url": "https://store.steampowered.com/app/4977950/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5345640": {
-      "appid": 5345640,
-      "name": "Vault of Memories",
-      "release_date": "2027-02-20",
-      "group_id64": "103582791476323036",
-      "steam_url": "https://store.steampowered.com/app/5345640/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5619970": {
-      "appid": 5619970,
-      "name": "Sea Glass Simulator",
-      "release_date": "2027-03-05",
-      "group_id64": "103582791476325410",
-      "steam_url": "https://store.steampowered.com/app/5619970/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5034550": {
-      "appid": 5034550,
-      "name": "Steal This Station",
-      "release_date": "2027-03-17",
-      "group_id64": "103582791476275569",
-      "steam_url": "https://store.steampowered.com/app/5034550/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5074040": {
-      "appid": 5074040,
-      "name": "Honghuang: Loot to Sagehood",
-      "release_date": "2027-03-17",
-      "group_id64": "103582791475815063",
-      "steam_url": "https://store.steampowered.com/app/5074040/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "4134420": {
-      "appid": 4134420,
-      "name": "BOTCLOPS",
-      "release_date": "2027-04-07",
-      "group_id64": "103582791475794767",
-      "steam_url": "https://store.steampowered.com/app/4134420/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5341290": {
-      "appid": 5341290,
-      "name": "Lead Foot",
-      "release_date": "2027-04-15",
-      "group_id64": "103582791476011879",
-      "steam_url": "https://store.steampowered.com/app/5341290/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
-    },
-    "5430030": {
-      "appid": 5430030,
-      "name": "Trophy Rex",
-      "release_date": "2027-05-07",
-      "group_id64": "103582791476112670",
-      "steam_url": "https://store.steampowered.com/app/5430030/",
-      "queue_source": "fresh_daily_prefilter_unresolved",
-      "daily_source_updated_at": "2026-12-08T17:04:33.935709+00:00"
     }
   },
   "rate_limit_count": 0,
   "scheduler_batch": {
-    "active": false,
-    "finished_at": "2026-12-08T23:02:53.792893+08:00",
+    "active": true,
     "http_429_this_run": 0,
-    "last_updated_at": "2026-12-08T23:02:53.792893+08:00",
+    "last_appid": 3245640,
+    "last_name": "Starfinder: Afterlight",
+    "last_updated_at": "2026-12-09T03:03:29.489884+08:00",
     "manual_cooldown_override": false,
-    "official_new_this_run": 0,
+    "official_new_this_run": 1,
     "request_limit": 6,
-    "requests_this_run": 0,
-    "run_id": "48088212258",
-    "started_at": "2026-12-08T23:02:53.104665+08:00",
-    "status": "finished",
-    "stop_reason": "nothing_pending"
+    "requests_this_run": 1,
+    "run_id": "48136930189",
+    "started_at": "2026-12-09T03:02:55.793422+08:00",
+    "status": "querying"
   },
   "temporary_error_count": 0,
   "temporary_error_migration_note": "First 200 non-XML ParseError migrated from 12h to 15m; next run captures response diagnostic; do not claim official data for failed app.",

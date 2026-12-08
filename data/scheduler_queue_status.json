@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T08:02:28.023034Z",
+  "generated_at": "2026-12-08T08:02:50.833200Z",
   "today_taipei": "2026-12-08",
   "source": {
     "repository": "danielet087/game-trend-radar-backend",
     "checkpoint_path": "experiments/steam_official_daily_catchup/checkpoint.json",
-    "checkpoint_updated_at": "2026-12-08T07:02:49.336983Z",
+    "checkpoint_updated_at": "2026-12-08T08:02:50.468920Z",
     "group_resolution_updated_at": "2026-11-16T23:40:12.254489Z",
     "candidate_state_updated_at": "2026-12-07T17:02:31.455343Z",
     "prefilter_updated_at": "2026-12-07T17:02:31.443045Z",
     "eligible_screened_at": "2026-12-07T17:02:32.040748Z",
     "twitch_import_updated_at": "2026-12-08T08:02:01.372995Z",
-    "last_official_success_at": "2026-12-08T07:02:49.185312Z",
+    "last_official_success_at": "2026-12-08T08:02:50.320310Z",
     "queue_projection": "official_collector_make_queue"
   },
   "source_status": {
@@ -20,37 +20,37 @@
     "eligible_screened_at": "2026-12-07T17:02:32.040748+00:00",
     "added_from_daily": 0,
     "eligible_count": 3513,
-    "official_rechecks_pending": 1,
+    "official_rechecks_pending": 0,
     "parked_group_xml_appids": [],
     "dropped_unlisted": 15,
-    "combined_pending_now": 1,
-    "likely_threshold_pending": 1,
+    "combined_pending_now": 0,
+    "likely_threshold_pending": 0,
     "completed_legacy": 408,
     "completed_new": 7097,
     "twitch_priority_pending": 0
   },
   "summary": {
-    "normal_pending": 1,
+    "normal_pending": 0,
     "twitch_priority_pending": 0,
     "parked": 0,
-    "ready_pending": 1,
-    "followers_ready_pending": 1,
+    "ready_pending": 0,
+    "followers_ready_pending": 0,
     "awaiting_group_pending": 0,
-    "total_pending": 1,
-    "today_attempts": 71,
-    "today_successes": 71,
+    "total_pending": 0,
+    "today_attempts": 72,
+    "today_successes": 72,
     "today_429": 0
   },
   "follower_recheck_plan": {
     "schema_version": 1,
     "date_taipei": "2026-12-08",
     "status": "completed",
-    "checked_at": "2026-12-08T08:02:28.023034+00:00",
+    "checked_at": "2026-12-08T16:02:50.833200+08:00",
     "needed": true,
     "planned_count": 8,
-    "completed_count": 6,
-    "remaining_count": 2,
-    "due_now_count": 1
+    "completed_count": 7,
+    "remaining_count": 1,
+    "due_now_count": 0
   },
   "group_resolution_api_cooldown": {
     "attempts": 0,
@@ -63,57 +63,29 @@
     "active": false,
     "until": null,
     "reason": null,
-    "next_eligible_slot": "2026-12-08T09:00:00Z",
+    "next_eligible_slot": null,
     "schedule_taipei": "03:00–23:00 hourly"
   },
   "batch": {
     "active": false,
     "status": "finished",
-    "started_at": "2026-12-08T15:02:48.189201+08:00",
-    "last_updated_at": "2026-12-08T15:02:49.336983+08:00",
-    "finished_at": "2026-12-08T15:02:49.336983+08:00",
+    "started_at": "2026-12-08T16:02:49.253285+08:00",
+    "last_updated_at": "2026-12-08T16:02:50.468920+08:00",
+    "finished_at": "2026-12-08T16:02:50.468920+08:00",
     "stop_reason": "batch_request_limit",
-    "last_appid": 4905780,
-    "last_name": "The Apothecary Diaries: The False Imperial Brother",
+    "last_appid": 5469000,
+    "last_name": "Grażyna Returns on Sunday",
     "requests_this_run": 1,
     "official_new_this_run": 1,
     "http_429_this_run": 0,
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "run_id": "48006917249",
-    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48006917249"
+    "run_id": "48015551003",
+    "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48015551003"
   },
-  "queue": [
-    {
-      "position": 1,
-      "appid": 5469000,
-      "name": "Grażyna Returns on Sunday",
-      "steam_url": "https://store.steampowered.com/app/5469000/",
-      "release_date": "2027-01-11",
-      "source": "fresh_daily_prefilter_unresolved",
-      "priority": false,
-      "state": "waiting",
-      "group_id64": "103582791476165005",
-      "group_resolution": null,
-      "last_attempt_at": "2026-12-05T07:04:45.571976Z",
-      "last_attempt_status": "ok"
-    }
-  ],
+  "queue": [],
   "parked": [],
   "events": [
-    {
-      "at": "2026-12-06T22:05:29.252684Z",
-      "kind": "official_attempt",
-      "appid": 5623750,
-      "name": "Flipside 86",
-      "status": "ok",
-      "http": 200,
-      "source": "fresh_daily_prefilter_unresolved",
-      "official_followers": 2,
-      "retry_at": null,
-      "run_id": "47707363791",
-      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/47707363791"
-    },
     {
       "at": "2026-12-06T23:03:18.615364Z",
       "kind": "official_attempt",
@@ -1400,6 +1372,19 @@
       "retry_at": null,
       "run_id": "48006917249",
       "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48006917249"
+    },
+    {
+      "at": "2026-12-08T08:02:50.067751Z",
+      "kind": "official_attempt",
+      "appid": 5469000,
+      "name": "Grażyna Returns on Sunday",
+      "status": "ok",
+      "http": 200,
+      "source": "fresh_daily_prefilter_unresolved",
+      "official_followers": 3534,
+      "retry_at": null,
+      "run_id": "48015551003",
+      "run_url": "https://github.com/danielet087/game-trend-radar-backend/actions/runs/48015551003"
     }
   ],
   "events_limit": 100

@@ -3,7 +3,7 @@
   "cohort": "steam_official_daily_catchup_dynamic_v1",
   "community_daily_requests": {
     "date": "2026-12-08",
-    "requests": 71
+    "requests": 72
   },
   "community_identity": {
     "active": "zh-TW",
@@ -70292,19 +70292,19 @@
     }
   },
   "scheduler_batch": {
-    "run_id": "48006917249",
+    "run_id": "48015551003",
     "active": false,
     "status": "finished",
     "manual_cooldown_override": false,
     "request_limit": 6,
-    "started_at": "2026-12-08T15:02:48.189201+08:00",
-    "last_updated_at": "2026-12-08T15:02:49.336983+08:00",
+    "started_at": "2026-12-08T16:02:49.253285+08:00",
+    "last_updated_at": "2026-12-08T16:02:50.468920+08:00",
     "requests_this_run": 1,
     "official_new_this_run": 1,
     "http_429_this_run": 0,
-    "last_appid": 4905780,
-    "last_name": "The Apothecary Diaries: The False Imperial Brother",
-    "finished_at": "2026-12-08T15:02:49.336983+08:00",
+    "last_appid": 5469000,
+    "last_name": "Grażyna Returns on Sunday",
+    "finished_at": "2026-12-08T16:02:50.468920+08:00",
     "stop_reason": "batch_request_limit"
   },
   "temporary_error_migration_note": "First 200 non-XML ParseError migrated from 12h to 15m; next run captures response diagnostic; do not claim official data for failed app.",
@@ -150560,16 +150560,19 @@
     },
     "5469000": {
       "appid": 5469000,
-      "daily_source_updated_at": "2026-12-04T17:04:48.360402+00:00",
-      "group_id64": "103582791476165005",
       "name": "Grażyna Returns on Sunday",
-      "official_checked_at_taipei": "2026-12-05T15:04:45.669369+08:00",
-      "official_followers": 3538,
-      "official_ge5000": false,
-      "official_source": "Steam Community XML memberCount",
-      "queue_source": "fresh_daily_prefilter_unresolved",
       "release_date": "2027-01-11",
-      "steam_url": "https://store.steampowered.com/app/5469000/"
+      "group_id64": "103582791476165005",
+      "steam_url": "https://store.steampowered.com/app/5469000/",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "daily_source_updated_at": "2026-12-07T17:02:31.443045+00:00",
+      "follower_recheck": true,
+      "follower_recheck_after": "2026-12-05T15:04:45.669369+08:00",
+      "follower_recheck_previous_at": "2026-12-05T15:04:45.669369+08:00",
+      "official_followers": 3534,
+      "official_ge5000": false,
+      "official_checked_at_taipei": "2026-12-08T16:02:50.320310+08:00",
+      "official_source": "Steam Community XML memberCount"
     },
     "5469010": {
       "appid": 5469010,
@@ -171489,7 +171492,7 @@
   "temporary_error_count": 0,
   "next_request_after_taipei": null,
   "community_cooldown": null,
-  "community_last_success_at": "2026-12-08T15:02:49.185312+08:00",
+  "community_last_success_at": "2026-12-08T16:02:50.320310+08:00",
   "official_growth_observations": {
     "1154960": {
       "appid": 1154960,
@@ -189742,6 +189745,16 @@
       "status": "ok",
       "github_run_id": "48006917249",
       "official_followers": 4638
+    },
+    {
+      "appid": 5469000,
+      "when_taipei": "2026-12-08T16:02:50.067751+08:00",
+      "release_date": "2027-01-11",
+      "queue_source": "fresh_daily_prefilter_unresolved",
+      "http": 200,
+      "status": "ok",
+      "github_run_id": "48015551003",
+      "official_followers": 3534
     }
   ]
 }

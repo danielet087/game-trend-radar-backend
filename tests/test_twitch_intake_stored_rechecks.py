@@ -319,6 +319,76 @@ def test_excluded_twitch_game_is_ended_but_awaiting_reasons_are_not():
 
 # The job's early-recheck option.
 
+# The owner's backfills (OWNER_REQUESTED, 2026-12-07: Beetleball).
+
+def released_metadata(days):
+    instant = NOW - timedelta(days=days)
+    day = instant.astimezone(intake.TAIPEI).date()
+    item = {"appid": 123, "success": 1, "name": "Backfilled game", "content_descriptorids": [],
+            "release": {"coming_soon_display": "date_full", "is_coming_soon": False,
+                        "steam_release_date": int(instant.timestamp())}}
+    details = {"steam_appid": 123, "type": "game", "name": "Backfilled game",
+               "release_date": {"date": f"{day.year} 年 {day.month} 月 {day.day} 日", "coming_soon": False},
+               "content_descriptors": {"ids": []}}
+    return item, details
+
+
+def ended_row(**extra):
+    return {"status": "ended", "reason": rules.TWITCH_ENDED, "twitch_status_reason": "release_window_elapsed",
+            "note": rules.TWITCH_ENDED_NOTE, "retry_at": None, "validation_version": 4,
+            "twitch_admission": PROOF, **extra}
+
+
+def test_an_owners_backfill_is_accepted_with_its_stored_proof_after_twitch_ended(tmp_path, monkeypatch):
+    monkeypatch.setattr(rules, "OWNER_REQUESTED", {123: "擁有者 12/07 要求補收"})
+    snapshot(tmp_path, source("expired", "release_window_elapsed"))
+    item, details = released_metadata(97)
+    session = session_for(browse(item), {"123": {"success": True, "data": details}})
+    batch = run(tmp_path, {"games": {"123": ended_row()}}, session)
+    assert countries(session) == ["TW"] and batch["active_twitch_appids"] == []
+    [record] = batch["records"]
+    assert record["appid"] == 123 and record["twitch_admission"] == PROOF
+    assert record["followers"] is None and record["follower_checked_at"] is None
+    state = batch["state_updates"]["123"]
+    assert state["status"] == "accepted" and state["reason"] == "twitch_verified"
+    assert state["note"] == "擁有者 12/07 要求補收"
+    assert state["twitch_status_reason"] is None and state["retry_at"] is None
+    # Once accepted it is not looked at again.
+    again = session_for()
+    later = run(tmp_path, {"games": {"123": {**ended_row(), **state}}}, again)
+    assert again.calls == [] and later["state_updates"] == {}
+
+
+def test_without_the_owners_request_an_ended_row_stays_closed(tmp_path):
+    snapshot(tmp_path, source("expired", "release_window_elapsed"))
+    session = session_for()
+    batch = run(tmp_path, {"games": {"123": ended_row()}}, session)
+    assert session.calls == [] and batch["state_updates"] == {} and batch["records"] == []
+
+
+def test_an_owners_backfill_waits_for_its_retry_time_and_needs_the_steam_link(tmp_path, monkeypatch):
+    monkeypatch.setattr(rules, "OWNER_REQUESTED", {123: "擁有者 12/07 要求補收"})
+    snapshot(tmp_path, source("expired", "release_window_elapsed"))
+    waiting = ended_row(status="pending", reason="uncertain_steam_date", retry_at=stamp(NOW + timedelta(hours=3)))
+    session = session_for()
+    assert run(tmp_path, {"games": {"123": waiting}}, session)["state_updates"] == {} and session.calls == []
+    snapshot(tmp_path, source("expired", "release_window_elapsed"), linked=False)
+    session = session_for()
+    assert run(tmp_path, {"games": {"123": ended_row()}}, session)["state_updates"] == {} and session.calls == []
+
+
+def test_an_owners_backfill_still_takes_every_other_check(tmp_path, monkeypatch):
+    monkeypatch.setattr(rules, "OWNER_REQUESTED", {123: "擁有者 12/07 要求補收"})
+    snapshot(tmp_path, source("expired", "release_window_elapsed"))
+    item, details = released_metadata(97)
+    details["type"] = "dlc"
+    session = session_for(browse(item), {"123": {"success": True, "data": details}})
+    batch = run(tmp_path, {"games": {"123": ended_row()}}, session)
+    state = batch["state_updates"]["123"]
+    assert batch["records"] == [] and state["status"] == "excluded" and state["reason"] == "not_a_steam_game"
+    assert "note" in state and state["note"] is None
+
+
 def test_recheck_option_parses_appids():
     assert job.appids("3948460, 4997850") == frozenset({3948460, 4997850})
     assert job.appids("") == frozenset()

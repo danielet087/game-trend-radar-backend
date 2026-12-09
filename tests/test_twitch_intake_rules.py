@@ -294,6 +294,23 @@ def test_candidate_window_has_exact_inclusive_taiwan_boundaries(offset, reason):
     assert candidate(item, details)[1] == reason
 
 
+def test_an_owners_backfill_is_not_held_to_the_new_game_window(monkeypatch):
+    # Beetleball (2026-12-07): released long before the owner asked for it.
+    item, details = steam(NOW.astimezone(TAIPEI).date() - timedelta(days=97))
+    assert candidate(item, details)[1] == "outside_new_game_window"
+    monkeypatch.setattr(rules, "OWNER_REQUESTED", {123: "擁有者要求補收"})
+    row, reason = candidate(item, details)
+    assert reason == "accepted" and row["release_start"] == item_day(item)
+    # Every other check still applies.
+    details["content_descriptors"]["ids"] = [3]
+    assert candidate(item, details) == (None, "adult_content")
+
+
+def item_day(item):
+    instant = datetime.fromtimestamp(item["release"]["steam_release_date"], timezone.utc)
+    return instant.astimezone(TAIPEI).date().isoformat()
+
+
 @pytest.mark.parametrize("adult_source", ["descriptor", "item_descriptor", "blocked", "strong_tags"])
 def test_candidate_keeps_all_adult_exclusion_sources(adult_source):
     item, details = steam()

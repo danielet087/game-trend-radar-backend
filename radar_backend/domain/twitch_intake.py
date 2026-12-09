@@ -27,6 +27,14 @@ TAIWAN_ENDED_NOTE = "已上市超過一個月、未在台灣上市"
 TAIWAN_RECHECK_HOURS = 24
 TAIWAN_UNAVAILABLE_DAYS = 30
 OTHER_REGION = "US"
+# The owner's backfills (2026-12-07): a game Twitch admitted that an older
+# version's leftover state kept out of the Steam list. Its row is looked at
+# again with the proof stored when Twitch admitted it, whatever Twitch tracks
+# now and however long ago it released; every other check stays. Accepting it
+# writes the note, and an accepted row is not looked at again.
+OWNER_REQUESTED = {
+    2776270: "擁有者 12/07 要求補收（Beetleball：Steam 9/3 已上市，當初卡在舊版程式留下的狀態被漏掉）",
+}
 
 
 def stamp(now: datetime, *, timezone_type=timezone) -> str:
@@ -199,7 +207,8 @@ def build_candidate(
     store_authority = normalized["release_date_normalization"] == tw_store_date_authority
     today = now.astimezone(taipei).date()
     taipei_day = datetime_type.fromisoformat(day).date()
-    if not today - timedelta_type(days=30) <= taipei_day <= today + timedelta_type(days=365):
+    if (appid not in OWNER_REQUESTED
+            and not today - timedelta_type(days=30) <= taipei_day <= today + timedelta_type(days=365)):
         return None, "outside_new_game_window"
     if followers is not None and (
         type(followers) is not int or followers < 0 or aware_time(checked_at) is None
@@ -319,7 +328,7 @@ def retained_follower_candidate(
     except (KeyError, TypeError, ValueError):
         return None
     today = now.astimezone(taipei).date()
-    if not today - timedelta_type(days=30) <= day <= today + timedelta_type(days=365):
+    if appid not in OWNER_REQUESTED and not today - timedelta_type(days=30) <= day <= today + timedelta_type(days=365):
         return None
     # Reuse the exact metadata gate, supplying a placeholder only in memory.
     metadata.update(twitch_admission=proof, followers=0, follower_checked_at=stamp(verified_at))
@@ -366,18 +375,26 @@ def stored_rechecks(
     A Taiwan-unavailable row is looked at once a day, an explicitly requested
     row and a row left by an older validation version once; a row whose Twitch
     tracking has ended is closed with its reason instead of waiting forever.
+    The owner's backfills (OWNER_REQUESTED) are looked at, ended or not, until
+    accepted, each time their retry time has come.
     """
     work, endings = [], {}
     for aid, prior in previous.items():
         appid = decimal_id(aid)
+        backfill = appid is not None and int(appid) in OWNER_REQUESTED
         if (appid is None or int(appid) in active or not isinstance(prior, dict)
-                or prior.get("status") != "pending"):
+                or prior.get("status") not in ({"pending", "ended"} if backfill else {"pending"})):
             continue
         proof = normalize_twitch_admission(prior.get("twitch_admission"), appid)
         if proof is None:
             continue
         appid = int(appid)
         linked = still_linked(appid, proof, discovery, decimal_id=decimal_id)
+        if backfill:
+            due = aware_time(prior.get("retry_at"))
+            if linked and (due is None or due <= now):
+                work.append((appid, proof))
+            continue
         if prior.get("reason") == TAIWAN_UNAVAILABLE:
             due = aware_time(prior.get("retry_at"))
             if linked and (due is None or due <= now):

@@ -258,6 +258,7 @@ def collect(
         'stored_rechecks': stored_rechecks,
         'taiwan_unavailable': taiwan_unavailable,
         'other_region': _intake_rules.OTHER_REGION,
+        'backfill_notes': _intake_rules.OWNER_REQUESTED,
     }
     fixed_now = ports['now']
     datetime_type, timezone_type = ports['datetime_type'], ports['timezone_type']

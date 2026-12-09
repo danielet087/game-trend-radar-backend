@@ -28,13 +28,14 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
             timezone_type=timezone, timedelta_type=timedelta,
             json_module=json, deepcopy_fn=deepcopy,
             recheck=(), stored_rechecks=None, taiwan_unavailable=None,
-            other_region="US") -> dict:
+            other_region="US", backfill_notes=None) -> dict:
     """One bounded intake pass over Twitch's current games and the stored rows it may recheck.
 
     ``recheck`` names AppIDs to look at now even while Twitch is not tracking
     them (an owner's early recheck). Without the ``stored_rechecks`` and
     ``taiwan_unavailable`` ports only Twitch's current games are processed and
-    a Taiwan Store failure stays a temporary error.
+    a Taiwan Store failure stays a temporary error. ``backfill_notes`` gives the
+    note an owner's backfill is accepted with.
     """
     now = now or clock()
     session = session or session_factory()
@@ -203,6 +204,8 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
                          retry_at=None, retry_attempts=0, rate_limit_attempts=0,
                          rate_limit_stage=None, retry_source=None, retry_after=None)
             state["follower_candidate"] = None
+            if appid in (backfill_notes or {}):
+                state["note"] = backfill_notes[appid]
         except (request_exception, ValueError, TypeError, RuntimeError) as exc:
             state.update(reason=type(exc).__name__, **transient_retry_policy(prior, clock()),
                          rate_limit_stage=None, rate_limit_attempts=0, retry_after=None)

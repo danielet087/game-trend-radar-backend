@@ -372,9 +372,10 @@ def stored_rechecks(
 ) -> tuple[list[tuple[int, dict]], dict]:
     """Pending rows Twitch is not tracking now, with the proof stored when Twitch admitted them.
 
-    A Taiwan-unavailable row is looked at once a day, an explicitly requested
-    row and a row left by an older validation version once; a row whose Twitch
-    tracking has ended is closed with its reason instead of waiting forever.
+    A Taiwan-unavailable row and a game listed for its demo (demo_listing) are
+    looked at once a day, an explicitly requested row and a row left by an
+    older validation version once; a row whose Twitch tracking has ended is
+    closed with its reason instead of waiting forever.
     The owner's backfills (OWNER_REQUESTED) are looked at, ended or not, until
     accepted, each time their retry time has come.
     """
@@ -382,14 +383,22 @@ def stored_rechecks(
     for aid, prior in previous.items():
         appid = decimal_id(aid)
         backfill = appid is not None and int(appid) in OWNER_REQUESTED
+        listed = (isinstance(prior, dict) and prior.get("status") == "accepted"
+                  and isinstance(prior.get("demo_listing"), dict))
         if (appid is None or int(appid) in active or not isinstance(prior, dict)
-                or prior.get("status") not in ({"pending", "ended"} if backfill else {"pending"})):
+                or (prior.get("status") not in ({"pending", "ended"} if backfill else {"pending"}) and not listed)):
             continue
         proof = normalize_twitch_admission(prior.get("twitch_admission"), appid)
         if proof is None:
             continue
         appid = int(appid)
         linked = still_linked(appid, proof, discovery, decimal_id=decimal_id)
+        if listed:
+            # A game listed for its demo stays listed after Twitch stops; looked at daily for its day.
+            due = aware_time(prior.get("retry_at"))
+            if linked and (due is None or due <= now):
+                work.append((appid, proof))
+            continue
         if backfill:
             due = aware_time(prior.get("retry_at"))
             if linked and (due is None or due <= now):

@@ -11,7 +11,9 @@ APPDETAILS = "https://store.steampowered.com/api/appdetails"
 # Fields that explain one particular state; a later state clears them.
 NOTE_FIELDS = ("note", "twitch_status_reason", "waiting_reason", "taiwan_unavailable_since",
                "taiwan_country_restricted", "available_region", "release_outside_taiwan",
-               "release_outside_taiwan_basis")
+               "release_outside_taiwan_basis", "demo_listing")
+# Reasons a Steam request failed for now, not what Steam says about the game.
+TRANSIENT_REASONS = ("steam_store_unavailable", "steam_type_unavailable", "steam_content_descriptors_unavailable")
 
 
 def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
@@ -28,7 +30,8 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
             timezone_type=timezone, timedelta_type=timedelta,
             json_module=json, deepcopy_fn=deepcopy,
             recheck=(), stored_rechecks=None, taiwan_unavailable=None,
-            other_region="US", backfill_notes=None) -> dict:
+            other_region="US", backfill_notes=None, demo_listing=None,
+            demo_recheck_hours=24, demo_held_notes=None) -> dict:
     """One bounded intake pass over Twitch's current games and the stored rows it may recheck.
 
     ``recheck`` names AppIDs to look at now even while Twitch is not tracking
@@ -36,6 +39,13 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
     ``taiwan_unavailable`` ports only Twitch's current games are processed and
     a Taiwan Store failure stays a temporary error. ``backfill_notes`` gives the
     note an owner's backfill is accepted with.
+
+    ``demo_listing(appid, item, details, now)`` lists a game whose Taiwan page
+    has no exact day but whose free demo is out (2026-12-07, the owner): the
+    state is accepted with its listing and no master row, and it is looked at
+    again every ``demo_recheck_hours``. A failed request keeps the listing;
+    only Steam's own answer changes it. ``demo_held_notes`` names games the
+    owner keeps out of that rule, with why.
     """
     now = now or clock()
     session = session or session_factory()
@@ -141,6 +151,14 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
                  "validation_version": state_validation_version,
                  "follower_candidate": deepcopy_fn(queued.get(appid)), **stale}
         batch["state_updates"][str(appid)] = state
+        # A listed demo game stays listed through a failed request (Steam did not say otherwise).
+        listed_before = (deepcopy_fn(prior["demo_listing"]) if prior.get("status") == "accepted"
+                         and isinstance(prior.get("demo_listing"), dict) else None)
+
+        def keep_listing():
+            if listed_before is not None:
+                state.update(status="accepted", demo_listing=deepcopy_fn(listed_before), follower_candidate=None)
+                queued.pop(appid, None)
         metadata_blocked = next((stage for stage in ("steam_store_browse", "steam_appdetails")
             if aware_time((cooldowns.get(stage) or {}).get("retry_at")) is not None
             and aware_time(cooldowns[stage]["retry_at"]) > clock()), None)
@@ -150,6 +168,7 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
                          retry_at=cooldown["retry_at"], retry_source=cooldown.get("retry_source"),
                          retry_after=cooldown.get("retry_after"), retry_attempts=0,
                          rate_limit_attempts=cooldown.get("attempts", 0))
+            keep_listing()
             batch["stop_reason"] = "steam_metadata_cooldown"
             break
         try:
@@ -176,6 +195,20 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
                     state.update(outcome)
                     queued.pop(appid, None)
                     continue
+            if probe is None and reason == "uncertain_taiwan_store_date" and demo_listing is not None:
+                # No exact day: a released free demo still lists it (no master row, rechecked daily).
+                listed, why = demo_listing(appid, item, details, now)
+                if listed is not None:
+                    queued.pop(appid, None)
+                    state.update(status="accepted", reason=why, demo_listing=listed, follower_candidate=None,
+                                 retry_at=stamp(clock() + timedelta_type(hours=demo_recheck_hours)),
+                                 retry_attempts=0, rate_limit_attempts=0, rate_limit_stage=None,
+                                 retry_source="steam_demo_daily_recheck", retry_after=None)
+                    continue
+                if why == "outside_new_game_window":
+                    reason = why
+                elif why == "owner_held" and appid in (demo_held_notes or {}):
+                    state["note"] = demo_held_notes[appid]
             if probe is None:
                 excluded = reason in {"adult_content", "not_a_steam_game", "outside_new_game_window"}
                 retry = (transient_retry_policy(prior, clock()) if reason in {
@@ -183,10 +216,11 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
                 } else {"retry_at": stamp(clock() + timedelta_type(hours=24))})
                 state.update(reason=reason, **retry, status="excluded" if excluded else "pending",
                              rate_limit_stage=None, rate_limit_attempts=0, retry_after=None)
-                if reason not in {"steam_store_unavailable", "steam_type_unavailable",
-                                  "steam_content_descriptors_unavailable"}:
+                if reason not in TRANSIENT_REASONS:
                     queued.pop(appid, None)
                     state["follower_candidate"] = None
+                else:
+                    keep_listing()
                 continue
             # Twitch is an independent admission source. Missing Community
             # groups/counts cannot block a verified identity/date/content chain.
@@ -195,6 +229,7 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
             if row is None:
                 state.update(reason=reason, **transient_retry_policy(prior, clock()),
                              rate_limit_stage=None, rate_limit_attempts=0, retry_after=None)
+                keep_listing()
                 continue
             batch["records"].append(row)
             queued.pop(appid, None)
@@ -209,6 +244,7 @@ def collect(frontend: Path, commit: str, master: dict, previous: dict, *,
         except (request_exception, ValueError, TypeError, RuntimeError) as exc:
             state.update(reason=type(exc).__name__, **transient_retry_policy(prior, clock()),
                          rate_limit_stage=None, rate_limit_attempts=0, retry_after=None)
+            keep_listing()
             if isinstance(exc, rate_limited_type):
                 policy = exc.policy or rate_limit_policy(exc.stage, str(exc.retry_seconds), clock())
                 state.update(rate_limit_stage=exc.stage, retry_at=policy["retry_at"],

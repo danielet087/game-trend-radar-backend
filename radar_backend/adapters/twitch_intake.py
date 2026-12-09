@@ -26,6 +26,7 @@ from radar_backend.domain.release_window import parse_release_window
 from radar_backend.domain.steam_retry import rate_limit_policy, transient_retry_policy
 from radar_backend.application import twitch_intake as _intake_application
 from radar_backend.domain import twitch_intake as _intake_rules
+from radar_backend.domain import demo_listing as _demo_rules
 from radar_backend.domain import twitch_official_queue as _queue_rules
 from radar_backend.state import twitch_intake as _intake_state
 from radar_backend.adapters import steam_twitch_intake as _intake_transport
@@ -202,6 +203,10 @@ def taiwan_unavailable(appid: int, proof: dict, taiwan: dict, other: dict, prior
     )
 
 
+def demo_listing(appid: int, item: dict, details: dict, now: datetime) -> tuple[dict | None, str]:
+    return _demo_rules.listing(appid, item, details, now, stamp=stamp)
+
+
 def collect(
     frontend: Path,
     commit: str,
@@ -259,6 +264,9 @@ def collect(
         'taiwan_unavailable': taiwan_unavailable,
         'other_region': _intake_rules.OTHER_REGION,
         'backfill_notes': _intake_rules.OWNER_REQUESTED,
+        'demo_listing': demo_listing,
+        'demo_recheck_hours': _demo_rules.RECHECK_HOURS,
+        'demo_held_notes': _demo_rules.HELD,
     }
     fixed_now = ports['now']
     datetime_type, timezone_type = ports['datetime_type'], ports['timezone_type']

@@ -377,18 +377,30 @@ def stored_rechecks(
     tracking has ended is closed with its reason instead of waiting forever.
     The owner's backfills (OWNER_REQUESTED) are looked at, ended or not, until
     accepted, each time their retry time has come.
+    A game listed for its demo (demo_listing) is listed already, so like a
+    listed game with a day it no longer depends on Twitch: it is looked at once
+    a day for its day, also after Twitch stops tracking it or its Twitch link
+    changes, so its listing never goes stale.
     """
     work, endings = [], {}
     for aid, prior in previous.items():
         appid = decimal_id(aid)
         backfill = appid is not None and int(appid) in OWNER_REQUESTED
+        listed = (isinstance(prior, dict) and prior.get("status") == "accepted"
+                  and isinstance(prior.get("demo_listing"), dict))
         if (appid is None or int(appid) in active or not isinstance(prior, dict)
-                or prior.get("status") not in ({"pending", "ended"} if backfill else {"pending"})):
+                or (prior.get("status") not in ({"pending", "ended"} if backfill else {"pending"}) and not listed)):
             continue
         proof = normalize_twitch_admission(prior.get("twitch_admission"), appid)
         if proof is None:
             continue
         appid = int(appid)
+        if listed:
+            # Listed for its demo: looked at daily for its day, linked to Twitch or not.
+            due = aware_time(prior.get("retry_at"))
+            if due is None or due <= now:
+                work.append((appid, proof))
+            continue
         linked = still_linked(appid, proof, discovery, decimal_id=decimal_id)
         if backfill:
             due = aware_time(prior.get("retry_at"))

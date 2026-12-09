@@ -372,12 +372,15 @@ def stored_rechecks(
 ) -> tuple[list[tuple[int, dict]], dict]:
     """Pending rows Twitch is not tracking now, with the proof stored when Twitch admitted them.
 
-    A Taiwan-unavailable row and a game listed for its demo (demo_listing) are
-    looked at once a day, an explicitly requested row and a row left by an
-    older validation version once; a row whose Twitch tracking has ended is
-    closed with its reason instead of waiting forever.
+    A Taiwan-unavailable row is looked at once a day, an explicitly requested
+    row and a row left by an older validation version once; a row whose Twitch
+    tracking has ended is closed with its reason instead of waiting forever.
     The owner's backfills (OWNER_REQUESTED) are looked at, ended or not, until
     accepted, each time their retry time has come.
+    A game listed for its demo (demo_listing) is listed already, so like a
+    listed game with a day it no longer depends on Twitch: it is looked at once
+    a day for its day, also after Twitch stops tracking it or its Twitch link
+    changes, so its listing never goes stale.
     """
     work, endings = [], {}
     for aid, prior in previous.items():
@@ -392,13 +395,13 @@ def stored_rechecks(
         if proof is None:
             continue
         appid = int(appid)
-        linked = still_linked(appid, proof, discovery, decimal_id=decimal_id)
         if listed:
-            # A game listed for its demo stays listed after Twitch stops; looked at daily for its day.
+            # Listed for its demo: looked at daily for its day, linked to Twitch or not.
             due = aware_time(prior.get("retry_at"))
-            if linked and (due is None or due <= now):
+            if due is None or due <= now:
                 work.append((appid, proof))
             continue
+        linked = still_linked(appid, proof, discovery, decimal_id=decimal_id)
         if backfill:
             due = aware_time(prior.get("retry_at"))
             if linked and (due is None or due <= now):

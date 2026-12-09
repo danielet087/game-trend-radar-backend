@@ -281,6 +281,36 @@ def test_a_listed_game_is_still_looked_at_daily_after_twitch_stops(tmp_path):
     assert state["demo_listing"] == listed(verified_at=stamp(NOW)) and state["twitch_admission"] == PROOF
 
 
+def test_a_listed_game_is_still_looked_at_daily_after_its_twitch_link_is_gone(tmp_path):
+    # Like a listed game with a day, a listed demo game no longer depends on Twitch's link.
+    snapshot(tmp_path, status="expired", reason="release_window_elapsed")
+    path = tmp_path / "data" / "twitch_steam_discovery.json"
+    discovery = json.loads(path.read_text(encoding="utf-8"))
+    del discovery["games"]["22"]
+    path.write_text(json.dumps(discovery), encoding="utf-8")
+    waiting = session_for()
+    batch = run(tmp_path, {"games": {"123": accepted_listing(NOW + timedelta(hours=5))}}, waiting)
+    assert waiting.calls == [] and batch["state_updates"] == {}
+    session = session_for(*steam(*dated_metadata()))
+    batch = run(tmp_path, {"games": {"123": accepted_listing(NOW - timedelta(minutes=1))}}, session)
+    state = batch["state_updates"]["123"]
+    assert len(session.calls) == 2 and [row["appid"] for row in batch["records"]] == [123]
+    assert state["status"] == "accepted" and state["demo_listing"] is None
+
+
+def test_an_unlinked_waiting_row_is_still_not_looked_at(tmp_path):
+    snapshot(tmp_path, status="expired", reason="release_window_elapsed")
+    path = tmp_path / "data" / "twitch_steam_discovery.json"
+    discovery = json.loads(path.read_text(encoding="utf-8"))
+    del discovery["games"]["22"]
+    path.write_text(json.dumps(discovery), encoding="utf-8")
+    prior = {"status": "pending", "reason": "taiwan_store_unavailable", "validation_version": 4,
+             "retry_at": stamp(NOW - timedelta(minutes=1)), "twitch_admission": PROOF}
+    session = session_for()
+    batch = run(tmp_path, {"games": {"123": prior}}, session)
+    assert session.calls == [] and "123" not in batch["state_updates"]
+
+
 def test_the_owners_recheck_lists_a_waiting_game_now(tmp_path):
     snapshot(tmp_path, status="expired", reason="release_window_elapsed")
     prior = {"status": "pending", "reason": "uncertain_taiwan_store_date", "validation_version": 4,

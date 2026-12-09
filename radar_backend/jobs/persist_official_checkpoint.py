@@ -8,7 +8,7 @@ from pathlib import Path
 
 from radar_core.publication import PublicationReceipt
 from radar_backend.publication.official_checkpoint import (
-    CHECKPOINT, MASTER, PENDING, RECEIPT, _validate_pending, baseline_from_head,
+    CHECKPOINT, MASTER, PENDING, RECEIPT, _validate_pending, acknowledged_baseline, baseline_from_head,
     artifact_paths, capture_pending, pending_revision, publish_pending, validate_source_locations,
 )
 from radar_backend.publication.steam import read_json, write_json
@@ -41,8 +41,8 @@ def main(argv=None):
             raise ValueError("Recovery acknowledgement does not match its publication receipt")
         if receipt.payload_revision != pending_revision(batch) or receipt.input_revision != batch["input_revision"]:
             raise ValueError("Acknowledged recovery batch differs from its frozen publication receipt")
-        baseline, present = baseline_from_head(root, revision=receipt.published_revision,
-                                               return_presence=True)
+        # A pushed Git commit, or without a Git projection the database snapshot.
+        baseline, present = acknowledged_baseline(root, receipt.published_revision)
         observed = {"checkpoint": read_json(root / CHECKPOINT),
                     "master": read_json(root / MASTER)}
         if observed != baseline:

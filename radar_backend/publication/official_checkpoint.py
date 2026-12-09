@@ -279,6 +279,48 @@ def baseline_from_head(root, *, return_presence=False, revision="HEAD"):
     return (baseline, present) if return_presence else baseline
 
 
+def acknowledged_baseline(root, revision):
+    """(baseline, presence) of the official files an acknowledged publication holds.
+
+    With a Git projection the published revision is the pushed commit, read
+    from Git. Without one (the data home's ``git_projection`` off; the backend's
+    own source since 2026-12-09) the database commit is the acknowledgement and
+    the published revision is that snapshot's manifest digest, which only the
+    database can read.
+    """
+    root = Path(root).resolve()
+    if _is_git_commit(root, revision):
+        return baseline_from_head(root, revision=revision, return_presence=True)
+    if (not isinstance(revision, str) or len(revision) != 64
+            or any(char not in "0123456789abcdef" for char in revision)):
+        raise ValueError("Recovery baseline requires a Git revision or a database snapshot digest")
+    files = _database_files(root, revision, (CHECKPOINT, MASTER))
+    baseline, present = {}, {}
+    for field, path in (("checkpoint", CHECKPOINT), ("master", MASTER)):
+        raw = files.get(path)
+        present[field] = raw is not None
+        baseline[field] = {} if raw is None else strict_json_loads(raw.decode("utf-8"))
+    return baseline, present
+
+
+def _is_git_commit(root, revision):
+    if not isinstance(revision, str) or not revision or revision.startswith("-"):
+        return False
+    result = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{revision}^{{commit}}"],
+                            cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            timeout=20, check=False)
+    return result.returncode == 0
+
+
+def _database_files(root, revision, paths):
+    """The source's files in the database snapshot with this manifest digest."""
+    from radar_core.storage import primary
+    if not primary.enabled():
+        raise ValueError("A database snapshot baseline requires the primary database")
+    _, files = primary.read_files(primary.infer_source(root), list(paths), revision=revision)
+    return files
+
+
 class OfficialCheckpointPersistence:
     """One worker's baseline survives repeated checkpoint acknowledgements."""
     def __init__(self, root, *, pending_path=None, receipt_path=None, clock=None,

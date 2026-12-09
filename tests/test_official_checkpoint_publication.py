@@ -425,3 +425,67 @@ def test_application_freezes_before_mutations_and_counts_own_outcome_after_remot
     assert report["remaining_queue"] == 0
     assert read_json(paths.checkpoint)["official_results"]["123"]["official_followers"] == 6000
     assert result.state_persisted is True
+
+
+# Without a Git projection (the backend's own source since 2026-12-09) a
+# publication is acknowledged by its database snapshot's manifest digest.
+
+DIGEST = "d" * 64
+
+
+def database_acknowledgement(runner, monkeypatch, files):
+    """The last acknowledgement as a database-only publication records it."""
+    from radar_backend.publication import official_checkpoint
+    receipt, batch = read_json(runner / RECEIPT), read_json(runner / PENDING)
+    receipt["published_revision"] = batch["acknowledged_revision"] = DIGEST
+    write_json(runner / RECEIPT, receipt)
+    write_json(runner / PENDING, batch)
+    calls = []
+
+    def read(root, revision, paths):
+        calls.append((Path(root), revision, tuple(paths)))
+        return files
+    monkeypatch.setattr(official_checkpoint, "_database_files", read)
+    return calls
+
+
+def test_acknowledged_baseline_reads_a_pushed_commit_from_git(tmp_path):
+    from radar_backend.publication.official_checkpoint import acknowledged_baseline
+    remote, seed, runner = delivery_repository(tmp_path)
+    head = git(runner, "rev-parse", "HEAD")
+    assert acknowledged_baseline(runner, head) == baseline_from_head(runner, revision=head, return_presence=True)
+    with pytest.raises(ValueError, match="database snapshot digest"):
+        acknowledged_baseline(runner, "not-a-revision")
+
+
+def test_database_only_acknowledgement_is_compared_with_its_database_snapshot(tmp_path, monkeypatch, capsys):
+    from radar_backend.jobs.persist_official_checkpoint import main
+    remote, seed, runner = delivery_repository(tmp_path)
+    publisher = persistence(runner)
+    save_result(runner, 123)
+    publisher.persist()
+    files = {CHECKPOINT: (runner / CHECKPOINT).read_bytes(), MASTER: (runner / MASTER).read_bytes()}
+    calls = database_acknowledgement(runner, monkeypatch, files)
+    pushed = git(remote, "rev-parse", "main")
+    monkeypatch.chdir(runner)
+    assert main(["--repo", str(runner)]) == 0
+    assert calls == [(runner.resolve(), DIGEST, (CHECKPOINT, MASTER))]
+    assert f"OFFICIAL_CHECKPOINT_ALREADY_ACKNOWLEDGED {DIGEST}" in capsys.readouterr().out
+    assert git(remote, "rev-parse", "main") == pushed
+
+
+def test_database_only_acknowledgement_still_replays_a_later_observation(tmp_path, monkeypatch, capsys):
+    from radar_backend.jobs.persist_official_checkpoint import main
+    remote, seed, runner = delivery_repository(tmp_path)
+    publisher = persistence(runner)
+    save_result(runner, 123)
+    publisher.persist()
+    files = {CHECKPOINT: (runner / CHECKPOINT).read_bytes(), MASTER: (runner / MASTER).read_bytes()}
+    database_acknowledgement(runner, monkeypatch, files)
+    expected = save_result(runner, 456)
+    monkeypatch.chdir(runner)
+    assert main(["--repo", str(runner)]) == 0
+    assert "OFFICIAL_CHECKPOINT_RECOVERED" in capsys.readouterr().out
+    assert json.loads(git(remote, "show", f"main:{CHECKPOINT}")) == expected
+    batch = read_json(runner / PENDING)
+    assert batch["recovery_eligible"] is False and batch["input_revision"] == DIGEST

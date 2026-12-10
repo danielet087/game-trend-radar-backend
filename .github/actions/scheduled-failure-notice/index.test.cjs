@@ -125,3 +125,25 @@ test("read/write failures never authorize an alert or replace state with zero", 
     assert.equal(api.revisions(), 0);
   }
 });
+
+test("every workflow's completion step is the name of one of its steps", () => {
+  // A counter whose completion step was renamed away sees no success, so a
+  // failure streak never resets: "Fetch up to 90 official counts…" stayed in
+  // steam-official-daily-catchup-250.yml after #67 (2026-11-20) renamed the step.
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const directory = path.join(__dirname, "..", "..", "workflows");
+  const unquote = value => value.trim().replace(/^(["'])(.*)\1$/, "$2");
+  let checked = 0;
+  for (const file of fs.readdirSync(directory).filter(name => /\.ya?ml$/.test(name))) {
+    const text = fs.readFileSync(path.join(directory, file), "utf8");
+    if (!text.includes("scheduled-failure-notice")) continue;
+    const names = new Set([...text.matchAll(/^\s*-\s+name:\s*(.+?)\s*$/gm)].map(match => unquote(match[1])));
+    for (const match of text.matchAll(/^\s*completion-step:\s*(.+?)\s*$/gm)) {
+      const step = unquote(match[1]);
+      assert.ok(names.has(step), `${file}: completion-step "${step}" names no step`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked >= 4, `only ${checked} completion steps found`);
+});

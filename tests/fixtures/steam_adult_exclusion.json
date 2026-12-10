@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "generated_at_taipei": "2026-09-22T15:45:46.283488+08:00",
+  "criteria": {
+    "exclude_content_descriptor_ids": [
+      3,
+      4
+    ],
+    "descriptor_names": {
+      "1": "Some Nudity or Sexual Content",
+      "2": "Frequent Violence or Gore",
+      "3": "Adult Only Sexual Content",
+      "4": "Frequent Nudity or Sexual Content",
+      "5": "General Mature Content"
+    },
+    "descriptor_1_is_retained": true,
+    "demo_allowed": true,
+    "primary_candidate_rule": "Present in fresh ignore_preferences=1 scan but absent from fresh standard scan.",
+    "audit_candidate_rule": "Also verify standard-scan games tagged Sexual Content/Nudity/Hentai/Adult Content.",
+    "final_decision_source": "Steam official api/appdetails content_descriptors only."
+  },
+  "source_scan_counts": {
+    "inclusive": 3465,
+    "standard": 3234,
+    "union": 3469
+  },
+  "excluded_count": 5,
+  "fixture_note": "Offline test copy: five rows of the audited ledger (generated 2026-09-22). Production reads data/steam_adult_exclusion.json hydrated from the database.",
+  "games": [
+    {
+      "appid": 3850550,
+      "name": "Isekai: Waifu Overlord",
+      "release_date": "2026-09-25",
+      "release_text": "25 Sep, 2026",
+      "steam_url": "https://store.steampowered.com/app/3850550/",
+      "descriptor_ids": [
+        1,
+        3,
+        4,
+        5
+      ],
+      "excluded_descriptor_ids": [
+        3,
+        4
+      ],
+      "exclude_reasons": [
+        "Adult Only Sexual Content",
+        "Frequent Nudity or Sexual Content"
+      ],
+      "candidate_reasons": [
+        "hidden_without_ignore_preferences",
+        "adult_related_tags:6650,9130,12095"
+      ],
+      "detected_at_taipei": "2026-09-22T15:45:46.283488+08:00",
+      "source": "Steam Store api/appdetails content_descriptors"
+    },
+    {
+      "appid": 3464000,
+      "name": "Eropsychosis: The Project Elysiara",
+      "release_date": "2026-09-29",
+      "release_text": "29 Sep, 2026",
+      "steam_url": "https://store.steampowered.com/app/3464000/",
+      "descriptor_ids": [
+        1,
+        3,
+        4,
+        5
+      ],
+      "excluded_descriptor_ids": [
+        3,
+        4
+      ],
+      "exclude_reasons": [
+        "Adult Only Sexual Content",
+        "Frequent Nudity or Sexual Content"
+      ],
+      "candidate_reasons": [
+        "hidden_without_ignore_preferences",
+        "adult_related_tags:6650,9130,12095"
+      ],
+      "detected_at_taipei": "2026-09-22T15:45:46.283488+08:00",
+      "source": "Steam Store api/appdetails content_descriptors"
+    },
+    {
+      "appid": 4005870,
+      "name": "FreshWomen - Season 3",
+      "release_date": "2026-10-15",
+      "release_text": "15 Oct, 2026",
+      "steam_url": "https://store.steampowered.com/app/4005870/",
+      "descriptor_ids": [
+        1,
+        3,
+        4,
+        5
+      ],
+      "excluded_descriptor_ids": [
+        3,
+        4
+      ],
+      "exclude_reasons": [
+        "Adult Only Sexual Content",
+        "Frequent Nudity or Sexual Content"
+      ],
+      "candidate_reasons": [
+        "hidden_without_ignore_preferences",
+        "adult_related_tags:6650,12095"
+      ],
+      "detected_at_taipei": "2026-09-22T15:45:46.283488+08:00",
+      "source": "Steam Store api/appdetails content_descriptors"
+    },
+    {
+      "appid": 4450390,
+      "name": "Laguna Rosa: A long story with reckless consequences",
+      "release_date": "2026-10-29",
+      "release_text": "29 Oct, 2026",
+      "steam_url": "https://store.steampowered.com/app/4450390/",
+      "descriptor_ids": [
+        1,
+        3,
+        4,
+        5
+      ],
+      "excluded_descriptor_ids": [
+        3,
+        4
+      ],
+      "exclude_reasons": [
+        "Adult Only Sexual Content",
+        "Frequent Nudity or Sexual Content"
+      ],
+      "candidate_reasons": [
+        "hidden_without_ignore_preferences",
+        "adult_related_tags:6650,9130,12095"
+      ],
+      "detected_at_taipei": "2026-09-22T15:45:46.283488+08:00",
+      "source": "Steam Store api/appdetails content_descriptors"
+    },
+    {
+      "appid": 1032980,
+      "name": "Wild Life",
+      "release_date": "2027-02-08",
+      "release_text": "8 Feb, 2027",
+      "steam_url": "https://store.steampowered.com/app/1032980/",
+      "descriptor_ids": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "excluded_descriptor_ids": [
+        3,
+        4
+      ],
+      "exclude_reasons": [
+        "Adult Only Sexual Content",
+        "Frequent Nudity or Sexual Content"
+      ],
+      "candidate_reasons": [
+        "hidden_without_ignore_preferences",
+        "adult_related_tags:6650,12095"
+      ],
+      "detected_at_taipei": "2026-09-22T15:45:46.283488+08:00",
+      "source": "Steam Store api/appdetails content_descriptors"
+    }
+  ]
+}

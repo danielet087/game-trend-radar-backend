@@ -2,10 +2,22 @@
 
 import ipaddress
 import socket
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
 import requests
+
+from radar_backend.state import adult_exclusions
+
+# Five rows of the audited ledger. Jobs read the copy hydrated from the
+# database into data/; offline tests never depend on a copy in the checkout.
+ADULT_EXCLUSION_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "steam_adult_exclusion.json"
+
+
+@pytest.fixture(autouse=True)
+def offline_adult_exclusion_ledger(monkeypatch):
+    monkeypatch.setattr(adult_exclusions, "EXCLUSION_PATH", ADULT_EXCLUSION_FIXTURE)
 
 
 @pytest.fixture(autouse=True)

@@ -76,6 +76,20 @@ jobs:
           python -m pytest -q
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Load authoritative Steam state before queue preparation
+        id: primary_state
+        if: steps.window.outputs.proceed == 'true'
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: python -m radar_core.storage.primary hydrate --root . --source danielet087/game-trend-radar-backend@main
+
+      # Check the frozen original cohort in the copy just loaded from the
+      # database, never in files tracked by the Git checkout.
+      - name: Confirm the frozen original cohort
+        if: steps.window.outputs.proceed == 'true'
+        run: |
           python - <<'PY'
           import json
           from pathlib import Path
@@ -85,14 +99,6 @@ jobs:
           assert d["cohort"]=="steam_fresh_20260922_post_adult_1317_near_release"
           print("CATCHUP_INPUT_OK original_cohort=1317 confirmed="+str(len(d["official_results"])))
           PY
-
-      - name: Load authoritative Steam state before queue preparation
-        id: primary_state
-        if: steps.window.outputs.proceed == 'true'
-        env:
-          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
-          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-        run: python -m radar_core.storage.primary hydrate --root . --source danielet087/game-trend-radar-backend@main
 
       - name: Prepare Twitch priority candidates without Community requests
         id: prepare

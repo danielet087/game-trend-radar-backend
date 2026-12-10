@@ -172,15 +172,26 @@ def test_legacy_wrapper_resolves_layer_functions_and_rule_constant_at_call_time(
     check.assert_called_once_with(row, blocked, excluded_descriptors=frozenset({7}))
 
 
-def test_legacy_default_path_stays_bound_when_exported_path_constant_changes(tmp_path, monkeypatch):
-    original_path = legacy.excluded_appids.__defaults__[0]
-    assert original_path == Path(__file__).resolve().parents[1] / "data" / "steam_adult_exclusion.json"
-    assert state.EXCLUSION_PATH == original_path
+def test_legacy_default_path_is_left_to_the_ledger_layer_when_exported_constant_changes(tmp_path, monkeypatch):
+    # Jobs hydrate the audited ledger from the database into this path.
+    assert legacy.EXCLUSION_PATH == Path(__file__).resolve().parents[1] / "data" / "steam_adult_exclusion.json"
+    assert legacy.excluded_appids.__defaults__ == (None,)
     read = Mock(return_value=set())
     monkeypatch.setattr(state, "excluded_appids", read)
     monkeypatch.setattr(legacy, "EXCLUSION_PATH", tmp_path / "replacement.json")
     assert legacy.excluded_appids() == set()
-    read.assert_called_once_with(original_path, excluded_descriptors=domain.EXCLUDED_DESCRIPTORS)
+    read.assert_called_once_with(None, excluded_descriptors=domain.EXCLUDED_DESCRIPTORS)
+
+
+def test_default_ledger_path_is_resolved_when_called(tmp_path, monkeypatch):
+    path = tmp_path / "ledger.json"
+    path.write_text(json.dumps(document([{"appid": 10, "excluded_descriptor_ids": [3]}])), encoding="utf-8")
+    monkeypatch.setattr(state, "EXCLUSION_PATH", path)
+    assert state.excluded_appids() == {10}
+    assert legacy.excluded_appids() == {10}
+    monkeypatch.setattr(state, "EXCLUSION_PATH", tmp_path / "missing.json")
+    with pytest.raises(RuntimeError, match="ledger missing"):
+        legacy.excluded_appids()
 
 
 def test_legacy_rule_constant_can_still_be_replaced_for_both_decisions(tmp_path, monkeypatch):

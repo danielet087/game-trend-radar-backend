@@ -24,6 +24,9 @@ from radar_backend.publication.checkpoint_delivery import CHECKPOINT, publish_qu
 from radar_backend.publication.activity_origins import ACTIVITY_ORIGINS_PATH, freeze_activity_context
 from radar_backend.publication.steam import CATALOG_PATHS, publish_catalog, publish_growth, read_json, write_json
 from tests.frontend_database import SOURCE, FrontendDatabase, HookedWorkspace, race_once
+from tests.test_unified_twitch_followers import current_daily, queue_inputs
+
+ADULT_EXCLUSION_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "steam_adult_exclusion.json"
 
 
 def git(root, *args):
@@ -468,7 +471,8 @@ def test_receipt_input_collision_never_deletes_the_frozen_input(tmp_path, comman
 @pytest.mark.parametrize("kind", ["twitch", "groups", "dispatch"])
 def test_real_queue_apply_cli_and_projection_share_one_acknowledged_commit(tmp_path, kind):
     # This fixture executes the actual queue CLI and export graph. Its Steam
-    # inputs are local copies of the frozen source ledgers, with no collector.
+    # inputs are small offline stand-ins for the frozen source ledgers (the
+    # jobs read the database copies), with no collector.
     source_root = Path(__file__).resolve().parents[1]
     remote = tmp_path / "queue.git"
     subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(remote)],
@@ -481,18 +485,18 @@ def test_real_queue_apply_cli_and_projection_share_one_acknowledged_commit(tmp_p
         shutil.copytree(source_root / name, root / name,
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     shutil.copyfile(source_root / ".gitignore", root / ".gitignore")
-    for path in (
-        "experiments/steam_official_nearfirst_20260922/source_queue.json",
-        "experiments/steam_official_nearfirst_20260922/checkpoint.json",
-        "experiments/steam_official_nearfirst_20260922/source_unresolved.json",
-        "experiments/steam_official_followers_20260922/checkpoint.json",
-        "data/steam_candidates_eligible.json", "data/steam_prefilter_state.json",
-        "data/steam_followers_cache.json",
-        "data/steam_adult_exclusion.json",
-    ):
-        destination = root / path
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source_root / path, destination)
+    frozen, legacy, groups = queue_inputs()
+    eligible, prefilter = current_daily(200)
+    for path, value in {
+        "experiments/steam_official_nearfirst_20260922/source_queue.json": frozen,
+        "experiments/steam_official_nearfirst_20260922/checkpoint.json": legacy,
+        "experiments/steam_official_nearfirst_20260922/source_unresolved.json": groups,
+        "experiments/steam_official_followers_20260922/checkpoint.json": {"verified": {}},
+        "data/steam_candidates_eligible.json": eligible, "data/steam_prefilter_state.json": prefilter,
+        "data/steam_followers_cache.json": {"games": {}},
+    }.items():
+        write_json(root / path, value)
+    shutil.copyfile(ADULT_EXCLUSION_FIXTURE, root / "data/steam_adult_exclusion.json")
     checkpoint = {"official_results": {}, "pending_candidates": {}, "private_future_field": "retained"}
     write_json(root / CHECKPOINT, checkpoint)
     write_json(root / "data/steam_upcoming_master.json", {"games": []})

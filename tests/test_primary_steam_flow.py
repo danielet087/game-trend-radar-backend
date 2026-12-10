@@ -221,6 +221,23 @@ def test_steam_workflows_reach_the_frontend_only_through_the_database(name):
         assert gone not in text, gone
 
 
+@pytest.mark.parametrize('name', STEAM_WORKFLOWS)
+def test_steam_workflows_read_backend_state_only_after_loading_it_from_the_database(name):
+    """data/, experiments/ and reports/ come from the database; Git copies are not inputs."""
+    workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / '.github/workflows' / name).read_text())
+    loads = 0
+    for job in workflow['jobs'].values():
+        steps = job.get('steps', [])
+        first = next((index for index, step in enumerate(steps)
+                      if 'radar_core.storage.primary hydrate' in step.get('run', '')), len(steps))
+        loads += first < len(steps)
+        for step in steps[:first]:
+            text = step.get('run', '') + repr(step.get('with', {})) + repr(step.get('env', {}))
+            for prefix in ('data/', 'experiments/', 'reports/'):
+                assert prefix not in text, (step.get('name'), prefix)
+    assert loads == 1
+
+
 def test_growth_reads_the_catalog_snapshot_and_runs_the_builder_from_a_code_checkout():
     steps = yaml.safe_load((Path(__file__).resolve().parents[1] / '.github/workflows/steam-public-growth.yml')
                            .read_text())['jobs']['observe']['steps']

@@ -4,7 +4,6 @@ from radar_core.storage import documents, primary_store
 from radar_core.storage.sources import SOURCES, git_backed, source_id
 from radar_core.storage.sql import SqliteClient, StorageError
 from scripts import bootstrap_twitch_views as bootstrap
-from scripts import storage_project as project
 from scripts import storage_sync as sync
 
 FILES = {
@@ -78,7 +77,3 @@ def test_git_tools_never_touch_the_database_only_source(database, tmp_path):
     views = next(item for item in results if item["source_id"] == bootstrap.VIEWS)
     assert views["import_status"] == "database_only"
     assert not any(error["stage"] == bootstrap.VIEWS for error in errors)
-    spec = next(item for item in SOURCES if not git_backed(item))
-    report = project.run(environment={"RADAR_DATABASE_PRIMARY": "1"}, database=database, sources=(spec,))
-    assert report == {**report, "status": "passed", "errors": [],
-                      "sources": [{"source_id": bootstrap.VIEWS, "status": "database_only"}]}

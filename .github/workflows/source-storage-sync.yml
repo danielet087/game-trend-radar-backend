@@ -24,7 +24,6 @@ on:
       - radar_backend/storage/**
       - packages/radar-core/src/radar_core/storage/**
       - scripts/storage_sync.py
-      - scripts/storage_project.py
 
 # Maintenance holds database leases shared with all collector repositories.
 concurrency:
@@ -67,17 +66,6 @@ jobs:
           --report-path "$RUNNER_TEMP/storage-report.json"
           --backup-dir "$RUNNER_TEMP/storage-backup"
           --daily-backup --publish-backup
-      - name: Repair public projections from committed database state
-        if: always()
-        env:
-          RADAR_DATABASE_PRIMARY: '1'
-          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
-          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
-          FRONTEND_REPO_TOKEN: ${{ secrets.FRONTEND_REPO_TOKEN }}
-        run: >-
-          python -u -m scripts.storage_project
-          --report-path "$RUNNER_TEMP/storage-projection.json"
       - name: Preserve status and recovery evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -85,7 +73,6 @@ jobs:
           name: radar-storage-report
           path: |
             ${{ runner.temp }}/storage-report.json
-            ${{ runner.temp }}/storage-projection.json
           if-no-files-found: warn
           retention-days: 7
       - name: Downloadable fresh export when explicitly requested

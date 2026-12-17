@@ -140,15 +140,25 @@ def test_job_walks_pages_and_publishes_one_snapshot(tmp_path):
                     sleep=sleeps.append, publish_snapshot=lambda root, snap: saved.append(snap)) == 0
     assert [c["start"] for c in session.calls] == [*range(0, 1300, 100), 1250]
     assert all(c["cc"] == "TW" for c in session.calls)
-    assert min(sleeps) >= 1.5 and saved[0]["total"] == 1250 and saved[0]["ranks"]["1"] == 1
+    assert min(sleeps) >= 3 and saved[0]["total"] == 1250 and saved[0]["ranks"]["1"] == 1
+
+
+def test_rate_limit_waits_and_resumes(tmp_path):
+    pages = pages_for(1100)
+    pages.insert(3, FakeResponse(429, None))
+    session = FakeSession(pages)
+    sleeps, saved = [], []
+    job.main(["--repo", str(tmp_path)], session_factory=lambda: session, clock=lambda: NOW,
+             sleep=sleeps.append, publish_snapshot=lambda root, snap: saved.append(snap))
+    assert job.RATE_LIMIT_WAIT in sleeps and saved[0]["total"] == 1100
 
 
 def test_job_failure_keeps_the_previous_snapshot(tmp_path, capsys):
-    session = FakeSession([FakeResponse(429, None)])
+    session = FakeSession([FakeResponse(429, None)] * job.ATTEMPTS)
     saved = []
     assert job.main(["--repo", str(tmp_path)], session_factory=lambda: session, clock=lambda: NOW,
                     sleep=lambda s: None, publish_snapshot=lambda root, snap: saved.append(snap)) == 0
-    assert saved == [] and len(session.calls) == 1
+    assert saved == [] and len(session.calls) == job.ATTEMPTS
     assert "WISHLIST_RANK_FETCH_FAILED" in capsys.readouterr().out
 
 

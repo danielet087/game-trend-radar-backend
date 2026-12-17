@@ -1,6 +1,6 @@
 """Fetch the Steam Store "popular wishlist" rank once a day and save it.
 
-Only the Store search is read (about 53 pages of 100, >= 1.5 s apart); the
+Only the Store search is read (about 53 pages of 100, >= 3 s apart); the
 Community group XML and its 120-a-day Followers budget are never touched.
 Any failure leaves the previous snapshot in place and exits 0: the queue then
 keeps its old order once that snapshot is older than 48 hours.
@@ -22,7 +22,13 @@ from radar_backend.domain import wishlist_rank
 SEARCH_URL = "https://store.steampowered.com/search/results/"
 PAGE_SIZE = 100
 MAX_PAGES = 120
-ATTEMPTS = 3
+ATTEMPTS = 4
+RATE_LIMIT_WAIT = 60
+
+
+def retry_after(response):
+    value = str((getattr(response, "headers", None) or {}).get("Retry-After", "")).strip()
+    return min(int(value), 600) if value.isdigit() else 0
 
 
 class RankFetchError(RuntimeError):
@@ -47,7 +53,12 @@ def fetch_appids(session, *, interval, sleep=time.sleep, max_pages=MAX_PAGES):
                 error = type(exc).__name__
             else:
                 if response.status_code == 429:
-                    raise RankFetchError(f"http_429 at start={start}")
+                    # Store search limits bursts (a 1.5 s crawl hit 429 after
+                    # ~30 pages on 2026-12-17): wait it out, then resume.
+                    error = "http_429"
+                    if attempt < ATTEMPTS:
+                        sleep(max(RATE_LIMIT_WAIT * attempt, retry_after(response)))
+                    continue
                 if response.status_code == 200:
                     try:
                         payload = response.json()
@@ -91,7 +102,7 @@ def main(argv=None, *, session_factory=requests.Session, clock=None, sleep=time.
          publish_snapshot=publish):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path("."))
-    parser.add_argument("--interval", type=float, default=1.5)
+    parser.add_argument("--interval", type=float, default=3.0)
     args = parser.parse_args(argv)
     if args.interval < 1.5:
         raise ValueError("Store search pages stay at least 1.5 seconds apart")

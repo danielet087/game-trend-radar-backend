@@ -395,3 +395,30 @@ def test_recheck_option_parses_appids():
     for bad in ("12a", "-5", "0", "１２"):
         with pytest.raises(argparse.ArgumentTypeError):
             job.appids(bad)
+
+
+def test_a_stored_release_day_is_kept_after_twitch_drops_the_igdb_day():
+    # Twitch stopped tracking: no IGDB day any more and the other Store has no exact day.
+    tracking = {"games": {}}
+    prior = {"release_outside_taiwan": "2026-08-20", "release_outside_taiwan_basis": "igdb_first_release_date"}
+    outcome = intake.taiwan_unavailable(123, PROOF, taiwan_item(), other_item(), prior, tracking, NOW, NOW)
+    assert outcome["status"] == "ended" and outcome["reason"] == rules.TAIWAN_ENDED
+    assert outcome["release_outside_taiwan"] == "2026-08-20"
+    assert outcome["release_outside_taiwan_basis"] == "igdb_first_release_date"
+    # Not a month yet: still checked daily, and the stored day stays on the row.
+    recent = {**prior, "release_outside_taiwan": "2026-09-20"}
+    outcome = intake.taiwan_unavailable(123, PROOF, taiwan_item(), other_item(), recent, tracking, NOW, NOW)
+    assert outcome["status"] == "pending" and outcome["release_outside_taiwan"] == "2026-09-20"
+
+
+def test_a_fresh_store_day_wins_over_the_stored_one():
+    prior = {"release_outside_taiwan": "2026-01-01", "release_outside_taiwan_basis": "igdb_first_release_date"}
+    outcome = intake.taiwan_unavailable(123, PROOF, taiwan_item(), other_item(10), prior, {"games": {}}, NOW, NOW)
+    assert outcome["status"] == "pending" and outcome["release_outside_taiwan_basis"] == "steam_store_us"
+    assert outcome["release_outside_taiwan"] == (NOW - timedelta(days=10)).astimezone(intake.TAIPEI).date().isoformat()
+
+
+def test_an_unreadable_stored_day_is_ignored():
+    prior = {"release_outside_taiwan": "soon", "release_outside_taiwan_basis": "igdb_first_release_date"}
+    outcome = intake.taiwan_unavailable(123, PROOF, taiwan_item(), other_item(), prior, {"games": {}}, NOW, NOW)
+    assert outcome["status"] == "pending" and outcome["release_outside_taiwan"] is None

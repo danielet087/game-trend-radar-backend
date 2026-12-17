@@ -235,7 +235,8 @@ def test_steam_workflows_read_backend_state_only_after_loading_it_from_the_datab
             text = step.get('run', '') + repr(step.get('with', {})) + repr(step.get('env', {}))
             for prefix in ('data/', 'experiments/', 'reports/'):
                 assert prefix not in text, (step.get('name'), prefix)
-    assert loads == 1
+    # steam-two-phase also loads the state in its separate wishlist-rank job.
+    assert loads == (2 if name == 'steam-two-phase.yml' else 1)
 
 
 def test_growth_reads_the_catalog_snapshot_and_runs_the_builder_from_a_code_checkout():

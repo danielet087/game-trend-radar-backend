@@ -78,6 +78,7 @@ def test_daily_counts_and_cooldown_change_with_actual_official_results():
     assert status["summary"] == {
         "normal_pending": 73, "twitch_priority_pending": 3, "parked": 1,
         "ready_pending": 76, "total_pending": 77,
+        "priority_pending": 76, "cold_pending": 0, "wishlist_top_pending": 0,
         "followers_ready_pending": 73, "awaiting_group_pending": 3,
         "today_attempts": 3, "today_successes": 0, "today_429": 3,
     }

@@ -6,7 +6,7 @@ functions retain the existing admission, Taiwan date, and pending queue gates.
 from __future__ import annotations
 
 from copy import deepcopy
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 import hashlib
 import json
 import re
@@ -434,9 +434,13 @@ def region_available(item: object, appid: int, *, decimal_id) -> bool:
 
 def release_outside_taiwan(
     other: dict, proof: dict, tracking: dict, now: datetime, *,
-    parse_store_release_detail, aware_time, taipei,
+    parse_store_release_detail, aware_time, taipei, prior: dict | None = None,
 ):
-    """The release day from the other region's Store, else IGDB's exact day."""
+    """The release day from the other region's Store, else IGDB's exact day.
+
+    When neither answers now (Twitch stopped tracking the game, so its IGDB day
+    is gone), the day seen and stored on an earlier look is kept.
+    """
     detail = parse_store_release_detail(other, today=now.astimezone(taipei).date())
     if detail.get("exact") is True and detail.get("release_start"):
         return datetime.fromisoformat(detail["release_start"]).date(), f"steam_store_{OTHER_REGION.lower()}"
@@ -447,6 +451,12 @@ def release_outside_taiwan(
     if (released is not None and source.get("release_source") == "igdb_first_release_date"
             and source.get("release_precision") == "day"):
         return released.astimezone(timezone.utc).date(), "igdb_first_release_date"
+    stored = (prior or {}).get("release_outside_taiwan")
+    if isinstance(stored, str):
+        try:
+            return date.fromisoformat(stored), (prior or {}).get("release_outside_taiwan_basis")
+        except ValueError:
+            pass
     return None, None
 
 
@@ -465,7 +475,7 @@ def taiwan_unavailable(
         return None
     day, basis = release_outside_taiwan(other, proof, tracking, now,
                                         parse_store_release_detail=parse_store_release_detail,
-                                        aware_time=aware_time, taipei=taipei)
+                                        aware_time=aware_time, taipei=taipei, prior=prior)
     evidence = {
         "taiwan_unavailable_since": prior.get("taiwan_unavailable_since") or stamp(now),
         # Steam spells the flag "unvailable"; accept the corrected spelling too.

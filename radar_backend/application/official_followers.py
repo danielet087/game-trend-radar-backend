@@ -139,6 +139,15 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
         cp, original, oldcp, oldgroups, eligible, prefilter,
         official_cache, other_official
     )
+    if "wishlist_rank_status" in source_status:
+        print("WISHLIST_RANK_ORDER", json.dumps({
+            key: source_status.get(key) for key in (
+                "wishlist_rank_status", "wishlist_rank_fetched_at", "wishlist_rank_total",
+                "likely_threshold_pending", "wishlist_top_pending", "wishlist_cold_pending",
+                "combined_pending_now")}, sort_keys=True), flush=True)
+        if source_status["wishlist_rank_status"] != "ok":
+            print("WISHLIST_RANK_FALLBACK keeping the previous order:",
+                  source_status["wishlist_rank_status"], flush=True)
     # Missing group IDs stay in the same queue. Resolve them in the existing
     # workflow before using Community XML; they must not consume XML attempts.
     follower_cache = services.follower_cache_factory(cp, official_cache, oldcp, other_official, prefilter)

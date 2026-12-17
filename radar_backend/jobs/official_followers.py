@@ -43,11 +43,14 @@ def default_services(paths):
     from radar_backend.state import official_checkpoint as checkpoint
     from radar_backend.state.official_followers import CooldownStore, OfficialFollowerCache
 
+    from radar_backend.adapters.queue_inputs import read_wishlist
+
     def queue(*sources):
         return make_queue(
             *sources, now=clock(),
             is_twitch_queue_candidate=catalog.is_twitch_queue_candidate,
             cached_follower=catalog.cached_follower,
+            wishlist=read_wishlist(),
         )
 
     publisher = None

@@ -230,6 +230,44 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  wishlist-rank:
+    # Steam Store "popular wishlist" rank: orders the official Followers queue
+    # (top 2,000 first, unranked last). Store search only, never Community
+    # XML, so the 120-a-day Followers budget is untouched. Once per Taiwan
+    # day; later slots only retry a failed fetch. A failure never fails the
+    # daily discovery: the queue keeps its old order after 48 hours.
+    continue-on-error: true
+    env:
+      RADAR_DATABASE_PRIMARY: '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout backend
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-core.txt
+      - name: Install dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Load authoritative Steam state
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: python -m radar_core.storage.primary hydrate --root . --source danielet087/game-trend-radar-backend@main
+      - name: Fetch and save the Steam popular wishlist rank
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -u -m radar_backend.jobs.wishlist_rank --interval 3
+
   notification:
     needs: [batch]
     if: always() && !cancelled()

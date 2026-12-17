@@ -12,7 +12,7 @@ from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 
 from radar_core.domain.twitch_admission import aware_time as admission_aware_time
-from radar_backend.domain import follower_cadence
+from radar_backend.domain import follower_cadence, wishlist_rank
 
 TAIPEI = ZoneInfo("Asia/Taipei")
 GROUP_BASE = 103582791429521408
@@ -233,8 +233,10 @@ def last_failed_request_times(events, *, now):
             if not succeeded}
 
 
-def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, official_cache, other_official, *, now, is_twitch_queue_candidate, cached_follower, refresh_by=None):
+def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, official_cache, other_official, *, now, is_twitch_queue_candidate, cached_follower, refresh_by=None, wishlist=None):
     observed = now.astimezone(TAIPEI)
+    # The Store wishlist rank only reorders; without a fresh one nothing moves.
+    ranks, rank_status = wishlist_rank.usable_ranks(wishlist, now)
     # A read-only daily plan can include later expiries without admitting
     # future measurements or changing the live collector's due time.
     refresh_deadline = refresh_by.astimezone(TAIPEI) if refresh_by is not None else observed
@@ -434,16 +436,29 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
     last_failure = last_failed_request_times(cp.get("attempt_events", []), now=observed)
 
     def tier(row):
-        third, official = signals.get(str(row["appid"]), (None, None))
+        aid = str(row["appid"])
+        third, official = signals.get(aid, (None, None))
         if max(third or 0, official or 0) >= LIKELY_THRESHOLD:
             return 0  # a third-party >= 4,000 first check, or a near-threshold or accepted recheck
-        return 2 if row.get("follower_recheck") is True else 1
+        recheck = row.get("follower_recheck") is True
+        if ranks is not None and row.get("queue_source") != "twitch_steam_discovery":
+            unresolved_first = not recheck and row.get("queue_source") == wishlist_rank.UNRESOLVED_SOURCE
+            if aid not in ranks:
+                if unresolved_first or recheck:
+                    return 4  # not on the wishlist rank: only when the day has room
+            elif unresolved_first and ranks[aid] <= wishlist_rank.PRIORITY_RANK_LIMIT:
+                return 1  # a top-ranked game no third party counts: right after likely ones
+        return 3 if recheck else 2
+
+    def wishlist_order(row):
+        return ranks[str(row["appid"])] if tier(row) == 1 else 0
 
     pending.sort(key=lambda r: (
         str(r["appid"]) in last_failure,
         last_failure.get(str(r["appid"]), 0),
         0 if r.get("queue_source") == "twitch_steam_discovery" else 1,
         tier(r),
+        wishlist_order(r),
         r["release_date"] < today,
         r["release_date"] if r["release_date"] >= today
         else -datetime.fromisoformat(r["release_date"]).date().toordinal(),
@@ -455,6 +470,13 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
     daily["completed_legacy"] = len(legacy_cp["official_results"])
     daily["completed_new"] = len(cp["official_results"])
     daily["twitch_priority_pending"] = sum(r.get("queue_source") == "twitch_steam_discovery" for r in pending)
+    tiers = [tier(row) for row in pending]
+    daily["wishlist_rank_status"] = rank_status
+    daily["wishlist_rank_fetched_at"] = (wishlist or {}).get("fetched_at") if isinstance(wishlist, dict) else None
+    daily["wishlist_rank_total"] = len(ranks) if ranks is not None else None
+    daily["wishlist_top_pending"] = tiers.count(1)
+    daily["wishlist_cold_pending"] = tiers.count(4)
+    daily["wishlist_cold_appids"] = sorted(int(row["appid"]) for row, t in zip(pending, tiers) if t == 4)
     return pending, daily
 
 

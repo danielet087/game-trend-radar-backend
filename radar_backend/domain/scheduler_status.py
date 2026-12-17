@@ -92,8 +92,11 @@ def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
         }
         return result
 
+    cold = set(source_status.get("wishlist_cold_appids") or ())
     queue = [{"position": index, **game(row, state=("awaiting_group" if valid_group_id(row.get("group_id64")) is None
-                                                  else "cooldown" if active_cooldown else "waiting"))}
+                                                  else "cooldown" if active_cooldown else "waiting")),
+              # Not on the Steam wishlist rank: checked only when the day has room.
+              "cold": int(row["appid"]) in cold}
              for index, row in enumerate(pending, start=1)]
     parked = []
     for aid in source_status.get("parked_group_xml_appids", []):
@@ -124,6 +127,9 @@ def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
         "followers_ready_pending": sum(row["group_id64"] is not None for row in queue),
         "awaiting_group_pending": sum(row["group_id64"] is None for row in queue),
         "total_pending": len(queue) + len(parked),
+        "priority_pending": sum(not row["cold"] for row in queue),
+        "cold_pending": sum(row["cold"] for row in queue),
+        "wishlist_top_pending": source_status.get("wishlist_top_pending", 0),
         "today_attempts": len(today_events),
         "today_successes": sum(event.get("status") == "ok" for event in today_events),
         "today_429": sum(event.get("http") == 429 for event in today_events),
@@ -163,6 +169,8 @@ def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
             "twitch_import_updated_at": utc((twitch_state or {}).get("updated_at")),
             "last_official_success_at": utc(checkpoint.get("community_last_success_at")),
             "queue_projection": "official_collector_make_queue",
+            "wishlist_rank_fetched_at": utc(source_status.get("wishlist_rank_fetched_at")),
+            "wishlist_rank_status": source_status.get("wishlist_rank_status"),
         },
         "source_status": source_status, "summary": summary,
         "follower_recheck_plan": recheck_plan,

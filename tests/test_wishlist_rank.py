@@ -27,7 +27,7 @@ def candidate(appid, *, release="2027-03-01", source=DAILY, recheck=False):
     return row
 
 
-def build(rows, wishlist):
+def build(rows, wishlist, eligible=None, prefilter=None):
     frozen = [{"appid": a, "release_date": "2026-10-01"} for a in range(10000, 11317)]
     groups = [{"appid": a, "group_short_id": a} for a in range(10000, 11358)]
     legacy = {"cohort": "steam_fresh_20260922_post_adult_1317_near_release",
@@ -35,7 +35,8 @@ def build(rows, wishlist):
     cp = {"pending_candidates": {str(r["appid"]): deepcopy(r) for r in rows},
           "official_results": {}, "attempt_events": []}
     queue, status = make_queue(
-        cp, frozen, legacy, groups, {"games": []}, {}, {"games": {}}, {"verified": {}},
+        cp, frozen, legacy, groups, eligible or {"games": []}, prefilter or {},
+        {"games": {}}, {"verified": {}},
         now=NOW, is_twitch_queue_candidate=lambda *a, **k: True,
         cached_follower=lambda *a: None, wishlist=wishlist)
     return [r["appid"] for r in queue], status
@@ -103,6 +104,74 @@ def test_stale_rank_falls_back_to_the_previous_order():
     order, status = build(rows, snapshot([2], age=timedelta(hours=49)))
     assert order == [1, 2]
     assert status["wishlist_rank_status"] == "stale"
+
+
+LT4000 = "fresh_daily_wishlist_top_lt4000"
+
+
+def today(third_party):
+    """Current-day eligible + prefilter: {appid: third-party count or None}."""
+    eligible = {"screened_at": NOW.isoformat(), "games": [
+        {"appid": aid, "name": f"Game {aid}", "release_start": "2027-03-01",
+         "release_precision": "day", "release_display_precision": "date_full",
+         "sexual_content_screened": True} for aid in third_party]}
+    prefilter = {"updated_at": NOW.isoformat(), "complete": True, "games": {
+        str(aid): {"third_party_followers": count, "group_short_id": aid}
+        for aid, count in third_party.items()}}
+    return eligible, prefilter
+
+
+def build_today(third_party, wishlist, rows=()):
+    eligible, prefilter = today(third_party)
+    frozen = [{"appid": a, "release_date": "2026-10-01"} for a in range(10000, 11317)]
+    groups = [{"appid": a, "group_short_id": a} for a in range(10000, 11358)]
+    legacy = {"cohort": "steam_fresh_20260922_post_adult_1317_near_release",
+              "official_results": {str(r["appid"]): {} for r in frozen}}
+    cp = {"pending_candidates": {str(r["appid"]): deepcopy(r) for r in rows},
+          "official_results": {}, "attempt_events": []}
+    queue, status = make_queue(
+        cp, frozen, legacy, groups, eligible, prefilter, {"games": {}}, {"verified": {}},
+        now=NOW, is_twitch_queue_candidate=lambda *a, **k: True,
+        cached_follower=lambda *a: None, wishlist=wishlist)
+    return queue, status
+
+
+def test_top_2000_game_below_third_party_gate_gets_a_first_check():
+    filler = list(range(8_000_000, 8_000_000 + wishlist_rank.PRIORITY_RANK_LIMIT))
+    # 21 rank 1 with 3,500 (likely), 22 rank 2 with 800, 23 rank 3 unresolved,
+    # 24 ranked past 2,000 with 800, 25 unranked with 800, 26 third-party 4,500.
+    third = {21: 3500, 22: 800, 23: None, 24: 800, 25: 800, 26: 4500}
+    snap = snapshot([21, 22, 23, *filler[3:], 24])
+    queue, status = build_today(third, snap)
+    by_id = {r["appid"]: r for r in queue}
+    assert set(by_id) == {21, 22, 23, 26}
+    assert by_id[21]["queue_source"] == LT4000 and by_id[22]["queue_source"] == LT4000
+    assert by_id[23]["queue_source"] == DAILY
+    assert by_id[26]["queue_source"] == "fresh_daily_prefilter_ge4000_pending_official"
+    order = [r["appid"] for r in queue]
+    # 21 (third-party >= 3,000) and 26 are likely ones; then top-ranked by rank.
+    assert set(order[:2]) == {21, 26} and order[2:] == [22, 23]
+    assert status["wishlist_top_lt4000_pending"] == 2
+    assert status["wishlist_top_pending"] == 2
+    assert status["wishlist_top_lt4000_held"] == 0
+
+
+@pytest.mark.parametrize("wishlist", [None, snapshot([22], age=timedelta(hours=49))])
+def test_without_a_fresh_rank_no_third_party_below_4000_game_is_admitted(wishlist):
+    third = {22: 800, 26: 4500}
+    held = candidate(27, source=LT4000)  # admitted on an earlier day by its rank
+    queue, status = build_today(third, wishlist, rows=[held])
+    assert [r["appid"] for r in queue] == [26]
+    assert status["wishlist_top_lt4000_held"] == 1
+    assert status["wishlist_top_lt4000_pending"] == 0
+
+
+def test_admitted_game_that_left_the_top_2000_waits():
+    filler = list(range(8_000_000, 8_000_000 + wishlist_rank.PRIORITY_RANK_LIMIT))
+    rows = [candidate(27, source=LT4000), candidate(28, source=LT4000)]
+    order, status = build(rows, snapshot([28, *filler, 27]))
+    assert order == [28]
+    assert status["wishlist_top_lt4000_held"] == 1
 
 
 class FakeResponse:

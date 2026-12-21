@@ -130,7 +130,7 @@ def test_projection_deepcopies_queue_mutations_parked_groups_and_cooldown_withou
     assert result['summary'] == {'normal_pending': 1, 'twitch_priority_pending': 1, 'parked': 1,
                                  'ready_pending': 2, 'followers_ready_pending': 1,
                                  'awaiting_group_pending': 1, 'total_pending': 3,
-                                 'priority_pending': 2, 'cold_pending': 0, 'wishlist_top_pending': 0,
+                                 'priority_pending': 2, 'cold_pending': 0, 'wishlist_top_pending': 0, 'wishlist_top_lt4000_pending': 0,
                                  'today_attempts': 0, 'today_successes': 0, 'today_429': 0}
     assert [item['state'] for item in result['queue']] == ['awaiting_group', 'waiting']
     assert [item['position'] for item in result['queue']] == [1, 2]

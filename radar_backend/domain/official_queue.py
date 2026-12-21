@@ -143,7 +143,12 @@ LOW_BACKSTOP_DAYS = 90         # below 3,000 with no third-party signal
 # official or third-party), then to first measurements without a third-party
 # count, then to the 90-day backstop of small games.
 LIKELY_THRESHOLD = 3000
-DAILY_SOURCES = frozenset({"fresh_daily_prefilter_unresolved", "fresh_daily_prefilter_ge4000_pending_official"})
+# A third-party count below 4,000 normally keeps a game out of first checks;
+# a fresh Store wishlist rank <= PRIORITY_RANK_LIMIT lets it in anyway, since
+# steam-groups.com stopped adding groups (2026-12) and runs 5-32% low.
+WISHLIST_TOP_SOURCE = "fresh_daily_wishlist_top_lt4000"
+DAILY_SOURCES = frozenset({"fresh_daily_prefilter_unresolved", "fresh_daily_prefilter_ge4000_pending_official",
+                           WISHLIST_TOP_SOURCE})
 
 
 def official_refresh_days(followers, third_party_followers=None):
@@ -323,9 +328,10 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
             # First verification keeps the existing prescreen gate. Previously
             # verified games can outgrow a low count and need periodic checks
             # even while their third-party count remains below that gate.
-            if aid not in existing_official and followers is not None and not (
-                queue_checked_numeric(followers) and followers >= 4000
-            ):
+            top_ranked = (ranks is not None
+                          and ranks.get(aid, wishlist_rank.PRIORITY_RANK_LIMIT + 1) <= wishlist_rank.PRIORITY_RANK_LIMIT)
+            below_gate = followers is not None and not (queue_checked_numeric(followers) and followers >= 4000)
+            if aid not in existing_official and below_gate and not top_ranked:
                 continue
             release = source.get("release_start")
             if not valid_date(release) or source.get("release_precision") != "day":
@@ -345,6 +351,7 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
                 "group_id64": group_to_gid(record.get("group_short_id")),
                 "steam_url": source.get("store_url") or f"https://store.steampowered.com/app/{aid}/",
                 "queue_source": "fresh_daily_prefilter_unresolved" if followers is None
+                                else WISHLIST_TOP_SOURCE if below_gate
                                 else "fresh_daily_prefilter_ge4000_pending_official",
                 "daily_source_updated_at": prefilter.get("updated_at"),
             }
@@ -401,6 +408,7 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
     }
     pending = []
     daily["dropped_unlisted"] = 0
+    daily["wishlist_top_lt4000_held"] = 0
     for aid, row in cp["pending_candidates"].items():
         twitch = row.get("queue_source") == "twitch_steam_discovery"
         if twitch:
@@ -420,6 +428,13 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
             daily["parked_group_xml_appids"].append(aid)
             continue
         cp.setdefault("unresolved_candidates", {}).pop(aid, None)
+        if (row.get("queue_source") == WISHLIST_TOP_SOURCE and row.get("follower_recheck") is not True
+                and (ranks is None or ranks.get(aid, wishlist_rank.PRIORITY_RANK_LIMIT + 1)
+                     > wishlist_rank.PRIORITY_RANK_LIMIT)):
+            # Admitted only by the rank: without a fresh top rank today it
+            # waits, exactly as the third-party gate alone would decide.
+            daily["wishlist_top_lt4000_held"] += 1
+            continue
         if (not twitch and listed_today is not None and row.get("queue_source") in DAILY_SOURCES
                 and aid not in listed_today):
             # Today's exact-date candidate set no longer lists this daily
@@ -442,7 +457,8 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
             return 0  # a third-party >= 4,000 first check, or a near-threshold or accepted recheck
         recheck = row.get("follower_recheck") is True
         if ranks is not None and row.get("queue_source") != "twitch_steam_discovery":
-            unresolved_first = not recheck and row.get("queue_source") == wishlist_rank.UNRESOLVED_SOURCE
+            unresolved_first = not recheck and row.get("queue_source") in (wishlist_rank.UNRESOLVED_SOURCE,
+                                                                             WISHLIST_TOP_SOURCE)
             if aid not in ranks:
                 if unresolved_first or recheck:
                     return 4  # not on the wishlist rank: only when the day has room
@@ -476,6 +492,8 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
     daily["wishlist_rank_total"] = len(ranks) if ranks is not None else None
     daily["wishlist_top_pending"] = tiers.count(1)
     daily["wishlist_cold_pending"] = tiers.count(4)
+    daily["wishlist_top_lt4000_pending"] = sum(row.get("queue_source") == WISHLIST_TOP_SOURCE
+                                               and row.get("follower_recheck") is not True for row in pending)
     daily["wishlist_cold_appids"] = sorted(int(row["appid"]) for row, t in zip(pending, tiers) if t == 4)
     return pending, daily
 

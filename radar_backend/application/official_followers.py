@@ -144,9 +144,10 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
             key: source_status.get(key) for key in (
                 "wishlist_rank_status", "wishlist_rank_fetched_at", "wishlist_rank_total",
                 "likely_threshold_pending", "wishlist_top_pending", "wishlist_cold_pending",
+                "wishlist_top_lt4000_pending", "wishlist_top_lt4000_held",
                 "combined_pending_now")}, sort_keys=True), flush=True)
         if source_status["wishlist_rank_status"] != "ok":
-            print("WISHLIST_RANK_FALLBACK keeping the previous order:",
+            print("WISHLIST_RANK_FALLBACK keeping the previous order, no third-party <4,000 game admitted:",
                   source_status["wishlist_rank_status"], flush=True)
     # Missing group IDs stay in the same queue. Resolve them in the existing
     # workflow before using Community XML; they must not consume XML attempts.

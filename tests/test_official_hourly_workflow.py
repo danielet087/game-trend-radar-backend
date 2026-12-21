@@ -19,11 +19,12 @@ def test_hourly_collection_leaves_time_for_all_bounded_queue_phases():
                            if "python -u -m radar_backend.jobs.official_followers" in line))
     option = lambda name: argv[argv.index(name) + 1]
     # Spread over 21 hourly rounds, never most of it in one burst. Since
-    # 2026-11-20 (owner): at most 6 a round and 120 a Taipei day; 21 rounds of
-    # 6 can reach the daily limit.
-    assert int(collect["env"]["REQUEST_LIMIT"]) == 6
+    # 2026-11-20 (owner): at most 6 a round and 120 a Taipei day. 2026-12-21
+    # (owner): one small step, 7 a round and 147 a day (21 x 7), tested 12-22;
+    # back to 6/120 on any 429. 21 rounds can reach the daily limit.
+    assert int(collect["env"]["REQUEST_LIMIT"]) == 7
     assert option("--max-requests") == "$REQUEST_LIMIT"
-    assert int(collect["env"]["DAILY_LIMIT"]) == 120
+    assert int(collect["env"]["DAILY_LIMIT"]) == 147
     assert 21 * int(collect["env"]["REQUEST_LIMIT"]) >= int(collect["env"]["DAILY_LIMIT"])
     assert option("--daily-limit") == "$DAILY_LIMIT"
     assert float(option("--interval")) >= 30

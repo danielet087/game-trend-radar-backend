@@ -56,9 +56,15 @@ def persist_dispatch_state(publisher, checkpoint, master, *, primary=None):
         changed = {path: (json.dumps(merged[field], ensure_ascii=False, indent=2, sort_keys=True,
                                      allow_nan=False) + "\n").encode("utf-8")
                    for field, path in (("checkpoint", CHECKPOINT), ("master", MASTER))}
+        # Like each growth measurement, an intent only has to be durable in the
+        # database before the request goes out; the batch's final publication
+        # carries it to Git when a projection is on. Asking for one here left
+        # every intent waiting for a push that never comes, and garbage
+        # collection kept a whole checkpoint for each (12-22: 85 MB in a night).
         try:
             receipt = primary.write_files(REPOSITORY, changed, base_generation=head["generation"],
-                operation_id="steam-content-" + digest, payload_revision=digest)
+                operation_id="steam-content-" + digest, payload_revision=digest,
+                projection_required=False)
         except Exception as error:
             if getattr(error, "code", None) != "STALE_GENERATION" or attempt == 4:
                 raise

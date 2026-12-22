@@ -86,6 +86,25 @@ def test_dispatch_sees_acknowledged_master_and_pending_intent_before_post(db, tm
     assert db.execute('SELECT COUNT(*) AS n FROM radar_operations')[0]['n'] == 2
 
 
+def test_dispatch_intents_wait_for_no_git_projection_so_gc_frees_old_checkpoints(db, tmp_path):
+    owner, cp, master = publisher(tmp_path)
+    cp['official_results']['123'] = result()
+    services = ContentDispatchServices(lambda: NOW,
+        lambda: DispatchConfiguration('owner/content', 'secret', REPOSITORY),
+        lambda *args: DispatchDelivery(http=204), lambda *a, **k: None)
+    assert dispatch_content_event(cp, cp['official_results']['123'], services=services,
+        persist=lambda state: persist_dispatch_state(owner, state, master)) == 'dispatched'
+    rows = db.execute('SELECT generation,manifest_digest,delivery_target FROM radar_operations ORDER BY generation')
+    assert [row['delivery_target'] for row in rows] == ['database_only', 'database_only']
+    assert primary_store.projection_pending(db, SOURCE) == []
+    # Once replicated, only the newest snapshot is still a root.
+    with primary_store.maintenance(db, 'replicate'):
+        documents._ack(db, SOURCE, rows[-1]['generation'])
+    documents.garbage_collect(db, exclusive=True)
+    stored = {row['digest'] for row in db.execute('SELECT digest FROM radar_objects')}
+    assert rows[0]['manifest_digest'] not in stored and rows[-1]['manifest_digest'] in stored
+
+
 def test_database_failure_never_sends_and_preserves_replayable_intent(db, tmp_path, monkeypatch):
     owner, cp, master = publisher(tmp_path)
     cp['official_results']['123'] = result()

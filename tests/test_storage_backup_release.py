@@ -11,8 +11,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, parse_qs
 
 from radar_backend.storage.backup_release import (
-    ASSET_NAMES, MARKER, BackupError, BackupReleaseClient, NoRedirect,
-    daily_backup_exists, publish_daily_backup,
+    ASSET_NAMES, MARKER, RELEASES_PER_PAGE, BackupError, BackupReleaseClient, NoRedirect,
+    daily_backup_exists, hide_public_backups, publish_daily_backup,
 )
 
 REPOSITORY = "danielet087/game-trend-radar-backend"
@@ -32,9 +32,13 @@ class Response(io.BytesIO):
 
 
 class GitHub:
-    """Stateful API: data survives a response lost after mutation commits."""
+    """Stateful API: data survives a response lost after mutation commits.
+
+    Like GitHub, a draft is only in the listing and under its id, never under its tag.
+    """
     def __init__(self):
         self.release = None
+        self.others = []
         self.requests = []
         self.assets = {}
         self.next_asset_id = 10
@@ -47,16 +51,23 @@ class GitHub:
         self.requests.append((request, timeout))
         parsed = urlsplit(request.full_url)
         method, path = request.get_method(), parsed.path
+        if method == "GET" and path.endswith("/releases"):
+            query = parse_qs(parsed.query)
+            size, page = int(query["per_page"][0]), int(query["page"][0])
+            listing = self.others + ([self.release] if self.release is not None else [])
+            return Response(deepcopy(listing[(page - 1) * size:page * size]))
         if method == "GET":
-            if self.release is None:
-                raise http_error(404)
-            return Response(deepcopy(self.release))
+            wanted = path.rsplit("/", 1)[1]
+            for release in [self.release, *self.others]:
+                if release is not None and str(release["id"]) == wanted:
+                    return Response(deepcopy(release))
+            raise http_error(404)
         if method == "POST" and path.endswith("/releases"):
             if self.release is not None:
-                raise http_error(422)
+                raise AssertionError("a second draft for the day")
             payload = json.loads(request.data)
             self.create_count += 1
-            self.release = {"id": 1, "tag_name": payload["tag_name"], "body": payload["body"],
+            self.release = {"id": 501, "tag_name": payload["tag_name"], "body": payload["body"],
                             "draft": payload["draft"], "prerelease": payload["prerelease"], "assets": []}
             if self.fail_create_once:
                 self.fail_create_once = False
@@ -83,8 +94,10 @@ class GitHub:
             self.assets.pop(asset_id, None)
             return Response(None, 204)
         if method == "PATCH":
-            self.release.update(json.loads(request.data))
-            return Response(self.release)
+            release = next(item for item in [self.release, *self.others]
+                           if item is not None and str(item["id"]) == path.rsplit("/", 1)[1])
+            release.update(json.loads(request.data))
+            return Response(release)
         raise AssertionError("unexpected request")
 
 
@@ -186,6 +199,84 @@ class BackupReleaseTests(unittest.TestCase):
         self.assertEqual(len(self.api.release["assets"]), 3)
         self.assertNotIn("DELETE", self.methods())
 
+    def test_backup_is_a_draft_from_the_first_request_to_the_receipt(self):
+        self.client().publish(self.files)
+        self.assertIs(self.api.release["draft"], True)
+        self.assertTrue(self.client().exists())
+        for request, _ in self.api.requests:
+            self.assertNotIn("/tags/", request.full_url)
+            if request.get_method() in {"POST", "PATCH"} and urlsplit(request.full_url).hostname == "api.github.com":
+                self.assertIs(json.loads(request.data)["draft"], True)
+
+    def test_a_published_backup_of_the_day_still_counts(self):
+        self.client().publish(self.files)
+        self.api.release["draft"] = False
+        self.assertTrue(self.client().exists())
+        self.assertEqual(self.client().publish(self.files)["status"], "skipped")
+
+    def test_the_draft_is_found_behind_other_releases(self):
+        self.client().publish(self.files)
+        self.api.others = [{"id": 1000 + n, "tag_name": f"radar-storage-v1-other-{n}"} for n in range(RELEASES_PER_PAGE)]
+        self.api.requests.clear()
+        self.assertTrue(self.client().exists())
+        self.assertEqual(self.methods(), ["GET", "GET"])
+
+    def test_an_empty_second_draft_never_hides_the_finished_backup(self):
+        self.client().publish(self.files)
+        empty = {"id": 0, "tag_name": TAG, "body": MARKER, "draft": True, "prerelease": False, "assets": []}
+        for other_id in (7, 9999):
+            self.api.others = [{**empty, "id": other_id}]
+            with self.subTest(other_id=other_id):
+                self.assertTrue(self.client().exists())
+                self.assertEqual(self.client().publish(self.files)["release_id"], self.api.release["id"])
+        self.assertEqual(self.api.create_count, 1)
+
+    def test_a_backup_on_request_is_a_second_draft_beside_the_days_own(self):
+        self.client().publish(self.files)
+        days_own = deepcopy(self.api.release)
+        self.api.others, self.api.release = [self.api.release], None
+        result = self.client(label="export-143005").publish(self.make_files("SELECT 'later';"))
+        self.assertEqual((result["status"], result["tag"]), ("published", TAG + "-export-143005"))
+        self.assertIs(self.api.release["draft"], True)
+        self.assertEqual(self.api.others, [days_own])
+        self.api.others = []
+        self.assertFalse(self.client().exists())  # it never stands in for the day's own backup
+        self.assertTrue(self.client(label="export-143005").exists())
+
+    def test_public_backups_become_drafts_and_nothing_else_is_touched(self):
+        self.client().publish(self.files)
+        self.api.release["draft"] = False
+        base = {"body": MARKER + "\n{}", "draft": False, "prerelease": False, "assets": []}
+        older = {**base, "id": 7, "tag_name": "radar-storage-v1-2026-10-14"}
+        untouched = [{**base, "id": 8, "tag_name": "radar-storage-v1-2026-10-13", "draft": True},
+                     {**base, "id": 9, "tag_name": "radar-storage-v1-2026-10-12", "body": "someone else's"},
+                     {**base, "id": 10, "tag_name": "v1.0"}]
+        self.api.others = deepcopy([older, *untouched])
+        self.api.requests.clear()
+        hidden = hide_public_backups(REPOSITORY, DAY, TOKEN, opener=self.api, sleep=lambda _: None)
+        self.assertEqual(sorted(hidden), ["radar-storage-v1-2026-10-14", TAG])
+        self.assertIs(self.api.release["draft"], True)
+        self.assertIs(self.api.others[0]["draft"], True)
+        self.assertEqual(self.api.others[1:], untouched)
+        self.assertEqual(self.methods(), ["GET", "PATCH", "PATCH"])
+        self.assertTrue(self.client().exists())
+        self.assertEqual(self.client().hide_public(), [])
+
+    def test_a_failed_create_is_looked_up_before_it_is_sent_again(self):
+        api = Faults([Response([]), http_error(503), Response([]), http_error(503), Response([]),
+                      http_error(503), Response([])])
+        with self.assertRaises(BackupError) as failure:
+            self.client(api).publish(self.files)
+        self.assert_safe(failure.exception)
+        self.assertEqual([request.get_method() for request, _ in api.requests],
+                         ["GET", "POST", "GET", "POST", "GET", "POST", "GET"])
+
+    def test_a_failed_listing_never_leads_to_a_create(self):
+        api = Faults([http_error(503) for _ in range(3)])
+        with self.assertRaises(BackupError):
+            self.client(api).publish(self.files)
+        self.assertEqual({request.get_method() for request, _ in api.requests}, {"GET"})
+
     def test_three_asset_names_without_completion_receipt_never_skip(self):
         self.client().publish(self.files)
         self.api.release["body"] = MARKER
@@ -244,6 +335,8 @@ class BackupReleaseTests(unittest.TestCase):
                                       (REPOSITORY, DAY, ""), (REPOSITORY, DAY, "x y")]:
             with self.subTest(repository=repository, day=day), self.assertRaises(BackupError):
                 BackupReleaseClient(repository, day, token, opener=self.api)
+        with self.assertRaises(BackupError):
+            self.client(label="export-1/../../other")
         self.assertEqual(self.api.requests, [])
 
     def test_redirect_and_auth_failures_never_follow_or_echo_response(self):

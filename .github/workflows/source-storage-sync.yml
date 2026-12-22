@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Sync all sources, retry standby, verify full bytes, or export a backup
+        description: Sync all sources, retry standby, verify full bytes, or keep an extra backup now
         type: choice
         options: [sync, replicate, verify, export]
         default: sync
@@ -75,17 +75,6 @@ jobs:
             ${{ runner.temp }}/storage-report.json
           if-no-files-found: warn
           retention-days: 7
-      - name: Downloadable fresh export when explicitly requested
-        if: success() && inputs.mode == 'export'
-        uses: actions/upload-artifact@v7
-        with:
-          name: radar-storage-fresh-export
-          path: |
-            ${{ runner.temp }}/storage-backup/radar.sql.gz
-            ${{ runner.temp }}/storage-backup/manifest.json
-            ${{ runner.temp }}/storage-backup/SHA256SUMS
-          if-no-files-found: error
-          retention-days: 1
 
   notification:
     needs: [sync]

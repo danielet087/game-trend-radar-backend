@@ -199,12 +199,16 @@ def run(args):
             report["sources"], errors = ingest(primary, local_root=args.local_sources_root)
             report["errors"].extend(errors)
         if args.mode == "export" or args.daily_backup:
+            from radar_backend.storage.backup_release import (
+                daily_backup_exists, hide_public_backups, publish_daily_backup)
+            now = datetime.now(ZoneInfo("Asia/Taipei"))
+            day = now.date().isoformat()
+            # A backup made on request is kept beside the day's own one.
+            label = now.strftime("export-%H%M%S") if args.mode == "export" else None
+            repository = os.environ.get("GITHUB_REPOSITORY", "danielet087/game-trend-radar-backend")
+            token = os.environ.get("GH_TOKEN", "")
             try:
-                from radar_backend.storage.backup_release import daily_backup_exists, publish_daily_backup
-                day = datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
-                repository = os.environ.get("GITHUB_REPOSITORY", "danielet087/game-trend-radar-backend")
-                token = os.environ.get("GH_TOKEN", "")
-                if args.publish_backup and args.mode != "export" and daily_backup_exists(repository, day, token):
+                if args.publish_backup and label is None and daily_backup_exists(repository, day, token):
                     report["backup"] = {"status": "already_verified_today"}
                 elif set(_heads(primary)) != {source_id(spec) for spec in SOURCES}:
                     raise StorageError("INCOMPLETE_BACKUP", "All configured sources must have a complete snapshot before publishing a system backup.")
@@ -213,10 +217,17 @@ def run(args):
                     report["backup"] = {"status": "passed", "restore_verified": True,
                                         "file_count": manifest["file_count"], "raw_bytes": manifest["raw_bytes"]}
                     if args.publish_backup:
-                        report["backup"]["release"] = publish_daily_backup(repository, day, token, paths)
+                        report["backup"]["release"] = publish_daily_backup(repository, day, token, paths, label=label)
                     full_replica_check = True
             except Exception as error:
                 _failure(report, "backup", error)
+            if args.publish_backup:
+                try:
+                    hidden = hide_public_backups(repository, day, token)
+                    if hidden:
+                        report["backups_hidden"] = hidden
+                except Exception as error:
+                    _failure(report, "backup_visibility", error)
         if args.mode in {"sync", "replicate"}:
             try:
                 replica = SqliteClient(args.replica_sqlite) if args.replica_sqlite else D1Client.from_env(budget_seconds=600)

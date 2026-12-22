@@ -12,6 +12,7 @@ from radar_core.publication import SubprocessGitRepository, publish_with_retry, 
 from radar_backend.domain.candidates import fresh_state
 from radar_backend.publication.steam import read_json, write_json
 from radar_backend.state.official_merge import MergeConflict, merge_json_three_way, merge_master
+from radar_backend.domain.follower_prefilter import reset_prefilter
 from radar_backend.domain.daily_schedule import TAIPEI, daily_reset_required, daily_slot, schedule_decision
 
 STATE = "data/steam_candidate_state.json"
@@ -200,9 +201,8 @@ def publish_daily_reset(root: Path, *, input_revision: str, event_name="",
         if daily_reset_required(state, day, force=effective_force):
             state = fresh_state(day, 365)
             write_json(latest_root / CATALOG, {"games": []})
-            write_json(latest_root / PREFILTER,
-                       {"version": 1, "next_index": 0, "head_next_index": 0,
-                        "complete": False, "games": {}})
+            previous = _file(latest_root, PREFILTER)
+            write_json(latest_root / PREFILTER, reset_prefilter(previous.get("value", {})))
         state.update(daily_refresh_slot=daily_slot(day), last_reset_date_taipei=day.isoformat())
         write_json(latest_root / STATE, state)
         _dashboard(latest_root, clock)

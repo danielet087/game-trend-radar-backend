@@ -59,6 +59,41 @@ def parse_bulk_counts(payload: Any, group_ids: list[int]) -> dict[int, int]:
         ) from None
 
 
+# steam-groups.com stopped adding groups on 2026-12-08 and may go away. The
+# last count it gave each group is kept across the daily reset, so a day it
+# does not answer is screened with those counts (the owner, 2026-12-21).
+SAVED_COUNTS = "saved_counts"
+# What a window hands to the next one besides its games.
+THIRD_PARTY_FIELDS = (SAVED_COUNTS, "third_party_status", "third_party_fallback")
+THIRD_PARTY_OK = "ok"
+THIRD_PARTY_FALLBACK = "fallback_saved_counts"
+
+
+def saved_group_counts(prefilter: dict[str, Any]) -> dict[str, list]:
+    """Kept counts, {short group ID: [members, last seen]}, plus any the current games measured."""
+    kept = prefilter.get(SAVED_COUNTS)
+    saved = {
+        gid: list(item) for gid, item in (kept.items() if isinstance(kept, dict) else ())
+        if isinstance(item, list) and len(item) == 2 and type(item[0]) is int and item[0] >= 0
+    }
+    games = prefilter.get("games")
+    for record in (games.values() if isinstance(games, dict) else ()):
+        if not isinstance(record, dict):
+            continue
+        gid, members = record.get("group_short_id"), record.get("third_party_followers")
+        if type(gid) is int and type(members) is int and members >= 0:
+            saved.setdefault(str(gid), [members, record.get("checked_at")])
+    return saved
+
+
+def reset_prefilter(previous: dict[str, Any]) -> dict[str, Any]:
+    """An empty screen for a new day that still knows every count seen before."""
+    value = {"version": 1, "next_index": 0, "head_next_index": 0, "complete": False, "games": {}}
+    if saved := saved_group_counts(previous):
+        value[SAVED_COUNTS] = saved
+    return value
+
+
 def pending_priorities(
     catalog: list[dict[str, Any]],
     prefilter: dict[str, Any],

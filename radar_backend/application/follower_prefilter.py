@@ -3,7 +3,34 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from radar_backend.domain.follower_prefilter import DEFAULT_BATCH_SIZE, PRIORITY_THRESHOLD
+from radar_backend.domain.follower_prefilter import (
+    DEFAULT_BATCH_SIZE, PRIORITY_THRESHOLD, SAVED_COUNTS, THIRD_PARTY_FALLBACK, THIRD_PARTY_OK,
+    saved_group_counts,
+)
+
+
+def _window_counts(client, short_ids, prefilter, saved, bulk_counts):
+    """One window's counts and whether they are the saved ones.
+
+    The saved counts stand in when the provider fails, or answers but knows
+    none of the groups it knew before. Once a day has fallen back, its later
+    windows skip the provider and its long retries. With nothing saved the
+    failure stays a failure: an empty screen would make every game unresolved.
+    """
+    known = {gid: saved[str(gid)][0] for gid in short_ids if str(gid) in saved}
+    if saved and prefilter.get("third_party_status") == THIRD_PARTY_FALLBACK:
+        return known, True
+    try:
+        counts = bulk_counts(client, short_ids)
+    except RuntimeError as error:
+        if not saved:
+            raise
+        print(f"::warning::Third-party counts unavailable ({error}); using the saved counts", flush=True)
+        return known, True
+    if known and not any(gid in counts for gid in known):
+        print("::warning::Third-party counts empty for every known group; using the saved counts", flush=True)
+        return known, True
+    return counts, False
 
 
 def scan_batch(
@@ -74,8 +101,11 @@ def scan_batch(
             sleep(request_interval)
         groups[int(row["appid"])] = group_id(client, steam_api_key, int(row["appid"]))
     short_ids = list(dict.fromkeys(g for g in groups.values() if g is not None))
-    counts = bulk_counts(client, short_ids)
+    saved_counts = saved_group_counts(prefilter)
+    counts, fallback = _window_counts(client, short_ids, prefilter, saved_counts, bulk_counts)
     stamp = clock_stamp()
+    if not fallback:
+        saved_counts.update({str(gid): [members, stamp] for gid, members in counts.items()})
     staged = {}
     priority_count = 0
     missing_count = 0
@@ -100,6 +130,16 @@ def scan_batch(
             previous["scheduling_band"] = "unresolved"
     saved.update(repaired)
     saved.update(staged)
+    if saved_counts:
+        prefilter[SAVED_COUNTS] = saved_counts
+    prefilter["third_party_status"] = THIRD_PARTY_FALLBACK if fallback else THIRD_PARTY_OK
+    if fallback:
+        report = prefilter.get("third_party_fallback") or {"windows": 0, "cached": 0, "unresolved": 0}
+        report = {"windows": report["windows"] + 1,
+                  "cached": report["cached"] + len(window) - missing_count,
+                  "unresolved": report["unresolved"] + missing_count}
+        prefilter["third_party_fallback"] = report
+        print("THIRD_PARTY_FALLBACK", *(f"{name}={value}" for name, value in report.items()), flush=True)
     prefilter["bulk_parser_version"] = 2
     prefilter["version"] = 1
     prefilter["threshold"] = priority_threshold

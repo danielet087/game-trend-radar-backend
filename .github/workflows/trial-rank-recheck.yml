@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: python -m pip install --disable-pip-version-check -r requirements-core.txt requests
+      - run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
       - run: python -m radar_core.storage.primary hydrate --root . --source danielet087/game-trend-radar-backend@main
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}

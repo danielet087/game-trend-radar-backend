@@ -200,6 +200,46 @@ class PrimaryStoreTests(unittest.TestCase):
         self.assertEqual(report["errors"], [])
         self.assertEqual(replica.execute("SELECT evidence_id FROM radar_evidence")[0]["evidence_id"], "later-proof")
 
+    def test_incremental_passes_leave_the_same_standby_as_full_passes(self):
+        self.activate()
+        light, complete = SqliteClient(), SqliteClient()
+        for replica in (light, complete):
+            self.addCleanup(replica.close)
+            d.initialize(replica)
+
+        def both():
+            same = SqliteClient()  # Each standby copies the same moment of the primary.
+            self.addCleanup(same.close)
+            self.c.connection.backup(same.connection)
+            self.assertEqual(d.sync_replica(same, complete, full=True)["errors"], [])
+            self.assertEqual(d.sync_replica(self.c, light, full=False)["errors"], [])
+
+        both()
+        p.pin_evidence(self.c, self.source, revision=self.initial["manifest_digest"],
+                       paths=["data/a.json"], evidence_id="proof")
+        self.write(projection_required=False)
+        both()
+        # A receipt without new bytes keeps the generation the standby already has.
+        self.write("two", generation=2, projection_required=False)
+        both()
+        p.release_evidence(self.c, "proof")
+        self.write("three", generation=2, projection_required=False)
+        both()
+        for table in ("radar_sources", "radar_revisions", *p._METADATA_TABLES):
+            columns = ",".join(sorted({row["name"] for row in light.execute(f"PRAGMA table_info({table})")}
+                                      - set(p._PROOF_COLUMNS)))
+            query = f"SELECT {columns} FROM {table} ORDER BY {columns}"
+            self.assertEqual(light.execute(query), complete.execute(query), table)
+        self.assertEqual(light.execute("SELECT COUNT(*) AS n FROM radar_operations")[0]["n"], 3)
+        self.assertEqual(d.read_snapshot(light, self.source), d.read_snapshot(self.c, self.source))
+
+    def test_cleanup_finds_waiting_receipts_without_scanning_all_of_them(self):
+        p.index_waiting_projections(self.c)
+        p.index_waiting_projections(self.c)
+        plan = self.c.execute("EXPLAIN QUERY PLAN SELECT manifest_digest FROM radar_operations "
+                              "WHERE delivery_target='git' AND projection_git_revision IS NULL")
+        self.assertIn("radar_operations_waiting", plan[0]["detail"])
+
     def test_legacy_evidence_is_exact_idempotent_and_survives_cutover_recovery(self):
         files = {"data/twitch_tracking.json": b'{"id":103582791475572379}\n',
                  "data/twitch_steam_discovery.json": ' {"證據":"固定版本"}\r\n'.encode()}

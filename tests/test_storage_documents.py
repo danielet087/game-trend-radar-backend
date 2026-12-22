@@ -181,6 +181,46 @@ class StorageDocumentsTests(unittest.TestCase):
         self.assertEqual(report["events_acked"], 1)
         self.assertEqual(store.read_snapshot(self.replica, self.source), (newest, updated))
 
+    def test_replication_downloads_only_what_the_standby_lacks(self):
+        self.publish()
+        store.sync_replica(self.primary, self.replica)
+        updated = {**self.files, "data/new.json": b'{"new":true}'}
+        newest = self.publish("b", updated, captured="2026-10-15T09:01:00Z")
+        downloaded = set()
+
+        def record(sql, params):
+            if sql.startswith("SELECT digest,payload FROM radar_chunks"):
+                downloaded.update(params)
+
+        for full in (False, True):
+            report = store.sync_replica(InterceptClient(self.primary, before=record), self.replica, full=full)
+            self.assertEqual(report["errors"], [])
+        unchanged = store._get_objects(self.primary, {store._sha(raw) for raw in self.files.values()})
+        new = store._get_objects(self.primary, {store._sha(updated["data/new.json"])})
+        self.assertTrue(store._chunk_ids(new) <= downloaded)
+        self.assertTrue(downloaded.isdisjoint(store._chunk_ids(unchanged)))
+        self.assertEqual(store.read_snapshot(self.replica, self.source), (newest, updated))
+
+    def test_a_standby_changed_while_the_primary_is_read_is_left_alone(self):
+        self.publish()
+        store.sync_replica(self.primary, self.replica)
+        newest = self.publish("b", {"data/new.json": b"new"}, captured="2026-10-15T09:01:00Z")
+        interrupted = False
+
+        def use_standby(sql, params):
+            nonlocal interrupted
+            if sql.startswith("SELECT digest,payload FROM radar_chunks") and not interrupted:
+                interrupted = True
+                store.garbage_collect(self.replica, exclusive=True, replica_mode=True)
+
+        report = store.sync_replica(InterceptClient(self.primary, before=use_standby), self.replica)
+        self.assertTrue(interrupted)
+        self.assertEqual(report["errors"], [{"source_id": self.source, "code": "STALE_GENERATION"}])
+        self.assertEqual(report["events_pending"], 1)
+        self.assertEqual(store.read_snapshot(self.replica, self.source)[1], self.files)
+        self.assertEqual(store.sync_replica(self.primary, self.replica)["status"], "passed")
+        self.assertEqual(store.read_snapshot(self.replica, self.source)[0], newest)
+
     def test_new_evidence_replicates_without_a_new_head_and_is_then_reused(self):
         from radar_core.storage import primary_store
         head = self.publish()
@@ -372,6 +412,24 @@ class StorageDocumentsTests(unittest.TestCase):
         self.replica.execute("DELETE FROM radar_chunks WHERE digest=?", (digest,))
         self.code("MISSING_CHUNK", lambda: store.garbage_collect(self.replica, exclusive=True, replica_mode=True))
 
+    def test_primary_cleanup_skips_payloads_but_the_daily_export_detects_corruption(self):
+        self.publish()
+        data_chunks = store._chunk_ids(store._get_objects(
+            self.primary, {store._sha(raw) for raw in self.files.values()}))
+
+        def reject_data_payload(sql, params):
+            if sql.startswith("SELECT digest,payload FROM radar_chunks"):
+                self.assertTrue(data_chunks.isdisjoint(params))
+
+        report = store.garbage_collect(InterceptClient(self.primary, before=reject_data_payload), exclusive=True)
+        self.assertEqual(report["verification"], "references")
+        self.primary.execute("UPDATE radar_chunks SET payload=? WHERE digest=?",
+                             (base64.b64encode(b"damaged").decode(), min(data_chunks)))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "export.sqlite"
+            self.code("CORRUPT_CHUNK", lambda: store.export_sqlite(self.primary, path))
+            self.assertFalse(path.exists())
+
     def test_export_restores_current_raw_bytes_and_sql_dump(self):
         self.publish()
         store.sync_replica(self.primary, self.replica)
@@ -392,6 +450,27 @@ class StorageDocumentsTests(unittest.TestCase):
             self.assertEqual(store.read_snapshot(recovered, self.source), (newest, self.files))
             self.assertEqual(store.read_snapshot(recovered, "second@main")[1], {"foo.json": b"{\n}\n"})
             self.code("EXPORT_EXISTS", lambda: store.export_sqlite(self.primary, path))
+
+    def test_collectors_can_publish_while_the_backup_downloads(self):
+        first = self.publish()
+        published = False
+
+        def publish_during_download(sql, params):
+            nonlocal published
+            if sql.startswith("SELECT digest,payload FROM radar_chunks") and not published:
+                published = True
+                self.assertEqual(self.primary.execute(
+                    "SELECT expires_at FROM radar_leases WHERE name='global'")[0]["expires_at"], 0)
+                self.publish("b", {"data/new.json": b"new"}, captured="2026-10-15T09:01:00Z")
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "export.sqlite"
+            store.export_sqlite(InterceptClient(self.primary, before=publish_during_download), path)
+            restored = SqliteClient(path)
+            self.addCleanup(restored.close)
+            self.assertTrue(published)
+            self.assertEqual(store.read_snapshot(restored, self.source), (first, self.files))
+        self.assertEqual(store.read_snapshot(self.primary, self.source)[0]["generation"], 2)
 
     def test_export_rejects_changed_heads(self):
         self.publish()

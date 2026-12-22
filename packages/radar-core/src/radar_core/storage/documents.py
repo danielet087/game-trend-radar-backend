@@ -301,22 +301,26 @@ def _manifest_objects(manifests, roots):
     return roots | {entry["digest"] for root in roots for entry in manifests[root].values()}
 
 
-def _verify_manifest_lengths(manifests, objects):
+def _verify_manifest_lengths(manifests, objects, held=frozenset()):
     for files in manifests.values():
         for entry in files.values():
-            if objects[entry["digest"]]["raw_bytes"] != entry["raw_bytes"]:
+            if (entry["digest"] not in held
+                    and objects[entry["digest"]]["raw_bytes"] != entry["raw_bytes"]):
                 _error("CORRUPT_MANIFEST", "A manifest byte count disagrees with its object.")
 
 
-def _graph(client, roots):
-    """Download and verify each reachable chunk once across all supplied heads."""
+def _graph(client, roots, held=frozenset()):
+    """Download and verify each reachable chunk once across all supplied heads.
+
+    ``held`` names objects a standby already keeps; they are not read again.
+    """
     roots = set(roots)
     manifests, objects, chunks = _read_manifests(client, roots)
-    objects.update(_get_objects(client, _manifest_objects(manifests, roots) - roots))
+    objects.update(_get_objects(client, _manifest_objects(manifests, roots) - roots - held))
     chunks.update(_get_chunks(client, _chunk_ids(objects) - set(chunks)))
     for digest in objects.keys() - roots:
         _decode(objects[digest], chunks)
-    _verify_manifest_lengths(manifests, objects)
+    _verify_manifest_lengths(manifests, objects, held)
     return manifests, objects, chunks
 
 
@@ -441,12 +445,35 @@ def _ack(client, source_id, generation):
         RETURNING source_id,generation""", (_now(), *proof(client), source_id, generation))
 
 
-def sync_replica(primary: SqlClient, replica: SqlClient, max_events=100) -> dict:
+def _held_objects(replica, head):
+    """Objects a visible standby head keeps.
+
+    They were verified before that head was published, and GC protects them for
+    as long as it stays the head.
+    """
+    if not head:
+        return frozenset()
+    roots = {head["manifest_digest"]}
+    manifests, _, _ = _read_manifests(replica, roots)
+    return _manifest_objects(manifests, roots)
+
+
+def _still_held(lease, fence):
+    if lease.fence != fence + 1:
+        _error("STALE_GENERATION", "Another writer used the standby while its update was being read.")
+
+
+def sync_replica(primary: SqlClient, replica: SqlClient, max_events=100, *, full=True) -> dict:
     """Replay a bounded capture; later publications belong to the next pass.
 
     The target heads and event selection share one primary lease. A collector
     may publish while D1 is being copied, so pending events after this capture
     must not turn an otherwise verified pass into a moving-target failure.
+
+    The standby is read first, without the primary lease, so only what it lacks
+    is downloaded. ``full=False`` also reads only the receipts written since the
+    standby's last copy; a daily full pass compares every row. A pass that moved a
+    head but failed on the receipts leaves a gap only a full pass fills.
     """
     if type(max_events) is not int or not 1 <= max_events <= 10000:
         _error("INVALID_EVENT_LIMIT", "Replication requires an event limit between 1 and 10000.")
@@ -457,20 +484,28 @@ def sync_replica(primary: SqlClient, replica: SqlClient, max_events=100) -> dict
             "SELECT COUNT(*) AS count FROM radar_outbox WHERE acked_at IS NULL")[0]["count"]
         events = primary.execute("""SELECT * FROM radar_outbox WHERE acked_at IS NULL
             ORDER BY captured_at,source_id,generation LIMIT ?""", (max_events,))
+    # A receipt takes its source's current generation, so any the standby lacks
+    # is at or after the generation it had when this pass began.
+    copied = {head["source_id"]: 0 for head in target_heads}
+    copied.update((head["source_id"], head["generation"]) for head in _heads(replica))
     latest = {}
     for event in events:
         if event["generation"] > latest.get(event["source_id"], {}).get("generation", 0):
             latest[event["source_id"]] = event
-    report = {"status": "passed", "sources_synced": 0, "events_acked": 0, "errors": [],
+    report = {"status": "passed", "full": full, "sources_synced": 0, "events_acked": 0, "errors": [],
               "target_heads": target_heads, "events_pending_at_start": events_at_start,
               "events_selected": len(events)}
     for source_id, event in latest.items():
         target = {key: event[key] for key in
                   ("source_id", "revision", "manifest_digest", "generation", "captured_at")}
         try:
+            with maintenance(replica, "read") as lease:
+                fence = lease.fence
+                held = _held_objects(replica, _head(replica, source_id))
             with maintenance(primary, "read"):
-                _, objects, chunks = _graph(primary, [target["manifest_digest"]])
-            with maintenance(replica, "replicate"):
+                _, objects, chunks = _graph(primary, [target["manifest_digest"]], held)
+            with maintenance(replica, "replicate") as lease:
+                _still_held(lease, fence)
                 target = _replicate_one(primary, replica, source_id, target, objects, chunks)
             # Acknowledgement only follows verified server readback and head CAS.
             report["events_acked"] += len(_ack(primary, source_id, target["generation"]))
@@ -480,19 +515,18 @@ def sync_replica(primary: SqlClient, replica: SqlClient, max_events=100) -> dict
     # Pins, activation and projection ACKs can change without a new source head.
     # They therefore need an independent durable maintenance sweep.
     try:
-        from .primary_store import metadata_roots, metadata_snapshot, install_metadata
+        from .primary_store import metadata_roots, metadata_since, metadata_snapshot, install_metadata
+        with maintenance(replica, "read") as lease:
+            fence = lease.fence
+            existing = metadata_snapshot(replica) if full else metadata_since(replica, {})
+            protected = metadata_roots(existing) | {head["manifest_digest"] for head in _heads(replica)}
         with maintenance(primary, "read"):
-            metadata = metadata_snapshot(primary)
-            roots = metadata_roots(metadata)
-            manifests, objects, chunks = _graph(primary, roots)
-        with maintenance(replica, "replicate"):
-            existing_metadata = metadata_snapshot(replica)
-            protected = metadata_roots(existing_metadata) | {
-                head["manifest_digest"] for head in _heads(replica)
-            }
-            verified = _manifest_objects(manifests, roots & protected)
-            _replicate_objects(replica, objects, chunks, objects.keys() - verified)
-            install_metadata(replica, metadata, replica=True, existing=existing_metadata)
+            metadata = metadata_snapshot(primary) if full else metadata_since(primary, copied)
+            _, objects, chunks = _graph(primary, metadata_roots(metadata) - protected)
+        with maintenance(replica, "replicate") as lease:
+            _still_held(lease, fence)
+            _replicate_objects(replica, objects, chunks, objects.keys())
+            install_metadata(replica, metadata, replica=True, existing=existing)
     except StorageError as error:
         report["errors"].append({"source_id": "metadata", "code": error.code})
     # Count each captured source boundary independently of wall-clock times:
@@ -534,14 +568,7 @@ def _replicate_one(primary, replica, source_id, target, objects, chunks):
                 _error("REPLICA_CONFLICT", "Replica history differs from the authoritative event.")
         _graph(replica, [existing["manifest_digest"]])
         return existing
-    verified = set()
-    if existing:
-        # A visible replica head was verified before publication. Its immutable
-        # objects stay protected by GC for as long as this lease holds the head.
-        roots = {existing["manifest_digest"]}
-        manifests, _, _ = _read_manifests(replica, roots)
-        verified = _manifest_objects(manifests, roots)
-    _replicate_objects(replica, objects, chunks, objects.keys() - verified)
+    _replicate_objects(replica, objects, chunks, objects.keys() - _held_objects(replica, existing))
     _advance(replica, target, existing["generation"] if existing else 0, writer_kind="replica")
     return target
 
@@ -572,8 +599,8 @@ def garbage_collect(client: SqlClient, *, max_delete=10000, replica_mode=False,
     database lease enforces exclusion across repositories and active uploaders.
     On the primary retain every unacknowledged manifest; on the replica its local
     trigger events are not an upstream queue and only current heads are roots.
-    Standby cleanup checks manifest hashes, object lengths, and chunk presence.
-    The daily standby audit separately validates the actual payload bytes.
+    Cleanup checks manifest hashes, object lengths, and chunk presence. The daily
+    export (primary) and audit (standby) validate the actual payload bytes.
     """
     if exclusive is not True:
         _error("EXCLUSIVE_ACCESS_REQUIRED", "Garbage collection requires the explicit maintenance request.")
@@ -586,10 +613,7 @@ def garbage_collect(client: SqlClient, *, max_delete=10000, replica_mode=False,
     if not replica_mode:
         roots.update(row["manifest_digest"] for row in client.execute(
             "SELECT manifest_digest FROM radar_outbox WHERE acked_at IS NULL"))
-    if replica_mode:
-        manifests, _, _ = _read_manifests(client, roots)
-    else:
-        manifests, _, _ = _graph(client, roots)
+    manifests, _, _ = _read_manifests(client, roots)
     reachable = _manifest_objects(manifests, roots)
     objects = {row["digest"]: row for row in client.execute(
         "SELECT digest,raw_bytes,chunk_digests_json FROM radar_objects")}
@@ -624,7 +648,7 @@ def garbage_collect(client: SqlClient, *, max_delete=10000, replica_mode=False,
         RETURNING source_id,generation""", (max_delete,))
     _delete_digests(client, "radar_objects", doomed_objects)
     _delete_digests(client, "radar_chunks", doomed_chunks)
-    return {"status": "passed", "verification": "references" if replica_mode else "full",
+    return {"status": "passed", "verification": "references",
             "objects_deleted": len(doomed_objects),
             "chunks_deleted": len(doomed_chunks), "events_deleted": len(removed_events),
             "objects_retained": len(remaining), "chunks_retained": len(chunks) - len(doomed_chunks),
@@ -654,7 +678,6 @@ def _delete_digests(client, table, digests):
     _run(client, statements)
 
 
-@_leased("read")
 def export_sqlite(client: SqlClient, path) -> dict:
     """Export verified current heads and their complete graph as portable SQLite.
 
@@ -665,21 +688,24 @@ def export_sqlite(client: SqlClient, path) -> dict:
     destination = Path(path)
     if destination.exists():
         _error("EXPORT_EXISTS", "Refusing to overwrite an existing SQLite export.")
-    heads = _heads(client)
-    from .primary_store import retained_roots, metadata_snapshot, install_metadata
-    metadata = metadata_snapshot(client)
-    roots = {head["manifest_digest"] for head in heads} | retained_roots(client)
+    from .primary_store import maintenance, metadata_roots, metadata_snapshot, install_metadata
+    with maintenance(client, "read"):
+        heads = _heads(client)
+        metadata = metadata_snapshot(client)
+        revisions = client.execute("SELECT * FROM radar_revisions ORDER BY source_id,revision")
+        current_events = {}
+        for head in heads:
+            rows = client.execute("SELECT * FROM radar_outbox WHERE source_id=? AND generation=?",
+                                  (head["source_id"], head["generation"]))
+            if len(rows) != 1:
+                _error("MISSING_EVENT", "A source head has no atomic publication event.")
+            current_events[head["source_id"]] = rows[0]
+        if _heads(client) != heads:
+            _error("STALE_GENERATION", "Source heads changed during export; retry the complete export.")
+    # Stored bytes never change, and only this workflow's cleanup removes them.
+    # Collectors therefore need not wait for the download; a missing chunk fails.
+    roots = {head["manifest_digest"] for head in heads} | metadata_roots(metadata)
     _, objects, chunks = _graph(client, roots)
-    revisions = client.execute("SELECT * FROM radar_revisions ORDER BY source_id,revision")
-    current_events = {}
-    for head in heads:
-        rows = client.execute("SELECT * FROM radar_outbox WHERE source_id=? AND generation=?",
-                              (head["source_id"], head["generation"]))
-        if len(rows) != 1:
-            _error("MISSING_EVENT", "A source head has no atomic publication event.")
-        current_events[head["source_id"]] = rows[0]
-    if _heads(client) != heads:
-        _error("STALE_GENERATION", "Source heads changed during export; retry the complete export.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     output = None
     try:

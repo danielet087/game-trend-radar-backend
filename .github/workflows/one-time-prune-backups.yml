@@ -1,0 +1,31 @@
+name: One-time - delete old daily backups
+
+# The owner starts this by hand, once (agreed 2026-12-22). What is kept and what
+# goes is a fixed list in scripts/one_time_prune_backups.py. No schedule.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: list only shows what would go; delete cannot be undone
+        type: choice
+        options: [list, delete]
+        default: list
+
+permissions:
+  contents: write
+concurrency:
+  group: one-time-prune-backups
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ inputs.action }}
+          PYTHONUNBUFFERED: '1'
+        run: python3 -m scripts.one_time_prune_backups "$ACTION"

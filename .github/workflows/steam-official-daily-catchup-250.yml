@@ -143,7 +143,7 @@ jobs:
           SCHEDULE_TARGET_SLOT: ${{ inputs.target_slot }}
         run: python -m scripts.external_schedule --workflow official-followers
 
-      - name: Fetch up to 7 official counts (147 a day), Twitch first, with >=30s pacing
+      - name: Fetch up to 8 official counts (168 a day), Twitch first, with >=30s pacing
         if: steps.query_window.outputs.proceed == 'true'
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
@@ -152,9 +152,9 @@ jobs:
           CONTENT_BACKEND_TOKEN: ${{ secrets.CONTENT_BACKEND_TOKEN }}
           # Spread the official requests over the 21 hourly rounds instead of
           # spending the shared Steam Community budget in the first few. Since
-          # 2026-11-20 (owner): at most 6 per round, 120 a Taipei day. 2026-12-21 (owner): 7 per round, 147 a day, one small step (back to 6/120 on any 429).
-          REQUEST_LIMIT: "7"
-          DAILY_LIMIT: "147"
+          # 2026-11-20 (owner): at most 6 per round, 120 a Taipei day. 2026-12-21 (owner): 7 per round, 147 a day, one small step. 2026-12-22 (owner): 8 per round, 168 a day (back to 7/147 on any 429).
+          REQUEST_LIMIT: "8"
+          DAILY_LIMIT: "168"
           SCHEDULE_TRIGGER_SOURCE: ${{ inputs.trigger_source }}
           SKIP_COOLDOWN: ${{ github.event_name == 'workflow_dispatch' && inputs.trigger_source == 'manual' && inputs.skip_cooldown || false }}
         run: |
@@ -270,4 +270,4 @@ jobs:
         with:
           workflow-key: steam-official-daily-catchup-250.yml
           job-name: follower-catchup
-          completion-step: "Fetch up to 7 official counts (147 a day), Twitch first, with >=30s pacing"
+          completion-step: "Fetch up to 8 official counts (168 a day), Twitch first, with >=30s pacing"

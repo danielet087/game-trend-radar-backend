@@ -163,6 +163,13 @@ chunk payload 達 300 MiB 時，workflow 會在報告和 Actions 標註容量警
 - 手動執行預設只產生報告；勾選 `apply` 才刪除，且不受 200 筆上限限制。
 - 2026-11-16 首次清理釋放 10/16～11/13 的 501 筆，預估回收約 195 MB 編碼後 chunk。
 
+### 等待發布的紀錄
+
+登記成要送 Git（`delivery_target='git'`）又沒有回條的 operations，GC 會一直保留它的整份快照。
+2026-12-09 本來源停止 Git 投影後，`steam-content-*` 仍這樣登記，每次派送多留兩份 checkpoint
+（12-22 一晚約 85 MB）。2026-12-22 起改為 `database_only`；舊紀錄用手動的
+`storage-release-projections.yml` 改記，預設只報告，`apply` 要填報告裡的筆數。
+
 ## 正式切換（2026-10-16 完成）
 
 切換由 `Coordinate database primary cutover`（`database-primary-control.yml`，改設定檔時由 push 觸發）

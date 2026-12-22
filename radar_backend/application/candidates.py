@@ -22,6 +22,7 @@ from radar_backend.domain.candidates import (
     official_request_budget, prefilter_complete, prescreen_window_complete,
     priority_rows, public_candidate_rows,
 )
+from radar_backend.domain.follower_prefilter import THIRD_PARTY_FIELDS
 from radar_backend.domain.store_fact_releases import apply_store_fact_releases
 
 LOG = logging.getLogger(__name__)
@@ -187,13 +188,15 @@ def run_prefilter_phase(
     if head < head_limit:
         subset = rows[:head_limit]
         temporary = {"version": 1, "next_index": head,
-                     "complete": False, "games": {}}
+                     "complete": False, "games": {},
+                     **{name: pre[name] for name in THIRD_PARTY_FIELDS if name in pre}}
         info = runtime.sources.scan_batch(
             subset, temporary, steam_api_key=key, initial_index=0,
             limit=args.prefilter_batch_size,
             request_interval=args.prefilter_request_interval,
         )
         pre["games"].update(temporary["games"])
+        pre.update({name: temporary[name] for name in THIRD_PARTY_FIELDS if name in temporary})
         pre["head_next_index"] = int(info["next_index"])
     elif int(pre.get("next_index", 0)) < len(rows):
         info = runtime.sources.scan_batch(

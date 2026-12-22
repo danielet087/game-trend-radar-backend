@@ -137,8 +137,8 @@ def latest_official_observations(*sources, now):
 # day); ACCEPTED_REFRESH_DAYS applies only when no release day is known.
 ACCEPTED_REFRESH_DAYS = 1
 NEAR_THRESHOLD_DAYS = 2        # third-party >= 4,000 but official still below 5,000
-APPROACHING_DAYS = 3           # official or third-party 3,000-4,999
-LOW_BACKSTOP_DAYS = 90         # below 3,000 with no third-party signal
+APPROACHING_DAYS = 3           # official or third-party 3,000-4,999, or a top wishlist rank
+LOW_BACKSTOP_DAYS = 90         # below 3,000 with no third-party or wishlist-rank signal
 # Requests go first to games that can cross 5,000 (a count of 3,000 or more,
 # official or third-party), then to first measurements without a third-party
 # count, then to the 90-day backstop of small games.
@@ -151,20 +151,25 @@ DAILY_SOURCES = frozenset({"fresh_daily_prefilter_unresolved", "fresh_daily_pref
                            WISHLIST_TOP_SOURCE})
 
 
-def official_refresh_days(followers, third_party_followers=None):
-    """Recheck cadence for one official count; the daily third-party count accelerates it."""
+def official_refresh_days(followers, third_party_followers=None, top_ranked=False):
+    """Recheck cadence for one official count; the daily third-party count accelerates it.
+
+    So does a fresh wishlist rank within PRIORITY_RANK_LIMIT: the third-party
+    counts froze on 2026-12-08, and on 2026-12-21 all 28 official checks at
+    that rank were 3,000 or more.
+    """
     third = third_party_followers if queue_checked_numeric(third_party_followers) else None
     if followers >= 5000:
         return ACCEPTED_REFRESH_DAYS
     if third is not None and third >= 4000:
         return NEAR_THRESHOLD_DAYS
-    if followers >= 3000 or (third is not None and third >= 3000):
+    if followers >= 3000 or (third is not None and third >= 3000) or top_ranked:
         return APPROACHING_DAYS
     return LOW_BACKSTOP_DAYS
 
 
 def official_refresh_due(observation, now, *, third_party_followers=None, group_id64=None,
-                         release_date=None):
+                         release_date=None, top_ranked=False):
     """Accepted counts follow the growth cadence; others keep 2/3/90-day freshness."""
     if observation is None:
         return True
@@ -175,7 +180,7 @@ def official_refresh_due(observation, now, *, third_party_followers=None, group_
     if observation.followers >= 5000 and release_date is not None:
         return follower_cadence.due(release_date, checked.astimezone(TAIPEI).date(),
                                     now.astimezone(TAIPEI).date())
-    days = official_refresh_days(observation.followers, third_party_followers)
+    days = official_refresh_days(observation.followers, third_party_followers, top_ranked)
     return now - checked >= timedelta(days=days)
 
 
@@ -369,7 +374,7 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
                     continue
                 if not official_refresh_due(observation, refresh_deadline,
                         third_party_followers=followers, group_id64=new["group_id64"],
-                        release_date=release_day):
+                        release_date=release_day, top_ranked=top_ranked):
                     continue
                 rechecks.add(aid)
                 prior_result = cp["official_results"].get(aid) or {}

@@ -50,7 +50,7 @@ def page_shows_release(repo, release):
     tag = quote(release["tag_name"])
     pages = [subprocess.run(["curl", "-sL", "--fail", f"https://github.com/{repo}/releases/{path}/{tag}"], check=True, capture_output=True, text=True).stdout
              for path in ("tag", "expanded_assets")]
-    marks = [f"releases/download/{tag}/", "released this", *(a["name"] for a in release["assets"])]
+    marks = [f"releases/download/{tag}/", "released this"]  # GitHub's own page links a manifest.json too
     return any(mark in page for page in pages for mark in marks)
 
 

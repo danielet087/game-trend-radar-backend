@@ -10,27 +10,30 @@ from radar_backend.domain.follower_prefilter import (
 
 
 def _window_counts(client, short_ids, prefilter, saved, bulk_counts):
-    """One window's counts and whether they are the saved ones.
+    """One window's counts, and the provider's own among them (None: only saved ones).
 
-    The saved counts stand in when the provider fails, or answers but knows
+    A provider nobody maintains can break halfway: a group it forgot, or one
+    that lost more than half its members at once, keeps its saved count. The
+    saved counts stand in for all when the provider fails, or answers but has
     none of the groups it knew before. Once a day has fallen back, its later
     windows skip the provider and its long retries. With nothing saved the
     failure stays a failure: an empty screen would make every game unresolved.
     """
     known = {gid: saved[str(gid)][0] for gid in short_ids if str(gid) in saved}
     if saved and prefilter.get("third_party_status") == THIRD_PARTY_FALLBACK:
-        return known, True
+        return known, None
     try:
         counts = bulk_counts(client, short_ids)
     except RuntimeError as error:
         if not saved:
             raise
         print(f"::warning::Third-party counts unavailable ({error}); using the saved counts", flush=True)
-        return known, True
-    if known and not any(gid in counts for gid in known):
+        return known, None
+    accepted = {gid: members for gid, members in counts.items() if members * 2 >= known.get(gid, 0)}
+    if known and not any(gid in accepted for gid in known):
         print("::warning::Third-party counts empty for every known group; using the saved counts", flush=True)
-        return known, True
-    return counts, False
+        return known, None
+    return {**known, **accepted}, accepted
 
 
 def scan_batch(
@@ -102,10 +105,10 @@ def scan_batch(
         groups[int(row["appid"])] = group_id(client, steam_api_key, int(row["appid"]))
     short_ids = list(dict.fromkeys(g for g in groups.values() if g is not None))
     saved_counts = saved_group_counts(prefilter)
-    counts, fallback = _window_counts(client, short_ids, prefilter, saved_counts, bulk_counts)
-    stamp = clock_stamp()
+    counts, accepted = _window_counts(client, short_ids, prefilter, saved_counts, bulk_counts)
+    stamp, fallback = clock_stamp(), accepted is None
     if not fallback:
-        saved_counts.update({str(gid): [members, stamp] for gid, members in counts.items()})
+        saved_counts.update({str(gid): [members, stamp] for gid, members in accepted.items()})
     staged = {}
     priority_count = 0
     missing_count = 0

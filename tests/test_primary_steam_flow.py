@@ -269,4 +269,5 @@ def test_growth_reads_the_catalog_snapshot_and_runs_the_builder_from_a_code_chec
     names = [step.get('name') for step in steps]
     publish = next(step for step in steps if step.get('id') == 'publish')
     assert names.index(code['name']) < names.index(publish['name'])
-    assert '${{ steps.catalog.outputs.revision }}' in publish['run']
+    assert publish['env']['INPUT_REVISION'] == '${{ steps.catalog.outputs.revision }}'
+    assert '--input-revision "$INPUT_REVISION"' in publish['run']

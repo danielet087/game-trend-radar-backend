@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 TAIPEI = ZoneInfo("Asia/Taipei")
 
 RANK_PATH = "data/steam_wishlist_rank.json"
-# Games ranked this high are checked right after the likely >= 3,000 tier.
+# Games ranked this high get a first check whatever their third-party count.
 PRIORITY_RANK_LIMIT = 2000
 # An older or missing snapshot never pushes anything back; the queue keeps
 # its previous order until a fresh rank arrives.

@@ -255,6 +255,17 @@ def test_source_times_batch_whitelist_and_runtime_constants_are_projected():
     assert 'private' not in result['batch']
 
 
+@pytest.mark.parametrize('batch,shown', [
+    ({'daily_request_limit': 147}, 147), ({'daily_request_limit': None}, None),  # a run without a day limit
+    ({'request_limit': 7}, None),                                                # recorded before the field existed
+    (None, None),
+])
+def test_the_day_limit_is_shown_once_a_run_recorded_it(batch, shown):
+    cp = checkpoint(row())
+    cp['scheduler_batch'] = batch
+    assert project(cp)['summary'].get('daily_request_limit') == shown
+
+
 @pytest.mark.parametrize('batch', [None, 'invalid', [], 17])
 def test_non_dict_scheduler_batch_projects_none(batch):
     cp = checkpoint()

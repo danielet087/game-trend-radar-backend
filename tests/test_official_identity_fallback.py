@@ -279,6 +279,7 @@ def test_hourly_batch_stops_at_the_daily_limit(tmp_path, used, expected, stop):
     checkpoint, report = run_batch(tmp_path, prior, session)
     assert len(session.sent) == expected
     assert report["stop_reason"] == stop
+    assert checkpoint["scheduler_batch"]["daily_request_limit"] == 40  # also when nothing was sent
     assert checkpoint[state.DAILY_REQUESTS_FIELD] == {"date": "2026-11-19", "requests": used + expected}
 
 

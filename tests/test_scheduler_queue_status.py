@@ -60,6 +60,31 @@ def test_projection_matches_official_order_without_mutating_source_inputs():
     assert source == original
 
 
+def test_a_game_refused_on_two_days_is_listed_with_what_steam_said_until_it_answers():
+    def failed(appid, hours_ago, http=403, **said):
+        return {"appid": appid, "when_taipei": (NOW - timedelta(hours=hours_ago)).isoformat(),
+                "http": http, "status": "access_or_server_error", **said}
+    cp = checkpoint()
+    cp["attempt_events"] = [
+        failed(123, 73, response_message="Old"),
+        failed(123, 3, content_type="text/html", response_message="Sorry! / Private group"),
+        failed(123, 2, http=503), failed(124, 1),  # 124 was refused once: only its own retry is due
+    ]
+    cp["next_request_after_taipei"] = (NOW + timedelta(hours=23)).isoformat()
+    source = inputs(cp, *current_daily(123, 124, 125))
+
+    status = exporter.build_status(*source, now=NOW)
+
+    [game] = status["refused_games"]
+    assert (game["appid"], game["name"], game["group_id64"]) == (123, "Daily candidate", worker.group_to_gid(123))
+    assert game["refused_days"] == ["2026-09-29", "2026-10-02"]
+    assert (game["http"], game["content_type"], game["message"]) == (403, "text/html", "Sorry! / Private group")
+    assert (status["cooldown"]["active"], status["cooldown"]["reason"]) == (True, "steam_http_403")
+
+    cp["attempt_events"].append({"appid": 123, "when_taipei": NOW.isoformat(), "http": 200, "status": "ok"})
+    assert exporter.build_status(*source, now=NOW)["refused_games"] == []
+
+
 def test_daily_counts_and_cooldown_change_with_actual_official_results():
     cp = checkpoint([twitch_candidate(123), twitch_candidate(124),
                      twitch_candidate(126), ordinary_candidate(999)])

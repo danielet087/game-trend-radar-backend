@@ -65,7 +65,7 @@ jobs:
           --mode "$STORAGE_MODE"
           --report-path "$RUNNER_TEMP/storage-report.json"
           --backup-dir "$RUNNER_TEMP/storage-backup"
-          --daily-backup --publish-backup
+          --daily-backup --publish-backup --record-standby
       - name: Preserve status and recovery evidence
         if: always()
         uses: actions/upload-artifact@v7

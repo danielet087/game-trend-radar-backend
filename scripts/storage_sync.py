@@ -16,6 +16,7 @@ import sqlite3
 import tempfile
 from zoneinfo import ZoneInfo
 
+from radar_backend.adapters.standby_status import full_check_due, record_pass
 from radar_backend.storage.sql import D1Client, SqliteClient, StorageError, TursoClient
 from radar_backend.storage.sources import SOURCES, checkout_name, clone_source, git_backed, remote_revision, snapshot_from_checkout, source_id
 from radar_backend.storage.documents import (
@@ -187,12 +188,30 @@ def capacity(size):
             "note": "Encoded payload only; database indexes/metadata add overhead. D1 Free cap is 500 MB per database."}
 
 
+def standby_changes(report, full, now):
+    """What this pass tells the watchdog and the next pass about the standby."""
+    clean = not any(error["stage"] in {"replication", "replica_audit"} for error in report["errors"])
+    stamp = now.isoformat(timespec="seconds")
+    changes = {"schema_version": 1, "last_pass_clean": clean}
+    if "size_after" in report.get("replica_usage", {}):
+        changes.update(checked_at=stamp, d1_bytes=report["replica_usage"]["size_after"],
+                       payload_bytes=report.get("replica_capacity", {}).get("encoded_chunk_bytes"))
+    if clean and full:
+        changes["last_full_check_at"] = stamp
+    return changes
+
+
 def run(args):
     report = {"started_at": datetime.now(timezone.utc).isoformat(), "mode": args.mode,
               "storage_stage": "git_ingestion_to_turso_with_d1_replica", "errors": [], "warnings": []}
     primary = SqliteClient(args.primary_sqlite) if args.primary_sqlite else TursoClient.from_env(budget_seconds=1500)
     replica = None
     full_replica_check = getattr(args, "full_replica_check", False)
+    repository = os.environ.get("GITHUB_REPOSITORY", "danielet087/game-trend-radar-backend")
+    token = os.environ.get("GH_TOKEN", "")
+    record_standby = getattr(args, "record_standby", False) and args.mode in {"sync", "replicate"}
+    if record_standby and full_check_due(repository, token, now=datetime.now(timezone.utc)):
+        full_replica_check = True
     try:
         initialize(primary)
         if args.mode == "sync":
@@ -205,8 +224,6 @@ def run(args):
             day = now.date().isoformat()
             # A backup made on request is kept beside the day's own one.
             label = now.strftime("export-%H%M%S") if args.mode == "export" else None
-            repository = os.environ.get("GITHUB_REPOSITORY", "danielet087/game-trend-radar-backend")
-            token = os.environ.get("GH_TOKEN", "")
             try:
                 if args.publish_backup and label is None and daily_backup_exists(repository, day, token):
                     report["backup"] = {"status": "already_verified_today"}
@@ -265,6 +282,12 @@ def run(args):
                     _failure(report, name + "_maintenance", error)
         if isinstance(replica, D1Client):
             report["replica_usage"] = replica.usage
+        if record_standby:
+            try:
+                report["standby_record"] = standby_changes(report, full_replica_check, datetime.now(timezone.utc))
+                record_pass(repository, token, report["standby_record"])
+            except Exception as error:
+                _failure(report, "standby_record", error)
         report["status"] = "passed" if not report["errors"] else "degraded"
         return report
     finally:
@@ -285,6 +308,8 @@ def main(argv=None):
     parser.add_argument("--publish-backup", action="store_true")
     parser.add_argument("--full-replica-check", action="store_true",
                         help="Read and verify every retained standby payload after syncing.")
+    parser.add_argument("--record-standby", action="store_true",
+                        help="Keep the standby's size and last full check for the watchdog and the next pass.")
     args = parser.parse_args(argv)
     try:
         report = run(args)

@@ -634,6 +634,12 @@ def release_evidence(client, evidence_id):
         return client.execute("DELETE FROM radar_evidence WHERE evidence_id=? RETURNING evidence_id", (evidence_id,))
 
 
+def index_waiting_projections(client):
+    """Let cleanup find receipts that still wait for Git without scanning them all."""
+    client.execute("CREATE INDEX IF NOT EXISTS radar_operations_waiting ON radar_operations (manifest_digest) "
+                   "WHERE delivery_target='git' AND projection_git_revision IS NULL")
+
+
 def retained_roots(client):
     roots = {row["manifest_digest"] for row in client.execute("SELECT manifest_digest FROM radar_evidence")}
     roots.update(row["manifest_digest"] for row in client.execute(
@@ -648,9 +654,10 @@ _METADATA_KEYS = {"radar_operations": ("source_id", "operation_id"),
 
 
 # Receipts only grow. One unbounded SELECT of radar_operations passed the
-# 32 MiB SQL response cap on 2026-11-19 (22,219 rows); 1,000-row pages of the
-# same data stay under 6 MB, so each metadata table is read in key order.
-METADATA_PAGE_ROWS = 1000
+# 32 MiB SQL response cap on 2026-11-19 (22,219 rows), so each metadata table is
+# read in key order. A twitch-views receipt lists about 240 files (28 KB):
+# 1,000 of them come within 20% of the cap, 400 stay under 12 MB.
+METADATA_PAGE_ROWS = 400
 
 
 def metadata_snapshot(client, page_rows=None):
@@ -665,16 +672,33 @@ def metadata_snapshot(client, page_rows=None):
             for table in _METADATA_TABLES}
 
 
-def _table_rows(client, table, keys, page_rows):
+def metadata_since(client, generations):
+    """Pins and policies in full, but only receipts at or after a generation.
+
+    ``generations`` maps each source to the generation a standby already copied.
+    Git projections no longer change, so only the full snapshot compares them.
+    """
+    metadata = {table: _table_rows(client, table, _METADATA_KEYS[table], METADATA_PAGE_ROWS)
+                for table in ("radar_evidence", "radar_source_policy")}
+    metadata["radar_operations"] = [
+        row for source, generation in sorted(generations.items())
+        for row in _table_rows(client, "radar_operations", _METADATA_KEYS["radar_operations"],
+                               METADATA_PAGE_ROWS, "source_id=? AND generation>=?", (source, generation))]
+    metadata["radar_projections"] = []
+    return metadata
+
+
+def _table_rows(client, table, keys, page_rows, where="1=1", params=()):
     order = ",".join(keys)
     after = f"({order}) > ({','.join('?' for _ in keys)})" if len(keys) > 1 else f"{keys[0]} > ?"
     rows, last = [], None
     while True:
         if last is None:
-            page = client.execute(f"SELECT * FROM {table} ORDER BY {order} LIMIT ?", (page_rows,))
+            page = client.execute(f"SELECT * FROM {table} WHERE {where} ORDER BY {order} LIMIT ?",
+                                  (*params, page_rows))
         else:
-            page = client.execute(f"SELECT * FROM {table} WHERE {after} ORDER BY {order} LIMIT ?",
-                                  (*last, page_rows))
+            page = client.execute(f"SELECT * FROM {table} WHERE {where} AND {after} ORDER BY {order} LIMIT ?",
+                                  (*params, *last, page_rows))
         rows.extend(dict(row) for row in page)
         if len(page) < page_rows:
             return rows

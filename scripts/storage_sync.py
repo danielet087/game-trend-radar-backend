@@ -22,7 +22,7 @@ from radar_backend.storage.sources import SOURCES, checkout_name, clone_source, 
 from radar_backend.storage.documents import (
     audit_replica, export_sqlite, garbage_collect, initialize, publish_snapshot, read_snapshot, sync_replica,
 )
-from radar_core.storage.primary_store import primary_status
+from radar_core.storage.primary_store import index_waiting_projections, primary_status
 
 
 def _failure(report, stage, error):
@@ -214,6 +214,7 @@ def run(args):
         full_replica_check = True
     try:
         initialize(primary)
+        index_waiting_projections(primary)
         if args.mode == "sync":
             report["sources"], errors = ingest(primary, local_root=args.local_sources_root)
             report["errors"].extend(errors)
@@ -249,7 +250,9 @@ def run(args):
             try:
                 replica = SqliteClient(args.replica_sqlite) if args.replica_sqlite else D1Client.from_env(budget_seconds=600)
                 initialize(replica)
-                report["replication"] = sync_replica(primary, replica, max_events=100)
+                index_waiting_projections(replica)
+                # Every receipt is compared in a Taipei day's first pass, and again after a failed one.
+                report["replication"] = sync_replica(primary, replica, max_events=100, full=full_replica_check)
                 for error in report["replication"].get("errors", []):
                     report["errors"].append({"stage": "replication", **error})
                 if report["replication"].get("events_pending_in_target", 0):

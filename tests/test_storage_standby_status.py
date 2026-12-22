@@ -12,6 +12,7 @@ from radar_backend.adapters import standby_status
 from radar_backend.storage import documents as store
 from radar_backend.storage.sources import SOURCES, source_id
 from radar_backend.storage.sql import SqliteClient, StorageError
+from radar_core.storage import primary_store
 from scripts import storage_sync as sync
 
 REPOSITORY = "owner/backend"
@@ -137,3 +138,37 @@ def test_a_record_that_cannot_be_saved_is_reported_without_hiding_the_pass():
     report = run_pass(Contents(status=503))
     assert report["replica_audit"]["status"] == "passed"  # unreadable, so everything was checked
     assert report["errors"] == [{"stage": "standby_record", "code": "UNEXPECTED_ERROR"}]
+
+
+def test_receipts_lost_by_a_failed_copy_are_filled_in_by_the_next_pass(tmp_path):
+    args = Namespace(mode="replicate", primary_sqlite=tmp_path / "primary.sqlite", replica_sqlite=tmp_path / "standby.sqlite",
+                     daily_backup=False, publish_backup=False, record_standby=True)
+    source = source_id(SOURCES[0])
+    primary = SqliteClient(args.primary_sqlite)
+    store.initialize(primary)
+    for spec in SOURCES:
+        store.publish_snapshot(primary, source_id(spec), "first", {"data/x.json": b"{}"}, "2026-12-23T00:00:00Z")
+    primary_store.activate_primary(primary, source)
+
+    def write(count):
+        for _ in range(count):
+            generation = store._head(primary, source)["generation"]
+            primary_store.publish_patch(primary, source, base_generation=generation, projection_required=False,
+                                        changed={"data/x.json": str(generation).encode()}, operation_id=f"write-{generation}")
+
+    def receipts(path):
+        client = SqliteClient(path)
+        rows = client.execute("SELECT operation_id FROM radar_operations ORDER BY operation_id")
+        client.close()
+        return [row["operation_id"] for row in rows]
+
+    with github(Contents(record(datetime.now(timezone.utc)))):  # today's full check has passed
+        assert sync.run(args)["status"] == "passed"
+        write(2)
+        with patch.object(primary_store, "install_metadata", side_effect=StorageError("LEASE_LOST", "")):
+            assert sync.run(args)["errors"] == [{"stage": "replication", "source_id": "metadata", "code": "LEASE_LOST"}]
+        write(1)  # the standby already has the generations of the two lost receipts
+        healed, quiet = sync.run(args), sync.run(args)
+    primary.close()
+    assert (healed["replication"]["full"], quiet["replication"]["full"]) == (True, False)
+    assert receipts(args.replica_sqlite) == receipts(args.primary_sqlite) != []

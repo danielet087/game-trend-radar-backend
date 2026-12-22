@@ -90,6 +90,7 @@ class StorageSyncTests(unittest.TestCase):
             with patch("radar_backend.storage.backup_release.daily_backup_exists", release_exists), \
                     patch("radar_backend.storage.backup_release.publish_daily_backup", return_value={}), \
                     patch("radar_backend.storage.backup_release.hide_public_backups", return_value=[]), \
+                    patch.object(sync, "sync_replica", side_effect=store.sync_replica) as replicate, \
                     patch.object(sync, "capacity", return_value={"warning": True}):
                 report = sync.run(args)
                 daily_report = sync.run(args)
@@ -99,6 +100,8 @@ class StorageSyncTests(unittest.TestCase):
         self.assertNotIn("replica_audit", report)
         self.assertTrue(daily_report["backup"]["restore_verified"])
         self.assertEqual(daily_report["replica_audit"]["status"], "passed")
+        # Hourly passes copy what is new; the daily backup run compares every receipt.
+        self.assertEqual([call.kwargs["full"] for call in replicate.call_args_list], [False, True])
 
     def test_replica_beyond_fixed_target_requires_authoritative_history(self):
         primary, replica = self.databases()

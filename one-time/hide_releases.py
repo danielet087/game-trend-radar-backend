@@ -42,8 +42,16 @@ def outside(url):
 
 def old_urls(repo, release):
     tag = quote(release["tag_name"])
-    return [f"https://github.com/{repo}/releases/tag/{tag}",
-            *(f"https://github.com/{repo}/releases/download/{tag}/{quote(a['name'])}" for a in release["assets"])]
+    return [f"https://github.com/{repo}/releases/download/{tag}/{quote(a['name'])}" for a in release["assets"]]
+
+
+def page_shows_release(repo, release):
+    """The git tag stays, so its page still answers 200; it must not show the release (its files or notes)."""
+    tag = quote(release["tag_name"])
+    pages = [subprocess.run(["curl", "-sL", "--fail", f"https://github.com/{repo}/releases/{path}/{tag}"], check=True, capture_output=True, text=True).stdout
+             for path in ("tag", "expanded_assets")]
+    marks = [f"releases/download/{tag}/", "released this", *(a["name"] for a in release["assets"])]
+    return any(mark in page for page in pages for mark in marks)
 
 
 def set_draft(repo, release, draft):
@@ -59,7 +67,7 @@ def set_draft(repo, release, draft):
     want = {"404"} if draft else {"200", "302"}
     for attempt in range(6):
         seen = {url: outside(url) for url in old_urls(repo, release)}
-        if set(seen.values()) <= want:
+        if set(seen.values()) <= want and page_shows_release(repo, release) is not draft:
             print(("已藏起來" if draft else "已改回公開"), release["tag_name"], "檔案", len(before["assets"]), "個，沒登入時", sorted(set(seen.values())))
             return
         time.sleep(10)

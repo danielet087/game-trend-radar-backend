@@ -103,6 +103,22 @@ def test_a_server_error_backs_off_like_a_broken_connection_and_a_refusal_waits_a
     assert state.get('rate_limit_count', 0) == 0
 
 
+@pytest.mark.parametrize('body,message', [
+    (b'<html><head><title>Steam Community :: Error</title><style>h1{}</style></head><body><h1>Sorry!</h1><p>nav</p>'
+     b'<h3>This group is <b>private</b> &amp; hidden</h3></body></html>',
+     'Steam Community :: Error / Sorry! / This group is private & hidden'),
+    (b'<?xml version="1.0"?><response><error><![CDATA[No permission]]></error></response>', 'No permission'),
+    (b'Access   Denied\n' + b'x' * 900, 'Access Denied ' + 'x' * 286), (b'', ''), (b'\xff\xfe', '\ufffd\ufffd')])
+def test_a_refusal_keeps_what_steam_said(body, message):
+    page = SimpleNamespace(status_code=403, headers={'Content-Type': 'text/html; charset=UTF-8'}, content=body)
+    outcome = OfficialFollowerClient(session=SimpleNamespace(get=Mock(return_value=page)), clock=lambda: NOW).fetch(GID)
+    assert (outcome.status, outcome.http) == ('access_or_server_error', 403)
+    assert (outcome.content_type, outcome.response_message) == ('text/html; charset=UTF-8', message)
+    page.status_code = 503  # Steam's maintenance says nothing about one game
+    outcome = OfficialFollowerClient(session=SimpleNamespace(get=Mock(return_value=page)), clock=lambda: NOW).fetch(GID)
+    assert outcome.content_type is outcome.response_message is None
+
+
 def test_a_server_error_keeps_a_longer_deadline():
     state = {'next_request_after_taipei': (NOW + timedelta(hours=2)).isoformat()}
     session = SimpleNamespace(get=Mock(return_value=response(status=503)))

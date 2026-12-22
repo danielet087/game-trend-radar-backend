@@ -178,7 +178,7 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
     cp["scheduler_batch"] = {
         **run_metadata, "active": True, "status": "preparing",
         "manual_cooldown_override": skip_cooldown,
-        "request_limit": args.max_requests,
+        "request_limit": args.max_requests, "daily_request_limit": daily_limit,
         "started_at": started_at_taipei, "last_updated_at": services.clock().isoformat(),
         "requests_this_run": 0, "official_new_this_run": 0, "http_429_this_run": 0,
     }
@@ -310,7 +310,7 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
                 event["retry_after_header"] = outcome.retry_after[:128]
             if outcome.error_type:
                 event["error_type"] = outcome.error_type
-            for key in ("content_type", "response_bytes", "response_prefix"):
+            for key in ("content_type", "response_bytes", "response_prefix", "response_message"):
                 value = getattr(outcome, key)
                 if value is not None:
                     event[key] = value

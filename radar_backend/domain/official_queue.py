@@ -84,6 +84,7 @@ class FollowerOutcome:
     content_type: str | None = None
     response_bytes: int | None = None
     response_prefix: str | None = None
+    response_message: str | None = None
 
 
 def queue_checked_numeric(data):
@@ -139,10 +140,13 @@ ACCEPTED_REFRESH_DAYS = 1
 NEAR_THRESHOLD_DAYS = 2        # third-party >= 4,000 but official still below 5,000
 APPROACHING_DAYS = 3           # official or third-party 3,000-4,999, or a top wishlist rank
 LOW_BACKSTOP_DAYS = 90         # below 3,000 with no third-party or wishlist-rank signal
-# Requests go first to games that can cross 5,000 (a count of 3,000 or more,
-# official or third-party), then to first measurements without a third-party
-# count, then to the 90-day backstop of small games.
+# Priority games go first and cold ones (not on the Store wishlist rank) take
+# what is left; each side goes by release day, nearest first (the owner,
+# 2026-12-22). Without a fresh rank there is no cold side, so games that can
+# cross 5,000 (a count of 3,000 or more, official or third-party) go first, then
+# first measurements, then the 90-day backstop of small games.
 LIKELY_THRESHOLD = 3000
+REFUSED_DAYS = 2               # refused (401/403) on this many days since its last answer: last of all
 # A third-party count below 4,000 normally keeps a game out of first checks;
 # a fresh Store wishlist rank <= PRIORITY_RANK_LIMIT lets it in anyway, since
 # steam-groups.com stopped adding groups (2026-12) and runs 5-32% low.
@@ -241,6 +245,20 @@ def last_failed_request_times(events, *, now):
             latest[aid] = observation
     return {aid: attempted_at for aid, (attempted_at, succeeded) in latest.items()
             if not succeeded}
+
+
+def refused_days(events, *, now):
+    """Taipei days on which each game was refused (401/403) since it last answered."""
+    timed = [(at, event) for event in events if isinstance(event, dict)
+             and (at := admission_aware_time(event.get("when_taipei"))) is not None and at <= now]
+    days = {}
+    for at, event in sorted(timed, key=lambda item: item[0]):
+        aid = str(event.get("appid"))
+        if event.get("status") == "ok":
+            days.pop(aid, None)
+        elif event.get("http") in (401, 403):
+            days.setdefault(aid, set()).add(at.astimezone(TAIPEI).date())
+    return days
 
 
 def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, official_cache, other_official, *, now, is_twitch_queue_candidate, cached_follower, refresh_by=None, wishlist=None):
@@ -451,9 +469,18 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
     # Give unfailed work a turn before retrying any failed candidate. This
     # tier must precede Twitch priority: one unavailable Twitch endpoint must
     # not monopolize every first request after the shared cooldown expires.
-    # Failed ordinary candidates rotate too, oldest real failure first. A 429
-    # is the shared rate limit, not a failure, so it keeps its place.
+    # Failed ordinary candidates rotate too, oldest real failure first: last of
+    # all on the day they fail, then at the end of their own side. The cold side
+    # rarely empties, so behind it a priority game would never get its retry. A
+    # 429 is the shared rate limit, not a failure, so it keeps its place.
     last_failure = last_failed_request_times(cp.get("attempt_events", []), now=observed)
+    failed_today = {aid for aid, at in last_failure.items()
+                    if datetime.fromtimestamp(at, TAIPEI).date() == observed.date()}
+    # A 401/403 stops the whole queue for 24 hours. One is more likely about the
+    # runner or the identity, so that game gets its retry; a game refused on
+    # REFUSED_DAYS days would stop the queue daily, so it stays last of all.
+    refused = {aid: days for aid, days in refused_days(cp.get("attempt_events", []), now=observed).items()
+               if len(days) >= REFUSED_DAYS}
 
     def tier(row):
         aid = str(row["appid"])
@@ -468,23 +495,24 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
                 if unresolved_first or recheck:
                     return 4  # not on the wishlist rank: only when the day has room
             elif unresolved_first and ranks[aid] <= wishlist_rank.PRIORITY_RANK_LIMIT:
-                return 1  # a top-ranked game no third party counts: right after likely ones
+                return 1  # a top-ranked game no third party counts
         return 3 if recheck else 2
 
-    def wishlist_order(row):
-        return ranks[str(row["appid"])] if tier(row) == 1 else 0
-
     pending.sort(key=lambda r: (
-        str(r["appid"]) in last_failure,
+        str(r["appid"]) in failed_today or str(r["appid"]) in refused,
+        tier(r) == 4,
         last_failure.get(str(r["appid"]), 0),
         0 if r.get("queue_source") == "twitch_steam_discovery" else 1,
-        tier(r),
-        wishlist_order(r),
+        tier(r) if ranks is None else 0,
         r["release_date"] < today,
         r["release_date"] if r["release_date"] >= today
         else -datetime.fromisoformat(r["release_date"]).date().toordinal(),
+        # The same release day: the better wishlist rank first.
+        (ranks or {}).get(str(r["appid"]), float("inf")),
         r["appid"],
     ))
+    daily["refused_days"] = {aid: sorted(day.isoformat() for day in refused[aid])
+                             for row in pending if (aid := str(row["appid"])) in refused}
     daily["combined_pending_now"] = len(pending)
     daily["official_rechecks_pending"] = sum(row.get("follower_recheck") is True for row in pending)
     daily["likely_threshold_pending"] = sum(tier(row) == 0 for row in pending)

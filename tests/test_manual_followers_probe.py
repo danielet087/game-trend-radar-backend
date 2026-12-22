@@ -183,7 +183,7 @@ def test_probe_failures_do_not_clear_existing_cooldowns_or_claim_followers(
     elif failure == "mismatch":
         result = xml_response(5000, worker.group_to_gid(999))
     else:
-        result = SimpleNamespace(status_code=failure, headers={})
+        result = SimpleNamespace(status_code=failure, headers={}, content=b"<title>Refused</title>")
 
     cp, report, client, *_ = run_worker(
         monkeypatch, tmp_path, [first], [result], cooldown=deadline(5),
@@ -195,6 +195,8 @@ def test_probe_failures_do_not_clear_existing_cooldowns_or_claim_followers(
     assert report["stop_reason"] == expected
     assert report["manual_cooldown_override"] is True
     assert cp["official_results"] == {}
+    # What Steam said stays with a refusal: it is the evidence for finding out why.
+    assert cp["attempt_events"][-1].get("response_message") == ("Refused" if failure in (401, 403) else None)
     if failure == "mismatch":
         assert cp["next_request_after_taipei"] == original["next_request_after_taipei"]
         assert cp["community_cooldown"] == original["community_cooldown"]

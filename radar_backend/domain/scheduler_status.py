@@ -98,6 +98,17 @@ def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
               # Not on the Steam wishlist rank: checked only when the day has room.
               "cold": int(row["appid"]) in cold}
              for index, row in enumerate(pending, start=1)]
+    # Refused by Steam (401/403) on two days, so last in the queue. The watchdog
+    # reports each one until someone finds out why (the owner, 2026-12-22).
+    refused_days = source_status.get("refused_days") or {}
+    refusals = {str(event.get("appid")): event for event in valid_events if event.get("http") in (401, 403)}
+    refused_games = []
+    for row in pending:
+        if (aid := str(row["appid"])) in refused_days:
+            last = refusals.get(aid, {})
+            refused_games.append({**game(row, state="refused"), "refused_days": refused_days[aid],
+                                  "http": last.get("http"), "content_type": last.get("content_type"),
+                                  "message": last.get("response_message")})
     parked = []
     for aid in source_status.get("parked_group_xml_appids", []):
         row = projected["unresolved_candidates"][aid]
@@ -135,6 +146,9 @@ def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
         "today_successes": sum(event.get("status") == "ok" for event in today_events),
         "today_429": sum(event.get("http") == 429 for event in today_events),
     }
+    # Only the collector's workflow knows the day's limit; it is left out until a run recorded it.
+    if type(last_batch.get("daily_request_limit")) is int:
+        summary["daily_request_limit"] = last_batch["daily_request_limit"]
     source_update_values = [checkpoint.get("created_at_taipei"),
                             *(event.get("when_taipei") for event in valid_events),
                             last_batch.get("last_updated_at")]
@@ -179,11 +193,12 @@ def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
         "group_resolution_api_cooldown": deepcopy_fn(checkpoint.get("group_resolution_api_cooldown")),
         "cooldown": {
             "active": active_cooldown, "until": cooldown_until,
-            "reason": ("steam_http_429" if last_event.get("http") == 429
+            "reason": (f"steam_http_{last_event['http']}" if last_event.get("http") in (401, 403, 429)
                        else last_event.get("status")) if active_cooldown else None,
             "next_eligible_slot": next_official_slot(now, cooldown_until) if queue else None,
             "schedule_taipei": "03:00–23:00 hourly",
         },
-        "batch": batch or None, "queue": queue, "parked": parked, "events": events,
+        "batch": batch or None, "queue": queue, "parked": parked,
+        "refused_games": refused_games, "events": events,
         "events_limit": max_events,
     }

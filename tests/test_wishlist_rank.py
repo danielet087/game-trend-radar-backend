@@ -27,13 +27,13 @@ def candidate(appid, *, release="2027-03-01", source=DAILY, recheck=False):
     return row
 
 
-def build(rows, wishlist, eligible=None, prefilter=None):
+def build(rows, wishlist, eligible=None, prefilter=None, events=()):
     frozen = [{"appid": a, "release_date": "2026-10-01"} for a in range(10000, 11317)]
     groups = [{"appid": a, "group_short_id": a} for a in range(10000, 11358)]
     legacy = {"cohort": "steam_fresh_20260922_post_adult_1317_near_release",
               "official_results": {str(r["appid"]): {} for r in frozen}}
     cp = {"pending_candidates": {str(r["appid"]): deepcopy(r) for r in rows},
-          "official_results": {}, "attempt_events": []}
+          "official_results": {}, "attempt_events": list(events)}
     queue, status = make_queue(
         cp, frozen, legacy, groups, eligible or {"games": []}, prefilter or {},
         {"games": {}}, {"verified": {}},
@@ -62,7 +62,7 @@ def test_snapshot_rejects_a_short_or_naive_crawl():
     assert snap["ranks"]["5"] == 1 and snap["ranks"]["6"] == 2 and snap["total"] == len(snap["ranks"])
 
 
-def test_top_ranked_unresolved_first_checks_go_first_and_unranked_go_last():
+def test_priority_goes_before_cold_and_each_side_by_release_day():
     rows = [candidate(1, release="2027-01-10"),            # unranked, near release
             candidate(2, release="2027-07-01"),            # rank 1 (Squadron 42-like)
             candidate(3, release="2027-05-28"),            # rank 2
@@ -71,11 +71,54 @@ def test_top_ranked_unresolved_first_checks_go_first_and_unranked_go_last():
             candidate(6, release="2027-01-20", source=TWITCH)]
     ranked = [2, 3, 5]
     order, status = build(rows, snapshot(ranked))
-    assert order == [6, 2, 3, 5, 1, 4]
+    assert order == [6, 5, 3, 2, 1, 4]
     assert status["wishlist_rank_status"] == "ok"
     assert status["wishlist_top_pending"] == 2
     assert status["wishlist_cold_pending"] == 2
     assert status["wishlist_cold_appids"] == [1, 4]
+
+
+def test_one_release_day_goes_by_rank_and_a_past_day_goes_last_on_its_side():
+    rows = [candidate(1, release="2026-12-16"), candidate(2, release="2027-01-20"),
+            candidate(3, release="2027-01-20"), candidate(4, release="2026-12-17"),  # 4 releases today
+            candidate(5, release="2026-12-16"), candidate(7), candidate(6)]
+    order, status = build(rows, snapshot([3, 2, 1, 4]))
+    assert order == [4, 3, 2, 1, 6, 7, 5]
+    assert status["wishlist_cold_appids"] == [5, 6, 7]
+
+
+@pytest.mark.parametrize("hours,ranked,expected", [
+    (13, [1, 2], [2, 1, 3, 4]),   # failed yesterday (Taipei): the end of the priority side, not behind the cold one
+    (1, [1, 2], [2, 3, 4, 1]),    # failed today: no second turn before the others
+    (13, None, [3, 4, 2, 1]),     # without a rank there are no sides: last, as before
+])
+def test_a_failed_priority_game_is_not_stuck_behind_the_cold_side(hours, ranked, expected):
+    rows = [candidate(1, release="2026-12-20"), candidate(2, release="2027-07-01"),
+            candidate(3, release="2026-12-19"), candidate(4)]
+    failure = {"appid": 1, "http": 503, "status": "access_or_server_error", "queue_source": DAILY,
+               "when_taipei": (NOW - timedelta(hours=hours)).isoformat()}
+    order, _ = build(rows, ranked and snapshot(ranked), events=[failure])
+    assert order == expected
+
+
+# NOW is noon in Taipei: 13 and 14 hours ago are yesterday, 37 the day before, 61 one more.
+@pytest.mark.parametrize("answers,expected", [
+    ([(13, 403)], [2, 1, 3, 4]),                          # once: its next-day retry, like any failure
+    ([(14, 403), (13, 403)], [2, 1, 3, 4]),               # twice on one day is still one day
+    ([(37, 403), (13, 403)], [2, 3, 4, 1]),               # two days: last of all, it would stop the queue daily
+    ([(37, 401), (13, 403)], [2, 3, 4, 1]),
+    ([(37, 403), (13, 503)], [2, 1, 3, 4]),               # other errors do not stop the queue for a day
+    ([(61, 403), (37, None), (13, 403)], [2, 1, 3, 4]),   # an answer in between starts the count over
+])
+def test_a_game_refused_on_two_days_stays_behind_everything(answers, expected):
+    rows = [candidate(1, release="2026-12-20"), candidate(2, release="2027-07-01"),
+            candidate(3, release="2026-12-19"), candidate(4)]
+    events = [{"appid": 1, "http": http or 200, "queue_source": DAILY,
+               "status": "access_or_server_error" if http else "ok",
+               "when_taipei": (NOW - timedelta(hours=hours)).isoformat()} for hours, http in answers]
+    order, status = build(rows, snapshot([1, 2]), events=events)
+    assert order == expected
+    assert status["refused_days"] == ({"1": ["2026-12-15", "2026-12-16"]} if expected[-1] == 1 else {})
 
 
 def test_rank_beyond_limit_keeps_the_previous_first_check_order():
@@ -148,9 +191,8 @@ def test_top_2000_game_below_third_party_gate_gets_a_first_check():
     assert by_id[21]["queue_source"] == LT4000 and by_id[22]["queue_source"] == LT4000
     assert by_id[23]["queue_source"] == DAILY
     assert by_id[26]["queue_source"] == "fresh_daily_prefilter_ge4000_pending_official"
-    order = [r["appid"] for r in queue]
-    # 21 (third-party >= 3,000) and 26 are likely ones; then top-ranked by rank.
-    assert set(order[:2]) == {21, 26} and order[2:] == [22, 23]
+    # All release the same day: by rank, then the unranked one.
+    assert [r["appid"] for r in queue] == [21, 22, 23, 26]
     assert status["wishlist_top_lt4000_pending"] == 2
     assert status["wishlist_top_pending"] == 2
     assert status["wishlist_top_lt4000_held"] == 0

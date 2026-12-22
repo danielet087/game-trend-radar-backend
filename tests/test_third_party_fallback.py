@@ -57,6 +57,7 @@ FAILURES = {
     "http 404": lambda ids: Reply(404),
     "broken json": lambda ids: Reply(200),
     "all notFound": lambda ids: Reply(payload={"data": [], "notFound": ids}),
+    "all reset": lambda ids: Reply(payload={"data": [{"id": gid, "members": 0} for gid in ids]}),
 }
 
 
@@ -94,10 +95,24 @@ def test_a_dead_provider_leaves_the_same_screen_as_a_normal_day(monkeypatch, cap
     assert state["saved_counts"] == {str(gid): [members, "2026-12-20T17:09:00+00:00"] for gid, members in KNOWN.items()}
 
 
+def test_a_half_broken_answer_never_replaces_what_was_known(monkeypatch):
+    normal = rules.reset_prefilter(YESTERDAY)
+    screen(monkeypatch, healthy, normal)
+    state = rules.reset_prefilter(YESTERDAY)
+    broken = {1: 9000, 3: 1500, 4: 12}  # 2 forgotten, 3 lost more than half
+    screen(monkeypatch, lambda ids: Reply(payload={"data": [
+        {"id": gid, "members": broken[gid]} for gid in ids if gid in broken]}), state)
+    assert decisions(state) == decisions(normal)
+    assert state["third_party_status"] == "ok"
+    assert {gid: count for gid, (count, _) in state["saved_counts"].items()} == {str(gid): count for gid, count in KNOWN.items()}
+    assert {gid for gid, (_, seen) in state["saved_counts"].items() if seen == "2026-12-20T17:09:00+00:00"} == {"2", "3"}
+
+
 def test_an_answer_updates_the_saved_counts_and_the_next_day_starts_from_them(monkeypatch):
     state = rules.reset_prefilter(YESTERDAY)
-    grown = {**KNOWN, 4: 4500}
+    grown = {**KNOWN, 1: 4600, 4: 4500}
     screen(monkeypatch, lambda ids: Reply(payload={"data": [{"id": gid, "members": grown[gid]} for gid in ids if gid in grown]}), state)
+    assert state["saved_counts"]["1"][0] == 4600  # a smaller drop is taken
     assert state["saved_counts"]["4"][0] == 4500 and state["saved_counts"]["4"][1] != "2026-12-20T17:09:00+00:00"
     tomorrow = rules.reset_prefilter(state)
     assert tomorrow == {"version": 1, "next_index": 0, "head_next_index": 0, "complete": False, "games": {},

@@ -139,9 +139,10 @@ jobs:
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          INPUT_REVISION: ${{ steps.catalog.outputs.revision }}
         run: |
           python -m radar_backend.jobs.publish_steam growth \
-            --input-revision "${{ steps.catalog.outputs.revision }}" \
+            --input-revision "$INPUT_REVISION" \
             --receipt output/steam-growth-publication.json
       - name: Record durable state and publication acknowledgements
         id: delivery

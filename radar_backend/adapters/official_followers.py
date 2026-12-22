@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from datetime import datetime
+import html
+import re
 from typing import Callable
 import xml.etree.ElementTree as ET
 
@@ -32,6 +34,18 @@ def parse_official_xml(body, expected_group):
     if not count.isascii() or not count.isdigit() or valid_group_id64(group) != expected_group:
         raise ValueError("Missing count or mismatched official Steam group")
     return int(count)
+
+
+def refusal_message(response):
+    """What a refusal (401/403) says, to find out why: the page's title and headings, else its first text."""
+    body = getattr(response, "content", None)
+    if body is None:
+        body = getattr(response, "text", "")
+    text = body if isinstance(body, str) else body.decode("utf-8", errors="replace")
+    text = re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", text, flags=re.S)
+    parts = re.findall(r"<(?:title|h[1-3])\b[^>]*>(.*?)</(?:title|h[1-3])>", text, flags=re.I | re.S) or [text]
+    plain = (" ".join(html.unescape(re.sub(r"<[^>]*>", " ", part)).split()) for part in parts)
+    return " / ".join(part for part in plain if part)[:300]
 
 
 class OfficialFollowerClient:
@@ -69,12 +83,15 @@ class OfficialFollowerClient:
                 if cooldown:
                     cooldown.rate_limited(response, observed)
                 return FollowerOutcome("rate_limited", observed, http=429, retry_after=(getattr(response, "headers", None) or {}).get("Retry-After"))
-            if response.status_code in (401, 403) or response.status_code >= 500:
+            refused = response.status_code in (401, 403)
+            if refused or response.status_code >= 500:
                 if cooldown:
                     # A refusal waits a day; a server error (Steam's weekly
                     # maintenance answers 503) backs off like a broken connection.
-                    cooldown.temporary_failure(observed, access_error=response.status_code in (401, 403))
-                return FollowerOutcome("access_or_server_error", observed, http=response.status_code)
+                    cooldown.temporary_failure(observed, access_error=refused)
+                return FollowerOutcome("access_or_server_error", observed, http=response.status_code,
+                    content_type=(getattr(response, "headers", None) or {}).get("Content-Type", "")[:100] if refused else None,
+                    response_message=refusal_message(response) if refused else None)
             if response.status_code != 200:
                 return FollowerOutcome("unexpected_http", observed, http=response.status_code)
             body = getattr(response, "content", None)

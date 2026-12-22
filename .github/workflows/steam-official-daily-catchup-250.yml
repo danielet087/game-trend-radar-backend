@@ -165,6 +165,7 @@ jobs:
             --save-every 10 "${args[@]}"
 
       - name: Final checkpoint save, including error and cooldown
+        id: final_checkpoint
         if: always() && steps.window.outputs.proceed == 'true' && steps.primary_state.outcome == 'success'
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
@@ -176,16 +177,24 @@ jobs:
               --receipt output/steam_official_daily_catchup/checkpoint-publication.json
           fi
 
-      - name: Keep official checkpoint evidence and frozen recovery input
+      # Anyone with a GitHub account can download this repository's attachments,
+      # so the queue itself is attached only when saving it failed, for one day.
+      - name: Keep the official checkpoint receipt
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: steam-official-checkpoint-publication
-          path: |
-            output/steam_official_daily_catchup/checkpoint-pending.json
-            output/steam_official_daily_catchup/checkpoint-publication.json
+          path: output/steam_official_daily_catchup/checkpoint-publication.json
           if-no-files-found: ignore
           retention-days: 7
+      - name: Keep the unsaved checkpoint for recovery
+        if: always() && steps.final_checkpoint.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: steam-official-checkpoint-recovery
+          path: output/steam_official_daily_catchup/checkpoint-pending.json
+          if-no-files-found: ignore
+          retention-days: 1
 
       - name: Finalize Twitch admissions from persisted official counts
         if: always() && steps.window.outputs.proceed == 'true' && steps.prepare.outcome == 'success'
@@ -253,7 +262,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: steam-official-dynamic-catchup-250
-          path: output/steam_official_daily_catchup/
+          path: |
+            output/steam_official_daily_catchup/report.json
+            output/steam_official_daily_catchup/*-publication.json
           if-no-files-found: warn
           retention-days: 30
 

@@ -100,7 +100,7 @@ D1 API 有回傳用量時，`replica_usage` 顯示該輪讀寫列數與最近回
 | `sync` | 匯入尚未啟用主庫的來源、補同步 D1、清理孤兒資料 |
 | `replicate` | 不重新收集 Git，重試已有的 D1 待同步事件 |
 | `verify` | 要求完整 7 個來源，逐來源還原主備資料並比對原始 bytes |
-| `export` | 匯出現在的 Turso 快照，額外提供保留 1 天的下載 artifact |
+| `export` | 匯出現在的 Turso 快照並驗證還原，另存一份草稿 release；有風險的資料庫工作動手前先跑 |
 
 五個 repository Actions Secrets 沿用 `docs/turso-d1-rollout.md`。
 Turso 兩個 secrets 也配置在 frontend Actions、Twitch、Content 與 YouTube runtime；
@@ -110,11 +110,17 @@ GitHub Releases 使用 Actions 自帶的 `GITHUB_TOKEN`，不用再建立另一�
 
 ## 每日可攜式備份與還原
 
-每個台灣日期第一個成功備份會建立 GitHub Release：`radar-storage-v1-YYYY-MM-DD`。
+每個台灣日期第一個成功備份會建立一個 GitHub Release 草稿：`radar-storage-v1-YYYY-MM-DD`。
+草稿只有能寫入這個 repo 的帳號看得到（擁有者 2026-12-22 決定備份不公開）。不要在 GitHub 上按 Publish，
+按了就會變公開；每輪同步會把公開的備份改回草稿，不刪除任何一份。草稿沒有 tag 網址，
+`GET /releases/tags/…` 會是 404，要列出 `/releases` 再比對 tag，
+或登入後用 `gh release download radar-storage-v1-YYYY-MM-DD`。
+手動 `export` 的那份多一段時間，`radar-storage-v1-YYYY-MM-DD-export-HHMMSS`，不會被當成當天的備份。
 內含 `radar.sql.gz`、`manifest.json`、`SHA256SUMS`。SQL 是標準 SQLite SQL dump，
 不依賴 Turso 帳戶；發布前先匯入新的 SQLite 檔、執行 integrity check，再驗證全部文件。
-同日已完成版本不覆蓋；歷史 release 不自動刪除。這些來源原已是公開 Git 資料，備份也公開。
-大量 SQL 備份放在 Releases；一般 Actions artifact 只保留小型狀態報告，避免日常佔用大量 artifact 空間。
+同日已完成版本不覆蓋；歷史 release 不自動刪除。
+大量 SQL 備份放在 Releases；公開 repo 的 Actions artifact 登入 GitHub 就能下載，只放小型狀態報告。
+佇列和候選清單只有在存檔失敗時才放進 artifact 供救援，保留 1 天。
 
 下載備份後，在本 repo 根目錄可使用 Python 3.12 還原原始 JSON：
 

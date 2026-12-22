@@ -89,6 +89,7 @@ class StorageSyncTests(unittest.TestCase):
             release_exists = Mock(side_effect=[True, False])
             with patch("radar_backend.storage.backup_release.daily_backup_exists", release_exists), \
                     patch("radar_backend.storage.backup_release.publish_daily_backup", return_value={}), \
+                    patch("radar_backend.storage.backup_release.hide_public_backups", return_value=[]), \
                     patch.object(sync, "capacity", return_value={"warning": True}):
                 report = sync.run(args)
                 daily_report = sync.run(args)
@@ -206,6 +207,24 @@ class StorageSyncTests(unittest.TestCase):
         self.assertEqual(report["primary_gc"]["status"], "passed")
         self.assertEqual(report["status"], "degraded")
         self.assertNotIn("secret-token", str(report))
+
+    def test_a_requested_export_is_kept_beside_the_days_backup_and_a_visibility_failure_is_reported(self):
+        primary = SqliteClient()
+        initialize(primary)
+        for spec in SOURCES:
+            publish_snapshot(primary, source_id(spec), "first", {"data/x.json": b'{}'}, "2026-10-15T10:00:00Z")
+        args = Namespace(mode="export", primary_sqlite=None, daily_backup=True, publish_backup=True)
+        releases = "radar_backend.storage.backup_release."
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(sync.TursoClient, "from_env", return_value=primary), \
+                patch(releases + "daily_backup_exists", side_effect=AssertionError("the day's backup does not matter")), \
+                patch(releases + "publish_daily_backup", return_value={"status": "published"}) as publish, \
+                patch(releases + "hide_public_backups", side_effect=StorageError("BACKUP_HTTP_ERROR", "")):
+            args.backup_dir = Path(directory)
+            report = sync.run(args)
+        self.assertRegex(publish.call_args.kwargs["label"], r"\Aexport-\d{6}\Z")
+        self.assertEqual(report["backup"]["release"], {"status": "published"})
+        self.assertEqual(report["errors"], [{"stage": "backup_visibility", "code": "BACKUP_HTTP_ERROR"}])
 
     def test_sql_export_is_repeatable_and_preserves_original_bytes(self):
         primary = SqliteClient()

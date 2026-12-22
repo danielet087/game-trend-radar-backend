@@ -191,6 +191,7 @@ jobs:
         # the admission before the count (int(None) failed every run since 2026-10-30).
         run: python -m scripts.validate_daily_results
       - name: Save private candidate catalog and checkpoint metadata
+        id: daily_state
         if: always() && steps.schedule_guard.outcome == 'success' && steps.install.outcome == 'success' && steps.private_baseline.outcome == 'success'
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
@@ -199,18 +200,28 @@ jobs:
           python -m radar_backend.jobs.persist_daily_state publish \
             --baseline output/daily-state-baseline.json \
             --receipt output/daily-state-publication.json
-      - name: Keep daily state publication evidence and frozen recovery input
+      # Anyone with a GitHub account can download this repository's attachments,
+      # so the candidates are attached only when saving them failed, for one day.
+      - name: Keep the daily state publication receipts
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: steam-daily-state-publication
           path: |
             output/daily-reset-publication.json
-            output/daily-state-baseline.json
-            output/daily-state-pending.json
             output/daily-state-publication.json
           if-no-files-found: ignore
           retention-days: 7
+      - name: Keep the unsaved daily state for recovery
+        if: always() && steps.daily_state.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: steam-daily-state-recovery
+          path: |
+            output/daily-state-baseline.json
+            output/daily-state-pending.json
+          if-no-files-found: ignore
+          retention-days: 1
       - name: Publish updated site JSON after EVERY Followers batch
         if: ${{ success() }}
         env:

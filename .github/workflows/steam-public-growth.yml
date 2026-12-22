@@ -221,12 +221,22 @@ jobs:
           path: |
             output/public-growth.json
             output/growth-collection-original.json
-            output/growth-database-pending.json
-            output/growth-checkpoint-baseline.json
             output/steam-growth-checkpoint-publication.json
             output/steam-growth-publication.json
           if-no-files-found: ignore
           retention-days: 7
+      # Anyone with a GitHub account can download this repository's attachments,
+      # so the queue is attached only when a save failed, for one day.
+      - name: Keep the unsaved growth state for recovery
+        if: always() && (steps.checkpoint.outcome == 'failure' || steps.publish.outcome == 'failure')
+        uses: actions/upload-artifact@v7
+        with:
+          name: steam-public-growth-recovery
+          path: |
+            output/growth-database-pending.json
+            output/growth-checkpoint-baseline.json
+          if-no-files-found: ignore
+          retention-days: 1
 
   notification:
     needs: [observe]

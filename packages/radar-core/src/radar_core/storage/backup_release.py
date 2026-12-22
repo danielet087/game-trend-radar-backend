@@ -1,5 +1,11 @@
 """Publish portable daily backups without replacing completed releases.
 
+Every backup stays a draft release (owner 2026-12-22): GitHub shows drafts only
+to accounts that can write to the repository, so the data is not public. A draft
+has no tag address, and two drafts may share one tag, so a day's release is
+looked up in the listing first and read by its id afterwards. A backup made on
+request carries a label after the day, so it never stands in for the day's own.
+
 Only fixed GitHub API/upload hosts receive credentials. Completion is recorded
 only after all three uploads: the release body retains the exact SHA256SUMS
 text, and each GitHub asset digest must match the receipt. This avoids binary
@@ -22,8 +28,13 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from .sql import StorageError
 
 MARKER = "radar-storage-backup:v1"
+TAG_PREFIX = "radar-storage-v1-"
 ASSET_NAMES = ("radar.sql.gz", "manifest.json", "SHA256SUMS")
 MAX_RESPONSE_BYTES = 1024 * 1024
+# A release with its three assets is about 8 KB in the listing.
+RELEASES_PER_PAGE = 50
+MAX_RELEASE_PAGES = 100
+TRANSIENT_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 MAX_ASSET_BYTES = 512 * 1024 * 1024
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 
@@ -45,10 +56,10 @@ def _identifier(value):
     return value
 
 
-def _json(raw):
+def _json(raw, expected=dict):
     try:
         value = json.loads(raw)
-        if not isinstance(value, dict):
+        if not isinstance(value, expected):
             raise ValueError
         return value
     except (ValueError, TypeError, UnicodeError):
@@ -71,7 +82,7 @@ def _checksums(text):
 
 
 class BackupReleaseClient:
-    def __init__(self, repository: str, day: str, token: str, *, opener=None,
+    def __init__(self, repository: str, day: str, token: str, *, label: str | None = None, opener=None,
                  sleep=time.sleep, clock=time.monotonic, budget_seconds=300):
         if (not isinstance(repository, str)
                 or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", repository) is None):
@@ -85,22 +96,26 @@ class BackupReleaseClient:
             raise BackupError("BACKUP_INVALID_CONFIG") from None
         if (not isinstance(token, str) or not token or any(ord(c) < 33 or ord(c) > 126 for c in token)
                 or type(budget_seconds) not in (int, float) or not math.isfinite(budget_seconds)
-                or budget_seconds <= 0):
+                or budget_seconds <= 0
+                or label is not None and re.fullmatch(r"[a-z]+-\d{6}", label) is None):
             raise BackupError("BACKUP_INVALID_CONFIG")
-        self.repository, self.day, self.tag = repository, day, f"radar-storage-v1-{day}"
+        self.repository, self.day = repository, day
+        self.tag = TAG_PREFIX + day + (f"-{label}" if label else "")
         self._token = token
         self.opener = opener if opener is not None else build_opener(NoRedirect())
         self.sleep, self.clock, self.deadline = sleep, clock, clock() + budget_seconds
         self.base_path = f"/repos/{repository}/releases"
+        self._release_id = None
 
-    def _request(self, method, path, *, payload=None, content=None, content_type=None, upload=False, missing_ok=False):
+    def _request(self, method, path, *, payload=None, content=None, content_type=None, upload=False,
+                 missing_ok=False, expected=dict, attempts=3):
         # Paths are constructed internally from validated repository, IDs and names.
         if not path.startswith(self.base_path) or method not in {"GET", "POST", "PATCH", "DELETE"}:
             raise BackupError("BACKUP_INVALID_REQUEST")
         host = "uploads.github.com" if upload else "api.github.com"
         body = content if content is not None else (
             json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode() if payload is not None else None)
-        for attempt in range(3):
+        for attempt in range(attempts):
             remaining = self.deadline - self.clock()
             if remaining <= 0:
                 raise BackupError("BACKUP_TIME_BUDGET_EXCEEDED")
@@ -119,7 +134,7 @@ class BackupReleaseClient:
                     raise BackupError("BACKUP_RESPONSE_TOO_LARGE")
                 if self.clock() >= self.deadline:
                     raise BackupError("BACKUP_TIME_BUDGET_EXCEEDED")
-                return _json(raw) if raw else {}
+                return _json(raw, expected) if raw else expected()
             except HTTPError as error:
                 status = error.code
                 error.close()
@@ -127,19 +142,57 @@ class BackupReleaseClient:
                     return None
                 if status in {401, 403}:
                     raise BackupError("BACKUP_AUTHORIZATION_FAILED", status=status) from None
-                if status not in {408, 429, 500, 502, 503, 504} or attempt == 2:
+                if status not in TRANSIENT_STATUSES or attempt == attempts - 1:
                     raise BackupError("BACKUP_HTTP_ERROR", status=status) from None
             except (URLError, TimeoutError, OSError, HTTPException):
-                if attempt == 2:
+                if attempt == attempts - 1:
                     raise BackupError("BACKUP_NETWORK_ERROR") from None
             self.sleep(min(2 ** attempt, max(0, self.deadline - self.clock())))
         raise BackupError("BACKUP_NETWORK_ERROR")
 
+    def _listing(self):
+        """Every release, drafts included for a token that can write."""
+        releases = []
+        for page in range(1, MAX_RELEASE_PAGES + 1):
+            batch = self._request("GET", f"{self.base_path}?per_page={RELEASES_PER_PAGE}&page={page}", expected=list)
+            releases += [item for item in batch if isinstance(item, dict)]
+            if len(batch) < RELEASES_PER_PAGE:
+                return releases
+        raise BackupError("BACKUP_RELEASE_LIST_TOO_LONG")
+
+    def hide_public(self):
+        """Turn backups that are public (made before 2026-12-22, or published by hand) into drafts.
+
+        Nothing is deleted; publishing the draft undoes it. Returns the tags changed.
+        """
+        public = [release for release in self._listing()
+                  if release.get("draft") is False and str(release.get("tag_name")).startswith(TAG_PREFIX)
+                  and str(release.get("body")).split("\n", 1)[0] == MARKER]
+        for release in public:
+            self._request("PATCH", f"{self.base_path}/{_identifier(release.get('id'))}",
+                          payload={"draft": True, "make_latest": "false"})
+        return [release["tag_name"] for release in public]
+
+    def _find(self):
+        """This day's release in the listing.
+
+        A create whose answer was lost can leave an empty second draft. The one with
+        a completion receipt counts, else the oldest, so every run continues the same one.
+        """
+        found = [release for release in self._listing() if release.get("tag_name") == self.tag]
+        for release in found:
+            self._owned(release)
+        return min(found, key=lambda release: (release["body"].strip() == MARKER, release["id"]), default=None)
+
     def _release(self):
-        result = self._request("GET", f"{self.base_path}/tags/{self.tag}", missing_ok=True)
-        if result is None:
-            return None
-        self._owned(result)
+        if self._release_id is None:
+            result = self._find()
+            if result is not None:
+                self._release_id = result["id"]
+            return result
+        result = self._request("GET", f"{self.base_path}/{self._release_id}", missing_ok=True)
+        if result is not None:
+            self._owned(result)
         return result
 
     def _owned(self, release):
@@ -148,7 +201,8 @@ class BackupReleaseClient:
                 or release["body"].split("\n", 1)[0] != MARKER):
             raise BackupError("BACKUP_RELEASE_NOT_OWNED")
         _identifier(release.get("id"))
-        if release.get("draft") is not False or release.get("prerelease") is not False:
+        # A published one (before 2026-12-22, or published by hand) is still this day's backup.
+        if type(release.get("draft")) is not bool or release.get("prerelease") is not False:
             raise BackupError("BACKUP_RELEASE_NOT_OWNED")
 
     @staticmethod
@@ -200,22 +254,28 @@ class BackupReleaseClient:
         return release is not None and self._completed(release)
 
     def _create(self):
-        try:
-            self._request("POST", self.base_path, payload={"tag_name": self.tag,
-                "name": f"Radar storage backup {self.day}", "body": MARKER,
-                "draft": False, "prerelease": False, "make_latest": "false"})
-        except BackupError as error:
-            # A lost response / duplicate tag may mean creation already committed.
-            if error.code == "BACKUP_AUTHORIZATION_FAILED":
-                raise
+        for attempt in range(3):
+            try:
+                # Sent once: GitHub accepts a second draft with the same tag, so a
+                # lost answer is looked up before the create is ever sent again.
+                created = self._request("POST", self.base_path, attempts=1, payload={"tag_name": self.tag,
+                    "name": f"Radar storage backup {self.tag.removeprefix(TAG_PREFIX)}", "body": MARKER,
+                    "draft": True, "prerelease": False, "make_latest": "false"})
+                self._release_id = _identifier(created.get("id"))
+            except BackupError as error:
+                if error.code == "BACKUP_AUTHORIZATION_FAILED":
+                    raise
+                self.sleep(2 ** (attempt + 1))
+                release = self._release()
+                if release is not None:
+                    return release
+                if attempt == 2 or error.status not in TRANSIENT_STATUSES | {None}:
+                    raise error from None
+                continue
             release = self._release()
             if release is None:
-                raise error from None
+                raise BackupError("BACKUP_CREATE_NOT_CONFIRMED")
             return release
-        release = self._release()
-        if release is None:
-            raise BackupError("BACKUP_CREATE_NOT_CONFIRMED")
-        return release
 
     @staticmethod
     def _local_files(files):
@@ -292,7 +352,7 @@ class BackupReleaseClient:
         receipt = {"schema_version": 1, "day": self.day, "checksums": checksums, "assets": expected}
         self._request("PATCH", f"{self.base_path}/{release_id}", payload={
             "body": MARKER + "\n" + json.dumps(receipt, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
-            "make_latest": "false"})
+            "draft": True, "make_latest": "false"})
         current = self._release()
         if current is None or not self._completed(current):
             raise BackupError("BACKUP_COMPLETION_NOT_CONFIRMED")
@@ -302,6 +362,10 @@ class BackupReleaseClient:
 
 def daily_backup_exists(repository, day, token, **client_options) -> bool:
     return BackupReleaseClient(repository, day, token, **client_options).exists()
+
+
+def hide_public_backups(repository, day, token, **client_options) -> list[str]:
+    return BackupReleaseClient(repository, day, token, **client_options).hide_public()
 
 
 def publish_daily_backup(repository, day, token, files: list[Path], **client_options) -> dict:

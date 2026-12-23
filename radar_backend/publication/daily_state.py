@@ -202,7 +202,7 @@ def publish_daily_reset(root: Path, *, input_revision: str, event_name="",
             state = fresh_state(day, 365)
             write_json(latest_root / CATALOG, {"games": []})
             previous = _file(latest_root, PREFILTER)
-            write_json(latest_root / PREFILTER, reset_prefilter(previous.get("value", {})))
+            write_json(latest_root / PREFILTER, reset_prefilter(previous.get("value", {}), day))
         state.update(daily_refresh_slot=daily_slot(day), last_reset_date_taipei=day.isoformat())
         write_json(latest_root / STATE, state)
         _dashboard(latest_root, clock)

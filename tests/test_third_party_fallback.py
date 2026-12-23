@@ -1,7 +1,7 @@
 """The daily screen keeps running on saved counts when steam-groups.com does not (2026-12-22)."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -12,6 +12,7 @@ from radar_backend.domain import follower_prefilter as rules
 from radar_backend.domain import official_queue
 from tests.test_wishlist_rank import NOW, make_queue, snapshot, today
 
+DAY = date(2026, 12, 21)
 KNOWN = {1: 9000, 2: 4100, 3: 3999, 4: 12}   # group = AppID; 5 has no count, 6 no group
 CATALOG = [{"appid": appid, "name": f"Game {appid}"} for appid in range(1, 7)]
 YESTERDAY = {"version": 1, "complete": True, "games": {
@@ -78,11 +79,11 @@ def decisions(state):
 
 @pytest.mark.parametrize("failure", FAILURES)
 def test_a_dead_provider_leaves_the_same_screen_as_a_normal_day(monkeypatch, capsys, failure):
-    normal = rules.reset_prefilter(YESTERDAY)
+    normal = rules.reset_prefilter(YESTERDAY, DAY)
     screen(monkeypatch, healthy, normal)
     assert normal["third_party_status"] == "ok" and "third_party_fallback" not in normal
 
-    state = rules.reset_prefilter(YESTERDAY)
+    state = rules.reset_prefilter(YESTERDAY, DAY)
     client, waits = screen(monkeypatch, FAILURES[failure], state)
     assert decisions(state) == decisions(normal)
     assert state["third_party_status"] == "fallback_saved_counts"
@@ -96,9 +97,9 @@ def test_a_dead_provider_leaves_the_same_screen_as_a_normal_day(monkeypatch, cap
 
 
 def test_a_half_broken_answer_never_replaces_what_was_known(monkeypatch):
-    normal = rules.reset_prefilter(YESTERDAY)
+    normal = rules.reset_prefilter(YESTERDAY, DAY)
     screen(monkeypatch, healthy, normal)
-    state = rules.reset_prefilter(YESTERDAY)
+    state = rules.reset_prefilter(YESTERDAY, DAY)
     broken = {1: 9000, 3: 1500, 4: 12}  # 2 forgotten, 3 lost more than half
     screen(monkeypatch, lambda ids: Reply(payload={"data": [
         {"id": gid, "members": broken[gid]} for gid in ids if gid in broken]}), state)
@@ -109,24 +110,24 @@ def test_a_half_broken_answer_never_replaces_what_was_known(monkeypatch):
 
 
 def test_an_answer_updates_the_saved_counts_and_the_next_day_starts_from_them(monkeypatch):
-    state = rules.reset_prefilter(YESTERDAY)
+    state = rules.reset_prefilter(YESTERDAY, DAY)
     grown = {**KNOWN, 1: 4600, 4: 4500}
     screen(monkeypatch, lambda ids: Reply(payload={"data": [{"id": gid, "members": grown[gid]} for gid in ids if gid in grown]}), state)
     assert state["saved_counts"]["1"][0] == 4600  # a smaller drop is taken
     assert state["saved_counts"]["4"][0] == 4500 and state["saved_counts"]["4"][1] != "2026-12-20T17:09:00+00:00"
-    tomorrow = rules.reset_prefilter(state)
+    tomorrow = rules.reset_prefilter(state, DAY)
     assert tomorrow == {"version": 1, "next_index": 0, "head_next_index": 0, "complete": False, "games": {},
-                        "saved_counts": state["saved_counts"]}
+                        "saved_counts": state["saved_counts"], "saved_groups": {str(gid): gid for gid in range(1, 6)}}
     # The fallback of one day does not outlive it.
     screen(monkeypatch, FAILURES["http 404"], tomorrow)
-    assert rules.reset_prefilter(tomorrow).get("third_party_status") is None
+    assert rules.reset_prefilter(tomorrow, DAY).get("third_party_status") is None
 
 
 def test_without_saved_counts_a_failure_still_stops_the_day(monkeypatch):
-    state = rules.reset_prefilter({})
+    state = rules.reset_prefilter({}, DAY)
     with pytest.raises(RuntimeError):
         screen(monkeypatch, FAILURES["http 404"], state)
-    assert state == rules.reset_prefilter({})
+    assert state == rules.reset_prefilter({}, DAY)
 
 
 def test_damaged_saved_counts_are_dropped():

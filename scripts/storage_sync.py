@@ -22,6 +22,7 @@ from radar_backend.storage.sources import SOURCES, checkout_name, clone_source, 
 from radar_backend.storage.documents import (
     audit_replica, export_sqlite, garbage_collect, initialize, publish_snapshot, read_snapshot, sync_replica,
 )
+from radar_core.storage import usage
 from radar_core.storage.primary_store import index_waiting_projections, primary_status
 
 
@@ -192,7 +193,7 @@ def capacity(size):
 
 
 def standby_changes(report, full, now):
-    """What this pass tells the watchdog and the next pass about the standby."""
+    """What this pass tells the watchdog and the next pass about both databases."""
     clean = not any(error["stage"] in {"replication", "replica_audit"} for error in report["errors"])
     stamp = now.isoformat(timespec="seconds")
     changes = {"schema_version": 1, "last_pass_clean": clean}
@@ -201,6 +202,8 @@ def standby_changes(report, full, now):
                        payload_bytes=report.get("replica_capacity", {}).get("encoded_chunk_bytes"))
     if clean and full:
         changes["last_full_check_at"] = stamp
+    if "primary_usage" in report:
+        changes["primary_usage"] = {name: value for name, value in report["primary_usage"].items() if name != "jobs"}
     return changes
 
 
@@ -218,6 +221,7 @@ def run(args):
     try:
         initialize(primary)
         index_waiting_projections(primary)
+        usage.prepare(primary)
         if args.mode == "sync":
             report["sources"], errors = ingest(primary, local_root=args.local_sources_root)
             report["errors"].extend(errors)
@@ -288,6 +292,10 @@ def run(args):
                     _failure(report, name + "_maintenance", error)
         if isinstance(replica, D1Client):
             report["replica_usage"] = replica.usage
+        try:
+            report["primary_usage"] = usage.month(primary, datetime.now(timezone.utc))
+        except Exception as error:
+            _failure(report, "primary_usage", error)
         if record_standby:
             try:
                 report["standby_record"] = standby_changes(report, full_replica_check, datetime.now(timezone.utc))

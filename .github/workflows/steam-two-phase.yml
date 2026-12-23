@@ -100,7 +100,8 @@ jobs:
           STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
         run: |
           set -euo pipefail
-          for n in {1..40}; do
+          # A pass screens 200 games: room for 15,600.
+          for n in {1..80}; do
             phase="$(python - <<'PY'
           import json
           from pathlib import Path

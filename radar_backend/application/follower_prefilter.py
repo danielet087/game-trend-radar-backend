@@ -4,8 +4,8 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from radar_backend.domain.follower_prefilter import (
-    DEFAULT_BATCH_SIZE, PRIORITY_THRESHOLD, SAVED_COUNTS, THIRD_PARTY_FALLBACK, THIRD_PARTY_OK,
-    saved_group_counts,
+    DEFAULT_BATCH_SIZE, PRIORITY_THRESHOLD, SAVED_COUNTS, SAVED_GROUPS, THIRD_PARTY_FALLBACK,
+    THIRD_PARTY_OK, saved_group_counts,
 )
 
 
@@ -98,11 +98,19 @@ def scan_batch(
                             "scheduling_band": "measured",
                             "checked_at": clock_stamp(),
                         }
+    known_groups = prefilter.get(SAVED_GROUPS) or {}
     groups: dict[int, int | None] = {}
-    for idx, row in enumerate(window):
-        if idx:
+    asked = 0
+    for row in window:
+        appid = int(row["appid"])
+        if (known := known_groups.get(str(appid))) is not None:
+            groups[appid] = known
+            continue
+        if asked:
             sleep(request_interval)
-        groups[int(row["appid"])] = group_id(client, steam_api_key, int(row["appid"]))
+        groups[appid] = group_id(client, steam_api_key, appid)
+        asked += 1
+    print(f"STEAM_GROUP_IDS asked={asked} kept={len(window) - asked}", flush=True)
     short_ids = list(dict.fromkeys(g for g in groups.values() if g is not None))
     saved_counts = saved_group_counts(prefilter)
     counts, accepted = _window_counts(client, short_ids, prefilter, saved_counts, bulk_counts)

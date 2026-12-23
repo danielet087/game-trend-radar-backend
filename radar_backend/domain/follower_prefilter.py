@@ -1,6 +1,7 @@
 """Pure third-party follower parsing and official-screen queue selection."""
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 
@@ -63,8 +64,13 @@ def parse_bulk_counts(payload: Any, group_ids: list[int]) -> dict[int, int]:
 # last count it gave each group is kept across the daily reset, so a day it
 # does not answer is screened with those counts (the owner, 2026-12-21).
 SAVED_COUNTS = "saved_counts"
+# {AppID: short group ID} of earlier days. A game keeps its group: none of
+# 18,544 games changed theirs between 2026-09-19 and 12-08. So a night asks
+# Steam only for new games and, as a safeguard, for one in thirty of the rest.
+SAVED_GROUPS = "saved_groups"
+GROUP_RECHECK_DAYS = 30
 # What a window hands to the next one besides its games.
-THIRD_PARTY_FIELDS = (SAVED_COUNTS, "third_party_status", "third_party_fallback")
+THIRD_PARTY_FIELDS = (SAVED_COUNTS, SAVED_GROUPS, "third_party_status", "third_party_fallback")
 THIRD_PARTY_OK = "ok"
 THIRD_PARTY_FALLBACK = "fallback_saved_counts"
 
@@ -86,11 +92,25 @@ def saved_group_counts(prefilter: dict[str, Any]) -> dict[str, list]:
     return saved
 
 
-def reset_prefilter(previous: dict[str, Any]) -> dict[str, Any]:
-    """An empty screen for a new day that still knows every count seen before."""
+def saved_group_ids(previous: dict[str, Any], day: date) -> dict[str, int]:
+    """The groups ``day`` need not ask for: those of the last list, minus the day's rechecks."""
+    games, kept = previous.get("games"), previous.get(SAVED_GROUPS)
+    groups = {appid: record.get("group_short_id")
+              for appid, record in (games.items() if isinstance(games, dict) else ()) if isinstance(record, dict)}
+    if not previous.get("complete") and isinstance(kept, dict):
+        groups = {**kept, **groups}  # an unfinished day reached only part of its list
+    # AppIDs are multiples of ten; without the division most days would recheck nothing.
+    return {appid: gid for appid, gid in groups.items()
+            if type(gid) is int and (int(appid) // 10 + day.toordinal()) % GROUP_RECHECK_DAYS}
+
+
+def reset_prefilter(previous: dict[str, Any], day: date) -> dict[str, Any]:
+    """An empty screen for ``day`` that still knows every count and group seen before."""
     value = {"version": 1, "next_index": 0, "head_next_index": 0, "complete": False, "games": {}}
     if saved := saved_group_counts(previous):
         value[SAVED_COUNTS] = saved
+    if groups := saved_group_ids(previous, day):
+        value[SAVED_GROUPS] = groups
     return value
 
 

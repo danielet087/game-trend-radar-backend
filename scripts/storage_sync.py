@@ -26,7 +26,10 @@ from radar_core.storage.primary_store import index_waiting_projections, primary_
 
 
 def _failure(report, stage, error):
-    report["errors"].append({"stage": stage, "code": error.code if isinstance(error, StorageError) else "UNEXPECTED_ERROR"})
+    entry = {"stage": stage, "code": error.code if isinstance(error, StorageError) else "UNEXPECTED_ERROR"}
+    if getattr(error, "detail", None):
+        entry["detail"] = error.detail
+    report["errors"].append(entry)
 
 
 def _heads(client):

@@ -264,7 +264,8 @@ def test_growth_reads_the_catalog_snapshot_and_runs_the_builder_from_a_code_chec
     catalog = next(step for step in steps if step.get('id') == 'catalog')
     assert catalog['run'] == 'python -m radar_backend.jobs.publish_steam frontend-input --root frontend'
     code = next(step for step in steps if step.get('name') == "Check out the frontend's insights builder")
-    assert code['with'] == {'repository': 'danielet087/game-trend-radar', 'path': 'frontend-code',
+    assert code['with'] == {'repository': 'danielet087/game-trend-radar', 'ref': 'main',
+                            'token': '${{ secrets.FRONTEND_READ_TOKEN }}', 'path': 'frontend-code',
                             'sparse-checkout': 'scripts', 'persist-credentials': False}
     names = [step.get('name') for step in steps]
     publish = next(step for step in steps if step.get('id') == 'publish')

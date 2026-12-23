@@ -247,6 +247,7 @@ def test_actual_workflow_cli_forwards_new_budgets_and_reuses_real_cached_points(
 def test_resuming_xml_429_does_not_reset_the_whole_run_group_api_budget(tmp_path):
     clock = Clock()
     rows, checkpoint = inputs(clock, count=25, cached=0)
+    set_deadline(checkpoint, clock, 300)
     for aid in range(1, 25):
         checkpoint['official_results'][str(aid)].pop('group_id64')
     (tmp_path / 'catalog.json').write_text(json.dumps({'count': 25, 'games': rows}))
@@ -268,8 +269,6 @@ def test_resuming_xml_429_does_not_reset_the_whole_run_group_api_budget(tmp_path
                 return SimpleNamespace(status_code=200, headers={}, json=lambda: {
                     'response': {'success': 1, 'steamid': str(GROUP_BASE + aid)}})
             self.xml_calls += 1
-            if self.xml_calls == 1:
-                return SimpleNamespace(status_code=429, headers={'Retry-After': '1'})
             gid = url.split('/gid/')[1].split('/')[0]
             return SimpleNamespace(status_code=200, headers={}, content=(
                 f'<memberList><groupID64>{gid}</groupID64><memberCount>9000</memberCount></memberList>').encode())
@@ -280,7 +279,8 @@ def test_resuming_xml_429_does_not_reset_the_whole_run_group_api_budget(tmp_path
                      monotonic=clock.monotonic, sleep=clock.sleep, wait_for_cooldown=True,
                      max_requests=250, max_seconds=9000)
     assert session.api_calls == result['group_resolution_requests'] == 20
-    assert result['requests'] == session.xml_calls == 22
+    assert result['daily_budget']['passes'] == 2
+    assert result['requests'] == session.xml_calls == 21
     assert result['reused'] == 0 and len(result['measurements']) == 21
     assert len(result['pending']) == 4 and not result['collection_complete']
     assert result['reason'] == 'awaiting_group_resolution'

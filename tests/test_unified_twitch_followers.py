@@ -297,7 +297,7 @@ def test_shared_loop_stops_after_first_429_and_preserves_all_pending_work(monkey
     assert f"gid/{worker.group_to_gid(123)}/" in client.get.call_args.args[0]
     assert cp["official_results"] == {}
     assert set(cp["pending_candidates"]) == {"123", "124"}
-    assert cp["next_request_after_taipei"] == "2026-10-02T19:00:00+08:00"
+    assert cp["next_request_after_taipei"] == "2026-10-03T03:00:00+08:00"
     assert report["stop_reason"] == "first_http_429"
     assert report["requests_this_run"] == 1
     assert report["remaining_queue"] == 2

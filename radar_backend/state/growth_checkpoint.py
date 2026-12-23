@@ -6,7 +6,7 @@ from datetime import timezone
 from radar_backend.domain.official_queue import aware_time, checked_numeric, valid_group_id64
 from radar_backend.domain.growth import validated_group_resolution
 from radar_backend.domain.official_groups import SOURCE as GROUP_SOURCE, STATUSES as GROUP_STATUSES
-from radar_backend.state.official_followers import GROWTH_GROUPS, IDENTITY_FIELD, OfficialFollowerCache
+from radar_backend.state.official_followers import GROWTH_GROUPS, IDENTITY_FIELD, LIMIT_FIELD, OfficialFollowerCache
 
 COMMUNITY_FIELDS = (
     "rate_limit_count", "temporary_error_count", "next_request_after_taipei",
@@ -151,6 +151,9 @@ success cannot erase a newer failure, and a stale failure cannot undo success.
                 **deepcopy(remote or {}), **deepcopy(row),
             }
 
+    # A 429 of this collector also opens a block, which the queue's test ends.
+    if LIMIT_FIELD in observed and observed[LIMIT_FIELD] != baseline.get(LIMIT_FIELD) == latest.get(LIMIT_FIELD):
+        merged[LIMIT_FIELD] = deepcopy(observed[LIMIT_FIELD])
     changed = {field: deepcopy(observed[field]) for field in COMMUNITY_FIELDS
                if field in observed and observed[field] != baseline.get(field)}
     if not changed:

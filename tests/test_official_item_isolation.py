@@ -51,13 +51,13 @@ def test_429_after_an_isolated_failure_still_stops_all_network_and_preserves_ret
     cp, report, client, *_ = run_worker(
         monkeypatch, tmp_path, queue,
         [SimpleNamespace(status_code=404, headers={}),
-         SimpleNamespace(status_code=429, headers={"Retry-After": "7200"})],
+         SimpleNamespace(status_code=429, headers={"Retry-After": "43200"})],
     )
     assert client.get.call_count == 2
     assert report["stop_reason"] == "first_http_429"
     assert report["job_result"]["status"] == "cooling_down"
     assert report["http_429_this_run"] == 1
-    assert cp["community_cooldown"]["retry_seconds"] == 7200
+    assert cp["community_cooldown"]["retry_seconds"] == 43200
     assert cp["official_results"] == {}
     assert cp["scheduler_batch"]["active"] is False
 

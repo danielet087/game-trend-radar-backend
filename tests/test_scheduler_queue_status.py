@@ -236,7 +236,7 @@ def test_batch_reports_last_actual_attempt_without_claiming_current_processing(m
     assert status["batch"]["last_name"] == first["name"]
     assert status["batch"]["run_url"].endswith("/actions/runs/123456")
     assert status["batch"]["manual_cooldown_override"] is manual_probe
-    assert status["batch"]["request_limit"] == (1 if manual_probe else 90)
+    assert status["batch"]["request_limit"] == 8  # what the next runs ask after this 429
     assert status["events"][-1].get("manual_cooldown_override", False) is manual_probe
     assert "current_appid" not in status["batch"]
     assert "current_name" not in status["batch"]

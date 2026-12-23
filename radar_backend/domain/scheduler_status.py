@@ -40,6 +40,24 @@ def public_run(data, *, repository=REPOSITORY):
     return {"run_id": str(run_id), "run_url": f"https://github.com/{repository}/actions/runs/{run_id}"}
 
 
+def follower_limit(checkpoint, last_batch, *, aware_time, utc, tz):
+    """What the last 429 left behind, for the watchdog and the 排程觀測 page; None before the first one."""
+    limit = checkpoint.get("community_limit")
+    if not limit:
+        return None
+    block = limit["blocks"][-1] if limit["blocks"] and limit["blocks"][-1].get("ended_at") is None else None
+    since, refused = (aware_time((block or {}).get(key)) for key in ("at", "last_refused_at"))
+    return {
+        "per_run": last_batch.get("request_limit"), "workflow_per_run": last_batch.get("workflow_request_limit"),
+        "quiet_since": utc(limit.get("quiet_since")),
+        "block": {
+            "since": utc(since), "job": block["job"], "per_run": block["per_run"],
+            # Days on which the one-game test was refused too.
+            "failed_days": (refused.astimezone(tz).date() - since.astimezone(tz).date()).days,
+        } if block else None,
+    }
+
+
 def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
                  prefilter, official_cache, other_official, *, now,
                  candidate_state=None, twitch_state=None, make_queue, aware_time,
@@ -198,6 +216,7 @@ def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
             "next_eligible_slot": next_official_slot(now, cooldown_until) if queue else None,
             "schedule_taipei": "03:00–23:00 hourly",
         },
+        "follower_limit": follower_limit(checkpoint, last_batch, aware_time=aware_time, utc=utc, tz=tz),
         "batch": batch or None, "queue": queue, "parked": parked,
         "refused_games": refused_games, "events": events,
         "events_limit": max_events,

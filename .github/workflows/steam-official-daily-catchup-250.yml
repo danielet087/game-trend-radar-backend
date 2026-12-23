@@ -27,6 +27,12 @@ on:
         required: false
         default: ""
         type: string
+      after_block:
+        description: "僅限 manual，擁有者同意才用：switch-identity 換另一個身分查；raise-level 被擋後退的款數加回一級"
+        required: false
+        default: none
+        type: choice
+        options: [none, switch-identity, raise-level]
 
 permissions:
   contents: write
@@ -152,14 +158,17 @@ jobs:
           CONTENT_BACKEND_TOKEN: ${{ secrets.CONTENT_BACKEND_TOKEN }}
           # Spread the official requests over the 21 hourly rounds instead of
           # spending the shared Steam Community budget in the first few. Since
-          # 2026-11-20 (owner): at most 6 per round, 120 a Taipei day. 2026-12-21 (owner): 7 per round, 147 a day, one small step. 2026-12-22 (owner): 8 per round, 168 a day (back to 7/147 on any 429).
+          # 2026-11-20 (owner): at most 6 per round, 120 a Taipei day. 2026-12-21 (owner): 7 per round, 147 a day, one small step. 2026-12-22 (owner): 8 per round, 168 a day, and no higher (2026-12-23).
+          # A 429 lowers this by one level by itself (FOLLOWER_LEVELS, CooldownStore).
           REQUEST_LIMIT: "8"
           DAILY_LIMIT: "168"
           SCHEDULE_TRIGGER_SOURCE: ${{ inputs.trigger_source }}
           SKIP_COOLDOWN: ${{ github.event_name == 'workflow_dispatch' && inputs.trigger_source == 'manual' && inputs.skip_cooldown || false }}
+          AFTER_BLOCK: ${{ github.event_name == 'workflow_dispatch' && inputs.trigger_source == 'manual' && inputs.after_block || 'none' }}
         run: |
           args=()
           if [ "$SKIP_COOLDOWN" = "true" ]; then args+=(--skip-cooldown); fi
+          if [ "$AFTER_BLOCK" != "none" ]; then args+=("--$AFTER_BLOCK"); fi
           python -u -m radar_backend.jobs.official_followers \
             --max-requests "$REQUEST_LIMIT" --daily-limit "$DAILY_LIMIT" --interval 30 --max-seconds 2100 \
             --save-every 10 "${args[@]}"

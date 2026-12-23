@@ -130,7 +130,8 @@ def test_an_unreachable_standby_keeps_its_last_known_size_and_gets_a_full_check_
     known = record(datetime.now(timezone.utc), checked_at="an hour ago", d1_bytes=7)
     contents = Contents(known)
     assert run_pass(contents, broken="connection")["status"] == "degraded"
-    assert contents.record == {**known, "schema_version": 1, "last_pass_clean": False}
+    assert contents.record == {**known, "schema_version": 1, "last_pass_clean": False,
+                               "primary_usage": contents.record["primary_usage"]}
     assert run_pass(contents)["replica_audit"]["status"] == "passed"
 
 

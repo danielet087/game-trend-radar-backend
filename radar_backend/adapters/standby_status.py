@@ -1,8 +1,9 @@
-"""The standby database's size and last full check, kept as one small public record.
+"""The standby's size and last full check and the main database's use this month: one small public record.
 
 Every storage sync rewrites it on the notification-state branch. The radar watchdog
-warns from it before D1 is full or when the daily full check stops passing, and the
-next sync reads it to see whether that check is still due. Numbers and times only.
+warns from it before D1 is full, before the main database reaches its monthly limit
+or when the daily full check stops passing, and the next sync reads it to see
+whether that check is still due. Numbers and times only.
 """
 from __future__ import annotations
 

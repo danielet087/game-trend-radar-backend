@@ -86,6 +86,8 @@ Actions workflow：**Sync radar data to Turso and D1**。
 
 報告包含每個來源 commit / generation、同步 pending 數、主備一致性、容量與備份結果。
 D1 API 有回傳用量時，`replica_usage` 顯示該輪讀寫列數與最近回傳的資料庫大小。
+`primary_usage` 是主庫這個月（UTC 日曆月）的讀寫列數、照最近 7 個完整日推算的月底數字，和每個工作各用多少。
+每個工作還回租約時，在同一個請求裡把自己的列數加進 Turso 的 `radar_usage`；這張表不進 D1，也不進備份。
 每輪先固定 `target_heads`，完成後驗證這批目標，不追逐同步途中持續新增的主庫版本。
 `events_pending_in_target` 必須歸零；`events_deferred` 表示擷取目標後新增、留待下輪的事件。
 初始待同步量超過本輪上限、同版本內容不符或傳輸失敗仍會報錯。
@@ -149,6 +151,9 @@ chunk payload 達 300 MiB 時，workflow 會在報告和 Actions 標註容量警
 應同時查看 Cloudflare 控制台實際容量。到達警示時需先規劃分庫，不能靠自動刪歷史維持備援。
 前端 repo 的 `radar-watchdog` 每小時讀 `storage/standby.json`：D1 超過 400 MB、超過一天沒有更新，
 或超過 36 小時沒有通過完整校驗，就開警示 issue。
+
+Turso Free 每個日曆月（UTC）可讀 5 億列、寫 1,000 萬列，任一項超過，主庫就停用到下個月。
+`storage/standby.json` 的 `primary_usage` 是這個月已用的列數和推算的月底數字，同一個 watchdog 用它提早警告。
 
 10/08–10/14 的 6 個完整 Twitch 日期，觀測平均每日約增加 1.84 MB gzip/base64；
 若覆蓋量不變，30 天約 55 MB。這只是既有資料的推估，免費容量不是永久無限。

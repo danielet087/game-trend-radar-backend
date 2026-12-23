@@ -246,6 +246,7 @@ def _turso_value(value):
 class TursoClient(_HttpClient):
     def __init__(self, url, token, **kwargs):
         super().__init__(_turso_endpoint(url), token, **kwargs)
+        self.usage = {"rows_read": 0, "rows_written": 0}  # not yet saved; see usage.py
 
     @classmethod
     def from_env(cls, **kwargs):
@@ -279,6 +280,9 @@ class TursoClient(_HttpClient):
                 if expected == "close":
                     continue
                 result = item["response"]["result"]
+                for name in self.usage:
+                    if type(result.get(name)) is int and result[name] >= 0:
+                        self.usage[name] += result[name]
                 columns, rows = result["cols"], result["rows"]
                 if not isinstance(columns, list) or not isinstance(rows, list):
                     raise ValueError

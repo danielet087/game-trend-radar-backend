@@ -14,7 +14,8 @@ import random
 import time
 import uuid
 
-from .sql import StorageError
+from .sql import StorageError, TursoClient
+from .usage import saving
 
 _LEASES = ContextVar("radar_storage_leases", default={})
 _CLOCK = "CAST(strftime('%s','now') AS INTEGER)"
@@ -222,8 +223,15 @@ class Lease:
         self.last_renewed = self.clock()
 
     def release(self):
-        self.client.execute("UPDATE radar_leases SET expires_at=0 WHERE name='global' AND owner=? AND fence=?",
-                            (self.owner, self.fence))
+        statement = ("UPDATE radar_leases SET expires_at=0 WHERE name='global' AND owner=? AND fence=?",
+                     (self.owner, self.fence))
+        if not isinstance(self.client, TursoClient):
+            self.client.execute(*statement)
+            return
+        counts = dict(self.client.usage)
+        self.client.batch([statement, saving(counts)])
+        for name, count in counts.items():
+            self.client.usage[name] -= count
 
 
 @contextmanager

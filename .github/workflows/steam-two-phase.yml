@@ -278,6 +278,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python -u -m radar_backend.jobs.wishlist_rank --interval 3
+      # Taiwan's best sellers and "new and trending", one Store page each. No
+      # page shows them yet; a day that is not read cannot be read later.
+      - name: Fetch and save Taiwan's Steam charts
+        if: ${{ !cancelled() }}
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: python -u -m radar_backend.jobs.store_charts --interval 3
 
   notification:
     needs: [batch]

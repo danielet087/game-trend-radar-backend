@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from radar_backend.adapters import store_search
 from radar_backend.domain import wishlist_rank
 from radar_backend.domain.official_queue import GROUP_BASE, make_queue
 from radar_backend.jobs import wishlist_rank as job
@@ -261,15 +262,15 @@ def test_rate_limit_waits_and_resumes(tmp_path):
     sleeps, saved = [], []
     job.main(["--repo", str(tmp_path)], session_factory=lambda: session, clock=lambda: NOW,
              sleep=sleeps.append, publish_snapshot=lambda root, snap: saved.append(snap))
-    assert job.RATE_LIMIT_WAIT in sleeps and saved[0]["total"] == 1100
+    assert store_search.RATE_LIMIT_WAIT in sleeps and saved[0]["total"] == 1100
 
 
 def test_job_failure_keeps_the_previous_snapshot(tmp_path, capsys):
-    session = FakeSession([FakeResponse(429, None)] * job.ATTEMPTS)
+    session = FakeSession([FakeResponse(429, None)] * store_search.ATTEMPTS)
     saved = []
     assert job.main(["--repo", str(tmp_path)], session_factory=lambda: session, clock=lambda: NOW,
                     sleep=lambda s: None, publish_snapshot=lambda root, snap: saved.append(snap)) == 0
-    assert saved == [] and len(session.calls) == job.ATTEMPTS
+    assert saved == [] and len(session.calls) == store_search.ATTEMPTS
     assert "WISHLIST_RANK_FETCH_FAILED" in capsys.readouterr().out
 
 

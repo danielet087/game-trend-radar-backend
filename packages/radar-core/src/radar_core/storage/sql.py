@@ -37,9 +37,35 @@ MAX_SQLITE_INT = 2 ** 63 - 1
 class StorageError(RuntimeError):
     """Safe local code/message; never wrap raw provider or transport errors."""
 
-    def __init__(self, code: str, message: str = "Storage operation failed."):
+    def __init__(self, code: str, message: str = "Storage operation failed.", detail: str | None = None):
         super().__init__(message)
         self.code = code
+        self.detail = detail
+
+
+# The only provider words that may reach a public log: known causes, never the text around them.
+_REJECTION_WORDS = re.compile(
+    r"SQLITE_[A-Z_]{1,40}|radar_[a-z0-9_]{1,40}|CPU time limit|memory limit|timeout|timed out|too large|too big"
+    r"|too many|limit exceeded|exceeded|overloaded|reset|internal error|network connection lost|maximum", re.IGNORECASE)
+
+
+def _rejection(status, raw, payload):
+    """Name a refused request by status, provider codes, known causes and our own first statement."""
+    parts = [f"HTTP {status}"]
+    try:
+        for error in json.loads(raw)["errors"][:3]:
+            if type(error.get("code")) is int:
+                parts.append(f"code {error['code']}")
+            parts += list(dict.fromkeys(_REJECTION_WORDS.findall(str(error.get("message")))))[:5]
+    except (ValueError, TypeError, KeyError, AttributeError):
+        pass
+    try:
+        batch = payload.get("batch")
+        found = re.match(r"\s*(\w+).*?(radar_\w+)", batch[0]["sql"] if batch else payload["sql"], re.DOTALL)
+        parts.append(f"{found[1]} {found[2]}" + (f" (batch of {len(batch)})" if batch else ""))
+    except (TypeError, KeyError, IndexError, AttributeError):
+        pass
+    return "; ".join(parts)
 
 
 class SqlClient(Protocol):
@@ -175,11 +201,16 @@ class _HttpClient:
             except HTTPError as error:
                 status = error.code
                 retry_after = _retry_after(error.headers.get("Retry-After")) if error.headers else None
+                try:
+                    refused = error.read(64 * 1024)
+                except (OSError, HTTPException, ValueError, AttributeError):
+                    refused = b""
                 error.close()
                 if status in {401, 403}:
                     raise StorageError("AUTHORIZATION_FAILED", "Storage authentication or permissions were rejected.") from None
                 if (status != 429 and not 500 <= status <= 599) or attempt == 2:
-                    raise StorageError("HTTP_ERROR", f"Storage request failed with HTTP {status}.") from None
+                    raise StorageError("HTTP_ERROR", f"Storage request failed with HTTP {status}.",
+                                       _rejection(status, refused, payload)) from None
                 if retry_after is not None:
                     delay = max(delay, retry_after)
             except (URLError, TimeoutError, OSError, HTTPException):

@@ -195,7 +195,7 @@ class StorageSyncTests(unittest.TestCase):
 
         def d1(**kwargs):
             order.append("d1")
-            raise StorageError("INVALID_CONFIG", "Do not print secret-token")
+            raise StorageError("INVALID_CONFIG", "Do not print secret-token", "HTTP 500")
 
         args = Namespace(mode="sync", primary_sqlite=None, replica_sqlite=None,
                          local_sources_root=None, daily_backup=True, publish_backup=False, backup_dir=Path("unused"))
@@ -210,6 +210,7 @@ class StorageSyncTests(unittest.TestCase):
         self.assertEqual(report["primary_gc"]["status"], "passed")
         self.assertEqual(report["status"], "degraded")
         self.assertNotIn("secret-token", str(report))
+        self.assertIn({"stage": "replication", "code": "INVALID_CONFIG", "detail": "HTTP 500"}, report["errors"])
 
     def test_a_requested_export_is_kept_beside_the_days_backup_and_a_visibility_failure_is_reported(self):
         primary = SqliteClient()

@@ -94,7 +94,7 @@ class StorageHTTPTests(unittest.TestCase):
         self.assertIsInstance(error.code, str)
         self.assertTrue(error.code)
         for secret in (TOKEN, ACCOUNT, DATABASE, "radar-test-private", "private-host.invalid"):
-            self.assertNotIn(secret, str(error))
+            self.assertNotIn(secret, str(error) + str(error.detail))
 
     def test_turso_bound_unicode_large_integer_and_null_wire_format(self):
         opener = Opener([turso_body()])
@@ -113,6 +113,24 @@ class StorageHTTPTests(unittest.TestCase):
         ])
         self.assertGreater(timeout, 0)
         self.assertLessEqual(timeout, 15)
+
+    def test_a_refused_request_names_status_cause_and_statement_but_no_provider_text(self):
+        body = encode({"success": False, "errors": [{"code": 7500, "message":
+            f"D1_ERROR: radar_gc_fenced {TOKEN} at private-host.invalid: SQLITE_CONSTRAINT"}]})
+        refused = HTTPError("https://private-host.invalid/", 400, TOKEN, {},
+                            io.BytesIO(body if isinstance(body, bytes) else body.encode()))
+        with self.assertRaises(StorageError) as raised:
+            self.client("d1", Opener([refused])).batch([("DELETE FROM radar_chunks WHERE digest=?", (TOKEN,))] * 2)
+        error = raised.exception
+        self.assertEqual(error.detail, "HTTP 400; code 7500; radar_gc_fenced; SQLITE_CONSTRAINT; "
+                                       "DELETE radar_chunks (batch of 2)")
+        self.assert_safe(error)
+
+    def test_a_refusal_with_an_unreadable_body_still_names_the_status(self):
+        for provider in ("d1", "turso"):
+            with self.subTest(provider=provider), self.assertRaises(StorageError) as raised:
+                self.client(provider, Opener([http_error(500)] * 3)).execute("SELECT 1")
+            self.assertEqual(raised.exception.detail, "HTTP 500")
 
     def test_d1_bound_parameters_and_fixed_endpoint(self):
         opener = Opener([d1_body()])

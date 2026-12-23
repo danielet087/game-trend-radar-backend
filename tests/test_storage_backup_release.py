@@ -67,7 +67,7 @@ class GitHub:
                 raise AssertionError("a second draft for the day")
             payload = json.loads(request.data)
             self.create_count += 1
-            self.release = {"id": 501, "tag_name": payload["tag_name"], "body": payload["body"],
+            self.release = {"id": 501, "tag_name": payload["tag_name"], "name": payload["name"], "body": payload["body"],
                             "draft": payload["draft"], "prerelease": payload["prerelease"], "assets": []}
             if self.fail_create_once:
                 self.fail_create_once = False
@@ -96,7 +96,11 @@ class GitHub:
         if method == "PATCH":
             release = next(item for item in [self.release, *self.others]
                            if item is not None and str(item["id"]) == path.rsplit("/", 1)[1])
-            release.update(json.loads(request.data))
+            changes = json.loads(request.data)
+            if release["draft"] or changes.get("draft"):
+                # What GitHub did to the 2026-12-24 backup: a draft edited without its tag loses it.
+                changes.setdefault("tag_name", "untagged-9200fa2211fa903c3f11")
+            release.update(changes)
             return Response(release)
         raise AssertionError("unexpected request")
 
@@ -207,6 +211,21 @@ class BackupReleaseTests(unittest.TestCase):
             self.assertNotIn("/tags/", request.full_url)
             if request.get_method() in {"POST", "PATCH"} and urlsplit(request.full_url).hostname == "api.github.com":
                 self.assertIs(json.loads(request.data)["draft"], True)
+
+    def test_a_finished_draft_that_lost_its_tag_is_still_the_days_backup(self):
+        self.client().publish(self.files)
+        self.assertEqual(self.api.release["tag_name"], TAG)
+        self.api.release["tag_name"] = "untagged-9200fa2211fa903c3f11"
+        self.assertTrue(self.client().exists())
+        self.assertEqual(self.client().publish(self.files)["status"], "skipped")
+        self.assertEqual(self.api.create_count, 1)
+        self.assertFalse(self.client(label="export-101010").exists())
+        for change in ({"name": "Radar storage backup 2026-10-14"}, {"draft": False}, {"tag_name": "v1"}):
+            with self.subTest(change=change):
+                before = dict(self.api.release)
+                self.api.release.update(change)
+                self.assertFalse(self.client().exists())
+                self.api.release = before
 
     def test_a_published_backup_of_the_day_still_counts(self):
         self.client().publish(self.files)

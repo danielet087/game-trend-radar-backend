@@ -106,7 +106,7 @@ def manual_cooldown_override(requested):
         return False
     if (os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
             or os.environ.get("SCHEDULE_TRIGGER_SOURCE") != "manual"):
-        raise ValueError("Skipping cooldown requires an explicit manual workflow dispatch")
+        raise ValueError("This option requires an explicit manual workflow dispatch")
     return True
 
 
@@ -116,8 +116,13 @@ def run_job(*, paths, services, argv=None, cooldown_override=None):
     parser.add_argument("--interval", type=float, default=30.0)
     parser.add_argument("--max-seconds", type=int, default=2700)
     parser.add_argument("--save-every", type=int, default=10)
-    parser.add_argument("--skip-cooldown", action="store_true",
+    manual = parser.add_mutually_exclusive_group()
+    manual.add_argument("--skip-cooldown", action="store_true",
                         help="Explicit manual dispatch only: probe one queued game during cooldown")
+    manual.add_argument("--switch-identity", action="store_true",
+                        help="Explicit manual dispatch only, once the owner agrees: use the other request identity")
+    manual.add_argument("--raise-level", action="store_true",
+                        help="Explicit manual dispatch only, once the owner agrees: undo one step down after a 429")
     parser.add_argument("--daily-limit", type=int, default=40,
                         help="Official requests this job may send per Taipei date (growth is separate)")
     args = parser.parse_args(argv)
@@ -127,12 +132,9 @@ def run_job(*, paths, services, argv=None, cooldown_override=None):
         raise ValueError("Invalid duration/save interval")
     if not 1 <= args.daily_limit <= 250:
         raise ValueError("Keep the daily official request limit between 1 and 250")
-    # The owner's 2026-11-19 choice: a temporary zh-TW identity with a daily
-    # en-US probe (see CooldownStore). Manual overrides never switch identity.
-    args.identity_fallback = True
-    skip_cooldown = (cooldown_override or manual_cooldown_override)(args.skip_cooldown)
-    if skip_cooldown:
-        args.max_requests = 1
+    manual_only = cooldown_override or manual_cooldown_override
+    manual_only(args.switch_identity or args.raise_level)
+    skip_cooldown = manual_only(args.skip_cooldown)
     result = run_official_batch(
         args, paths=paths, services=services, skip_cooldown=skip_cooldown,
         run_id=os.environ.get("GITHUB_RUN_ID", ""),

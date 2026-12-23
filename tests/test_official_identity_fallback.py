@@ -71,14 +71,16 @@ def rate_limited_zh_tw(until, count=2):
     return checkpoint, store
 
 
-def test_a_rate_limited_zh_tw_hands_over_once_en_us_may_be_asked():
+def test_a_rate_limited_zh_tw_hands_over_only_when_asked_and_once_en_us_may_be_asked():
     zh_until = BLOCKED_UNTIL + timedelta(hours=3)
     checkpoint, store = rate_limited_zh_tw(zh_until)
     before = deepcopy(checkpoint)
     # Both identities are still backing off: nothing changes.
-    assert store.prepare_identity(NOW) is None
+    assert store.prepare_identity(NOW, switch=True) is None
+    # A scheduled run never changes the identity by itself (the owner, 2026-12-23).
+    assert store.prepare_identity(BLOCKED_UNTIL) is None
     assert checkpoint == before
-    assert store.prepare_identity(BLOCKED_UNTIL) == "switched"
+    assert store.prepare_identity(BLOCKED_UNTIL, switch=True) == "switched"
     block = checkpoint[state.IDENTITY_FIELD]
     assert store.identity() == "en-US" == block["active"]
     assert block["switched_at"] == BLOCKED_UNTIL.isoformat()
@@ -100,7 +102,7 @@ def test_switching_needs_an_active_429_backoff(fields):
     store.prepare_identity(NOW - timedelta(days=1))
     checkpoint.update(fields)
     before = deepcopy(checkpoint)
-    assert store.prepare_identity(NOW) is None
+    assert store.prepare_identity(NOW, switch=True) is None
     assert checkpoint == before
 
 
@@ -198,7 +200,7 @@ def test_client_uses_the_active_identity_and_probes_with_zh_tw():
     assert {key: checkpoint[key] for key in before} == before
 
 
-def run_batch(tmp_path, checkpoint, session, *, rows=8, max_requests=5, daily_limit=40, now=NOW):
+def run_batch(tmp_path, checkpoint, session, *, rows=8, max_requests=5, daily_limit=40, now=NOW, **options):
     paths = OfficialPaths(
         frozen=tmp_path / "frozen", eligible=tmp_path / "eligible.json",
         prefilter=tmp_path / "prefilter.json", official_cache=tmp_path / "cache.json",
@@ -236,7 +238,7 @@ def run_batch(tmp_path, checkpoint, session, *, rows=8, max_requests=5, daily_li
         follower_cache_factory=state.OfficialFollowerCache, cooldown_factory=state.CooldownStore,
     )
     args = SimpleNamespace(max_requests=max_requests, interval=30.0, max_seconds=2100, save_every=10,
-                           daily_limit=daily_limit, identity_fallback=True)
+                           daily_limit=daily_limit, **options)
     run_official_batch(args, paths=paths, services=services)
     return saved[paths.checkpoint], saved[paths.output / "report.json"]
 
@@ -254,7 +256,7 @@ def test_hourly_batch_resumes_with_zh_tw_within_the_round_cap(tmp_path):
     assert len(checkpoint["official_results"]) == 5
 
 
-def test_an_hour_after_zh_tw_is_refused_the_round_uses_en_us(tmp_path):
+def test_only_a_manual_switch_moves_a_refused_zh_tw_to_en_us(tmp_path):
     session = Session()
     prior = on_en_us(NOW + timedelta(hours=2))
     block = prior[state.IDENTITY_FIELD]
@@ -262,6 +264,9 @@ def test_an_hour_after_zh_tw_is_refused_the_round_uses_en_us(tmp_path):
     block.update(active="zh-TW", standby_retry_at=None, standby_rate_limit_count=3)
     prior.update(rate_limit_count=1, next_request_after_taipei=(NOW + timedelta(minutes=10)).isoformat())
     checkpoint, report = run_batch(tmp_path, prior, session)
+    assert session.sent == [] and checkpoint[state.IDENTITY_FIELD] == block
+    assert report["stop_reason"] == "official_429_cooldown_no_request"
+    checkpoint, report = run_batch(tmp_path, prior, session, switch_identity=True)
     assert [language for _, language in session.sent] == [EN] * 5
     assert report["community_identity"] == "en-US"
     block = checkpoint[state.IDENTITY_FIELD]
@@ -293,9 +298,16 @@ def test_the_daily_counter_starts_over_on_a_new_taipei_date(tmp_path):
 ZH_DUE = NOW + timedelta(hours=1)
 
 
+def test_a_scheduled_round_on_en_us_does_not_ask_zh_tw(tmp_path):
+    session = Session()
+    checkpoint, report = run_batch(tmp_path, on_en_us(ZH_DUE), session, now=ZH_DUE)
+    assert [language for _, language in session.sent] == [EN] * 5
+    assert checkpoint[state.IDENTITY_FIELD]["active"] == "en-US" and report["identity_probe"] is None
+
+
 def test_a_refused_zh_tw_probe_keeps_en_us_for_the_rest_of_the_round(tmp_path):
     session = Session(429)
-    checkpoint, report = run_batch(tmp_path, on_en_us(ZH_DUE), session, now=ZH_DUE)
+    checkpoint, report = run_batch(tmp_path, on_en_us(ZH_DUE), session, now=ZH_DUE, switch_identity=True)
     gid = domain.group_to_gid(101)
     # The probed game is asked again with en-US; the round keeps its cap.
     assert session.sent == [(gid, ZH), (gid, EN)] + [(domain.group_to_gid(aid), EN) for aid in (102, 103, 104)]
@@ -310,7 +322,7 @@ def test_a_refused_zh_tw_probe_keeps_en_us_for_the_rest_of_the_round(tmp_path):
 
 def test_an_answered_zh_tw_probe_takes_over_without_asking_twice(tmp_path):
     session = Session(200)
-    checkpoint, report = run_batch(tmp_path, on_en_us(ZH_DUE), session, now=ZH_DUE)
+    checkpoint, report = run_batch(tmp_path, on_en_us(ZH_DUE), session, now=ZH_DUE, switch_identity=True)
     assert [language for _, language in session.sent] == [ZH] * 4
     assert len({gid for gid, _ in session.sent}) == 4
     assert checkpoint[state.IDENTITY_FIELD]["active"] == "zh-TW"

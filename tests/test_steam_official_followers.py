@@ -51,13 +51,19 @@ def test_both_existing_deadline_fields_block_with_no_network():
     assert state['pending_candidates'] == {'123': {'appid': 123}}
 
 
-@pytest.mark.parametrize('prior,minutes', [(0, 15), (1, 30), (2, 60), (6, 960), (7, 1440), (30, 1440)])
-def test_retry_after_obeys_existing_backoff_policy(prior, minutes):
+@pytest.mark.parametrize('prior,refused,until', [
+    (0, '2026-10-08T03:02:00+08:00', '2026-10-09T03:00:00+08:00'),
+    (7, '2026-10-08T15:04:00+00:00', '2026-10-09T03:00:00+08:00'),   # 23:04 Taipei
+    (0, '2026-10-08T17:16:00+00:00', '2026-10-10T03:00:00+08:00')])  # 01:16 Taipei, growth's first check
+def test_a_429_stops_every_request_until_03_00_the_next_day(prior, refused, until):
     state = {'rate_limit_count': prior}
+    now = datetime.fromisoformat(refused)
     session = SimpleNamespace(get=Mock(return_value=response(status=429)))
-    client = OfficialFollowerClient(session=session, clock=lambda: NOW, cooldown=CooldownStore(state))
+    client = OfficialFollowerClient(session=session, clock=lambda: now, cooldown=CooldownStore(state))
     assert client.fetch(GID).status == 'rate_limited'
-    assert CooldownStore(state).deadline() == NOW + timedelta(minutes=minutes)
+    assert CooldownStore(state).deadline() == datetime.fromisoformat(until)
+    assert client.fetch(GID).status == 'cooldown_no_request'
+    assert session.get.call_count == 1
     assert state['rate_limit_count'] == prior + 1
     assert '/gid/' in session.get.call_args.args[0]
     assert session.get.call_args.kwargs['timeout'] == (8, 24)
@@ -65,7 +71,8 @@ def test_retry_after_obeys_existing_backoff_policy(prior, minutes):
     assert session.get.call_args.kwargs['headers']['Accept-Language'].startswith('en')
 
 
-@pytest.mark.parametrize('header,hours', [('7200', 2), ('Thu, 08 Oct 2026 14:00:00 GMT', 3)])
+# NOW is 19:00 in Taipei, so 03:00 the next day is 8 hours away.
+@pytest.mark.parametrize('header,hours', [('7200', 8), ('Thu, 08 Oct 2026 22:00:00 GMT', 11)])
 def test_manual_probe_preserves_longer_deadline_or_server_retry_after(header, hours):
     state = {'rate_limit_count': 1, 'next_request_after_taipei': (NOW + timedelta(hours=1)).isoformat()}
     session = SimpleNamespace(get=Mock(return_value=response(status=429, headers={'Retry-After': header})))

@@ -7,7 +7,7 @@ Git, environment or wall clock is consulted here.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 
@@ -16,6 +16,10 @@ from radar_backend.domain import follower_cadence, wishlist_rank
 
 TAIPEI = ZoneInfo("Asia/Taipei")
 GROUP_BASE = 103582791429521408
+# Amounts that ran whole days without a 429: games an hourly run -> requests a
+# Taipei day. A 429 moves the queue down one level by itself, never below the
+# lowest; going up again is the owner's decision (2026-12-23).
+FOLLOWER_LEVELS = {6: 120, 7: 147, 8: 168}
 
 def aware_time(value):
     try:
@@ -45,6 +49,12 @@ def group_to_gid(short):
     if type(short) is not int or not 0 < short <= 2 ** 32 - 1:
         raise ValueError("Bad Steam short Group ID; no fabricated IDs")
     return str(GROUP_BASE + short)
+
+
+def next_day_first_run(now):
+    """03:00 Taipei on the next date, the first hourly run. After a 429 nothing is asked before it."""
+    tomorrow = now.astimezone(TAIPEI).date() + timedelta(days=1)
+    return datetime.combine(tomorrow, time(3), tzinfo=TAIPEI)
 
 
 def steam_429_cooldown(response, failure_count, now):

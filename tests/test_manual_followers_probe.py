@@ -135,7 +135,8 @@ def test_authorized_probe_bypasses_both_cooldowns_once_and_accepts_true_zero(mon
 
 @pytest.mark.parametrize("cp_hours,legacy_hours,community_hours,retry_after,expected_hours", [
     (3, 4, 3, "43200", 12),  # A longer Steam Retry-After wins.
-    (9, 4, 9, "60", 9),      # A short header cannot shorten the current cooldown.
+    (9, 4, 9, "60", 10),     # Nothing is asked before 03:00 the next day.
+    (11, 4, 11, "60", 11),   # A short header cannot shorten the current cooldown.
     (3, 10, 3, "60", 10),    # The legacy cooldown remains a lower bound as well.
     (3, 4, 13, "60", 13),    # Preserve a longer saved Community receipt too.
 ])

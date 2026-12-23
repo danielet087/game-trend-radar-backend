@@ -21,7 +21,8 @@ def test_hourly_collection_leaves_time_for_all_bounded_queue_phases():
     # Spread over 21 hourly rounds, never most of it in one burst. Since
     # 2026-11-20 (owner): at most 6 a round and 120 a Taipei day. 2026-12-21
     # (owner): one small step, 7 a round and 147 a day (21 x 7), clean on 12-22.
-    # 2026-12-22 (owner): 8 and 168, tested 12-23; back to 7/147 on any 429. 21 rounds can reach the daily limit.
+    # 2026-12-22 (owner): 8 and 168, tested 12-23, and no higher (2026-12-23); a 429
+    # lowers it by itself (test_followers_after_429.py). 21 rounds can reach the daily limit.
     assert int(collect["env"]["REQUEST_LIMIT"]) == 8
     assert option("--max-requests") == "$REQUEST_LIMIT"
     assert int(collect["env"]["DAILY_LIMIT"]) == 168

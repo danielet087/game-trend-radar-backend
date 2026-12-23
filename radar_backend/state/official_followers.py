@@ -12,8 +12,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from radar_backend.domain.official_queue import (
-    TAIPEI, OfficialObservation, aware_time, checked_numeric,
-    group_to_gid, steam_429_cooldown, valid_group_id64,
+    FOLLOWER_LEVELS, TAIPEI, OfficialObservation, aware_time, checked_numeric,
+    group_to_gid, next_day_first_run, steam_429_cooldown, valid_group_id64,
 )
 from radar_backend.domain.growth import validated_group_resolution
 
@@ -21,9 +21,10 @@ GROWTH_GROUPS = "official_growth_group_resolutions"
 # Steam limits Community XML per request identity (User-Agent, Accept-Language),
 # not per runner IP (2026-11-17 probe). en-US has been refused since 2026-11-17
 # 09:04. The owner chose on 2026-11-19: zh-TW is the main identity and en-US
-# its backup. A rate-limited identity hands over to the other one once that
-# one's own backoff has passed; while on en-US, zh-TW is asked again when its
-# backoff ends and takes over when it answers. A third identity is never
+# its backup, and on 2026-12-23: a 429 never changes the identity by itself.
+# Only a manual run with --switch-identity does: a rate-limited identity hands
+# over once the other one's own backoff has passed, and while on en-US that run
+# asks zh-TW once, which takes over when it answers. A third identity is never
 # tried. The top-level backoff fields always describe the active identity, so
 # every existing reader keeps its meaning; community_last_success_at is the
 # last answer with either identity.
@@ -33,6 +34,10 @@ PRIMARY_IDENTITY, FALLBACK_IDENTITY = "zh-TW", "en-US"
 # identity block describes en-US.
 LEGACY_IDENTITY = "en-US"
 DAILY_REQUESTS_FIELD = "community_daily_requests"
+# What a 429 changed: {"per_run": the lowered level or None, "quiet_since":
+# running without a 429 since, "blocks": the last 20, newest last}. A block
+# stays open, "ended_at" None, until the queue's one-game test gets a count.
+LIMIT_FIELD = "community_limit"
 FOLLOWER_SOURCE_FIELDS = (
     "official_results", "official_growth_observations", GROWTH_GROUPS,
     "games", "verified", "pending_candidates", "unresolved_candidates",
@@ -158,10 +163,17 @@ class OfficialFollowerCache:
 
 
 class CooldownStore:
-    """Uses the established checkpoint keys, without owning queue persistence."""
+    """Uses the established checkpoint keys, without owning queue persistence.
+
+    After a 429 nothing is asked until 03:00 the next day. Then the queue asks
+    for one game, every day until one answers, and goes on one level lower (the
+    owner, 2026-12-23). The growth collector has a User-Agent of its own: its
+    429 stops both, but it neither lowers the queue's level nor ends a block.
+    """
     def __init__(self, checkpoint: dict, *legacy_sources: dict):
         self.checkpoint = checkpoint
         self.sources = (checkpoint, *legacy_sources)
+        self.per_run = None  # Games a run. Only the queue sets it, with amounts().
 
     def deadline(self):
         deadlines = []
@@ -187,7 +199,7 @@ class CooldownStore:
         if not checked_numeric(count):
             raise ValueError("Malformed Community rate-limit counter")
         count += 1
-        calculated = steam_429_cooldown(response, count, now)
+        calculated = max(next_day_first_run(now), steam_429_cooldown(response, 1, now))
         until = max(calculated, self.deadline() or calculated)
         header = (getattr(response, "headers", None) or {}).get("Retry-After")
         self.checkpoint["rate_limit_count"] = count
@@ -198,10 +210,52 @@ class CooldownStore:
             "updated_at": now.astimezone(timezone.utc).isoformat(),
             "retry_seconds": int((until - now).total_seconds()), "retry_after": header,
             "retry_source": ("existing_deadline_with_new_backoff" if until > calculated
-                             else "steam_retry_after_with_default_minimum" if header else "existing_queue_backoff"),
+                             else "steam_retry_after_with_default_minimum" if header else "next_day_first_run"),
             "attempts": count,
         }
+        self._refused(now.astimezone(TAIPEI).isoformat())
         return until
+
+    def _limit(self):
+        limit = self.checkpoint.get(LIMIT_FIELD) or {"per_run": None, "quiet_since": None, "blocks": []}
+        if (not isinstance(limit, dict) or limit.get("per_run") not in (None, *FOLLOWER_LEVELS)
+                or not isinstance(limit.get("blocks"), list)
+                or any(not isinstance(block, dict) or aware_time(block.get("at")) is None for block in limit["blocks"])):
+            raise ValueError("Malformed Community limit state")
+        return limit
+
+    def open_block(self):
+        """The last 429 block while no one-game test has ended it, else None."""
+        blocks = self._limit()["blocks"]
+        return blocks[-1] if blocks and blocks[-1].get("ended_at") is None else None
+
+    def amounts(self, per_run, per_day):
+        """Games a run and requests a day: the workflow's, or the lower level a 429 left."""
+        level = self._limit()["per_run"]
+        if level is not None and level < per_run:
+            per_run, per_day = level, min(per_day or FOLLOWER_LEVELS[level], FOLLOWER_LEVELS[level])
+        self.per_run = per_run
+        return per_run, per_day
+
+    def _refused(self, stamp):
+        limit, block = self._limit(), self.open_block()
+        if block is None:
+            block = {"at": stamp, "job": "growth" if self.per_run is None else "queue", "per_run": None, "ended_at": None}
+            limit.update(blocks=[*limit["blocks"][-19:], block], quiet_since=None)
+        block["last_refused_at"] = stamp
+        if self.per_run is not None and block["per_run"] is None:
+            # The queue's first refusal in this block: one level down, once.
+            block["per_run"] = self.per_run
+            limit["per_run"] = max((level for level in FOLLOWER_LEVELS if level < self.per_run), default=limit["per_run"])
+        self.checkpoint[LIMIT_FIELD] = limit
+
+    def raise_level(self, per_run, now):
+        """One level up again, when the owner agrees after a week without a 429."""
+        limit = self._limit()
+        if limit["per_run"] is None or self.open_block() is not None:
+            raise ValueError("Nothing to raise: no lowered level, or Steam still refuses")
+        higher = min((level for level in FOLLOWER_LEVELS if level > limit["per_run"]), default=per_run)
+        limit.update(per_run=higher if higher < per_run else None, quiet_since=now.astimezone(TAIPEI).isoformat())
 
     def temporary_failure(self, now, *, access_error=False):
         """After a failed request: 24 hours for a refusal (401/403); for a
@@ -221,9 +275,12 @@ class CooldownStore:
         return until
 
     def success(self, now):
+        stamp = now.astimezone(TAIPEI).isoformat()
         self.checkpoint.update(rate_limit_count=0, temporary_error_count=0,
                                next_request_after_taipei=None, community_cooldown=None,
-                               community_last_success_at=now.astimezone(TAIPEI).isoformat())
+                               community_last_success_at=stamp)
+        if self.per_run is not None and (block := self.open_block()) is not None:
+            block["ended_at"] = self.checkpoint[LIMIT_FIELD]["quiet_since"] = stamp
 
     def _identity_state(self):
         block = self.checkpoint.get(IDENTITY_FIELD)
@@ -273,14 +330,14 @@ class CooldownStore:
         self.checkpoint.update(rate_limit_count=0 if answered else restored, temporary_error_count=0,
                                next_request_after_taipei=None, community_cooldown=None)
 
-    def prepare_identity(self, now):
+    def prepare_identity(self, now, *, switch=False):
         """Choose this run's identity: returns "migrated", "switched" or None.
 
         A checkpoint without the identity block still describes the en-US
         backoff: it becomes the en-US standby and zh-TW starts fresh. After
-        that, a rate-limited active identity hands over once the other one's
-        own backoff has passed. Only this checkpoint's own deadline moves; a
-        legacy source still blocks.
+        that, only when a person asks (switch), a rate-limited active identity
+        hands over once the other one's own backoff has passed. Only this
+        checkpoint's own deadline moves; a legacy source still blocks.
         """
         block = self._identity_state()
         if block is None:
@@ -296,13 +353,13 @@ class CooldownStore:
             return "migrated"
         count, until = self._active_backoff(now)
         standby = aware_time(block.get("standby_retry_at")) if block.get("standby_retry_at") else None
-        if count < 1 or until is None or (standby is not None and now < standby):
+        if not switch or count < 1 or until is None or (standby is not None and now < standby):
             return None
         self._switch(block, now)
         return "switched"
 
     def primary_probe_due(self, now):
-        """While on en-US, ask zh-TW again once its own backoff has passed."""
+        """On en-US, with zh-TW's own backoff over: zh-TW may be asked again."""
         block = self._identity_state()
         if not block or block["active"] == PRIMARY_IDENTITY:
             return False

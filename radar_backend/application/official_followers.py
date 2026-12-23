@@ -154,21 +154,32 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
     follower_cache = services.follower_cache_factory(cp, official_cache, oldcp, other_official, prefilter)
     cooldown_store = services.cooldown_factory(cp, oldcp)
     # Manual cooldown overrides keep their single-request behavior unchanged.
-    identity_fallback = getattr(args, "identity_fallback", False) and not skip_cooldown
-    switched = cooldown_store.prepare_identity(services.clock()) if identity_fallback else None
+    switch_identity = getattr(args, "switch_identity", False)
+    switched = (None if skip_cooldown
+                else cooldown_store.prepare_identity(services.clock(), switch=switch_identity))
     if switched:
         print("OFFICIAL_IDENTITY_SWITCH", json.dumps({"change": switched, **cp["community_identity"]},
                                                      sort_keys=True), flush=True)
     today = services.clock().astimezone(TAIPEI).date().isoformat()
-    daily_limit = getattr(args, "daily_limit", None)
+    workflow_amounts = args.max_requests, getattr(args, "daily_limit", None)
+    if getattr(args, "raise_level", False):
+        cooldown_store.raise_level(args.max_requests, services.clock())
+    per_run, daily_limit = cooldown_store.amounts(*workflow_amounts)
+    # Until a one-game test gets a count, a 429 block stays open.
+    one_game = skip_cooldown or cooldown_store.open_block() is not None
+    run_limit = 1 if one_game else per_run
     used_today = daily_requests_used(cp, today)
-    request_limit = (args.max_requests if daily_limit is None
-                     else max(0, min(args.max_requests, daily_limit - used_today)))
+    request_limit = run_limit if daily_limit is None else max(0, min(run_limit, daily_limit - used_today))
 
     def count_request():
         nonlocal used_today
         used_today += 1
         cp[DAILY_REQUESTS_FIELD] = {"date": today, "requests": used_today}
+
+    def stored_today(row):
+        return follower_cache.latest(row["appid"], services.clock(), today_only=True,
+                                     expected_group=row["group_id64"])
+
     known_group_queue = [{**row, "group_id64": gid} for row in q
                          if (gid := valid_group_id64(row.get("group_id64"))
                              or follower_cache.group_id(row["appid"])) is not None]
@@ -178,7 +189,8 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
     cp["scheduler_batch"] = {
         **run_metadata, "active": True, "status": "preparing",
         "manual_cooldown_override": skip_cooldown,
-        "request_limit": args.max_requests, "daily_request_limit": daily_limit,
+        "request_limit": per_run, "daily_request_limit": daily_limit,
+        "workflow_request_limit": args.max_requests,
         "started_at": started_at_taipei, "last_updated_at": services.clock().isoformat(),
         "requests_this_run": 0, "official_new_this_run": 0, "http_429_this_run": 0,
     }
@@ -207,13 +219,12 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
             waited = True
             print("OFFICIAL_COOLDOWN_WAITED", int(max(left).total_seconds()) + 1, flush=True)
     probe = None
-    if (identity_fallback and known_group_queue and request_limit > 0
+    if (switch_identity and not skip_cooldown and known_group_queue and request_limit > 0
             and cooldown_store.primary_probe_due(services.clock())):
         # One zh-TW request while en-US is active, before en-US's own cooldown
         # check. A success makes zh-TW active for the rest of the run; the loop
         # then reuses the stored count instead of asking again.
-        target = next((row for row in known_group_queue if follower_cache.latest(
-            row["appid"], services.clock(), today_only=True, expected_group=row["group_id64"]) is None), None)
+        target = next((row for row in known_group_queue if stored_today(row) is None), None)
         if target is not None:
             last_start = services.monotonic()
             probe = follower_client.probe_primary(target["group_id64"])
@@ -258,7 +269,9 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
         stop = "daily_request_budget"
     else:
         stop = "batch_request_limit"
-        for row in known_group_queue[:request_limit]:
+        # Only Steam's own answer is a test, so a count stored today is passed over.
+        rows = [row for row in known_group_queue if stored_today(row) is None] if one_game else known_group_queue
+        for row in rows[:request_limit]:
             if services.monotonic() - started >= args.max_seconds - 40:
                 stop = "hour_time_budget"
                 break
@@ -286,7 +299,7 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
                 event["github_run_id"] = run_id
             if skip_cooldown:
                 event["manual_cooldown_override"] = True
-            cached = follower_cache.latest(aid, services.clock(), today_only=True, expected_group=row["group_id64"])
+            cached = stored_today(row)
             if cached is not None:
                 outcome = FollowerOutcome("ok", datetime.fromisoformat(cached.checked_at.replace("Z", "+00:00")),
                                           followers=cached.followers)
@@ -404,7 +417,7 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
         "finish_taipei": services.clock().isoformat(),
         "stop_reason": stop,
         "elapsed_seconds": round(services.monotonic() - started, 2),
-        "request_limit": args.max_requests,
+        "request_limit": run_limit,
         "manual_cooldown_override": skip_cooldown,
         "request_interval_seconds": args.interval,
         "requests_this_run": sum(not item.get("cache_reused") for item in attempts),
@@ -430,7 +443,10 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
         "production_cache_modified": False,
         "github_actions_hourly_schedule": "03:00-23:00 Asia/Taipei",
     }
+    # A 429 in this run lowered the level: the next runs ask less.
+    per_run, daily_limit = cooldown_store.amounts(*workflow_amounts)
     cp["scheduler_batch"].update(
+        request_limit=per_run, daily_request_limit=daily_limit,
         active=False, status="finished", last_updated_at=report["finish_taipei"],
         finished_at=report["finish_taipei"], stop_reason=stop,
         requests_this_run=report["requests_this_run"], official_new_this_run=successful,

@@ -17,18 +17,10 @@ import time
 
 import requests
 
+from radar_backend.adapters.store_search import StoreSearchError, fetch_page
 from radar_backend.domain import wishlist_rank
 
-SEARCH_URL = "https://store.steampowered.com/search/results/"
-PAGE_SIZE = 100
 MAX_PAGES = 120
-ATTEMPTS = 4
-RATE_LIMIT_WAIT = 60
-
-
-def retry_after(response):
-    value = str((getattr(response, "headers", None) or {}).get("Retry-After", "")).strip()
-    return min(int(value), 600) if value.isdigit() else 0
 
 
 class RankFetchError(RuntimeError):
@@ -42,36 +34,11 @@ def fetch_appids(session, *, interval, sleep=time.sleep, max_pages=MAX_PAGES):
     for page in range(max_pages):
         if page:
             sleep(interval)
-        payload = None
-        for attempt in range(1, ATTEMPTS + 1):
-            try:
-                response = session.get(SEARCH_URL, params={
-                    "filter": "popularwishlist", "json": 1, "start": start,
-                    "count": PAGE_SIZE, "cc": "TW",
-                }, timeout=30)
-            except requests.RequestException as exc:
-                error = type(exc).__name__
-            else:
-                if response.status_code == 429:
-                    # Store search limits bursts (a 1.5 s crawl hit 429 after
-                    # ~30 pages on 2026-12-17): wait it out, then resume.
-                    error = "http_429"
-                    if attempt < ATTEMPTS:
-                        sleep(max(RATE_LIMIT_WAIT * attempt, retry_after(response)))
-                    continue
-                if response.status_code == 200:
-                    try:
-                        payload = response.json()
-                    except ValueError:
-                        error = "not_json"
-                    else:
-                        break
-                else:
-                    error = f"http_{response.status_code}"
-            if attempt < ATTEMPTS:
-                sleep(interval * 4 * attempt)
-        else:
-            raise RankFetchError(f"{error} at start={start}")
+        try:
+            payload = fetch_page(session, {"filter": "popularwishlist", "start": start},
+                                 interval=interval, sleep=sleep)
+        except StoreSearchError as exc:
+            raise RankFetchError(f"{exc} at start={start}") from exc
         raw = payload.get("items") if isinstance(payload, dict) else None
         ids = wishlist_rank.page_appids(payload)
         if ids is None:

@@ -69,7 +69,8 @@ def test_a_job_saves_its_counts_in_the_request_that_gives_back_the_lease(turso, 
     assert {row["job"] for row in turso.saved()} == {"Collect", "manual"}
 
 
-def test_without_the_table_the_lease_is_given_back_and_the_counts_wait(turso, client):
+def test_without_the_table_the_lease_is_given_back_and_the_counts_wait(turso, client, monkeypatch):
+    monkeypatch.delenv("GITHUB_WORKFLOW", raising=False)
     with maintenance(client, "read"):
         pass
     assert turso.database.execute("SELECT expires_at FROM radar_leases") == [{"expires_at": 0}]

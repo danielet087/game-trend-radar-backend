@@ -5,6 +5,9 @@ to accounts that can write to the repository, so the data is not public. A draft
 has no tag address, and two drafts may share one tag, so a day's release is
 looked up in the listing first and read by its id afterwards. A backup made on
 request carries a label after the day, so it never stands in for the day's own.
+GitHub renames a draft's tag to "untagged-..." when an edit does not repeat the
+tag (seen 2026-12-24), so edits repeat it and the lookup also knows such a draft
+by its release name.
 
 Only fixed GitHub API/upload hosts receive credentials. Completion is recorded
 only after all three uploads: the release body retains the exact SHA256SUMS
@@ -101,6 +104,7 @@ class BackupReleaseClient:
             raise BackupError("BACKUP_INVALID_CONFIG")
         self.repository, self.day = repository, day
         self.tag = TAG_PREFIX + day + (f"-{label}" if label else "")
+        self.name = f"Radar storage backup {self.tag.removeprefix(TAG_PREFIX)}"
         self._token = token
         self.opener = opener if opener is not None else build_opener(NoRedirect())
         self.sleep, self.clock, self.deadline = sleep, clock, clock() + budget_seconds
@@ -170,7 +174,7 @@ class BackupReleaseClient:
                   and str(release.get("body")).split("\n", 1)[0] == MARKER]
         for release in public:
             self._request("PATCH", f"{self.base_path}/{_identifier(release.get('id'))}",
-                          payload={"draft": True, "make_latest": "false"})
+                          payload={"tag_name": release["tag_name"], "draft": True, "make_latest": "false"})
         return [release["tag_name"] for release in public]
 
     def _find(self):
@@ -179,7 +183,7 @@ class BackupReleaseClient:
         A create whose answer was lost can leave an empty second draft. The one with
         a completion receipt counts, else the oldest, so every run continues the same one.
         """
-        found = [release for release in self._listing() if release.get("tag_name") == self.tag]
+        found = [release for release in self._listing() if self._is_this_one(release)]
         for release in found:
             self._owned(release)
         return min(found, key=lambda release: (release["body"].strip() == MARKER, release["id"]), default=None)
@@ -195,8 +199,14 @@ class BackupReleaseClient:
             self._owned(result)
         return result
 
+    def _is_this_one(self, release):
+        """By tag, or a draft that lost its tag but still has this backup's name."""
+        return release.get("tag_name") == self.tag or (
+            release.get("draft") is True and release.get("name") == self.name
+            and str(release.get("tag_name")).startswith("untagged-"))
+
     def _owned(self, release):
-        if (not isinstance(release, dict) or release.get("tag_name") != self.tag
+        if (not isinstance(release, dict) or not self._is_this_one(release)
                 or not isinstance(release.get("body"), str)
                 or release["body"].split("\n", 1)[0] != MARKER):
             raise BackupError("BACKUP_RELEASE_NOT_OWNED")
@@ -259,7 +269,7 @@ class BackupReleaseClient:
                 # Sent once: GitHub accepts a second draft with the same tag, so a
                 # lost answer is looked up before the create is ever sent again.
                 created = self._request("POST", self.base_path, attempts=1, payload={"tag_name": self.tag,
-                    "name": f"Radar storage backup {self.tag.removeprefix(TAG_PREFIX)}", "body": MARKER,
+                    "name": self.name, "body": MARKER,
                     "draft": True, "prerelease": False, "make_latest": "false"})
                 self._release_id = _identifier(created.get("id"))
             except BackupError as error:
@@ -350,7 +360,7 @@ class BackupReleaseClient:
         if set(assets) != set(ASSET_NAMES) or any(not self._matches(assets[name], expected[name]) for name in ASSET_NAMES):
             raise BackupError("BACKUP_UPLOAD_NOT_CONFIRMED")
         receipt = {"schema_version": 1, "day": self.day, "checksums": checksums, "assets": expected}
-        self._request("PATCH", f"{self.base_path}/{release_id}", payload={
+        self._request("PATCH", f"{self.base_path}/{release_id}", payload={"tag_name": self.tag,
             "body": MARKER + "\n" + json.dumps(receipt, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
             "draft": True, "make_latest": "false"})
         current = self._release()

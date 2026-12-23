@@ -27,7 +27,7 @@ LOGGER = logging.getLogger(__name__)
 
 STEAM_SEARCH_URL = "https://store.steampowered.com/search/results/"
 STEAM_FOLLOWERS_URL = "https://steamcommunity.com/games/{appid}/memberslistxml/"
-USER_AGENT = "Mozilla/5.0 (compatible; GameTrendRadar/0.3; +https://github.com/danielet087/game-trend-radar)"
+USER_AGENT = "Mozilla/5.0 (compatible; GameTrendRadar/0.3; +https://radar.gametrend.workers.dev/game-trend-radar/)"
 TAIWAN_TZ = timezone(timedelta(hours=8))
 
 

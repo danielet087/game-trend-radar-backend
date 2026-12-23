@@ -42,7 +42,7 @@ def collect(data_dir, output, *, max_requests=120, max_seconds=3600, interval=30
     # A malformed retry state must fail before constructing the HTTP client.
     cooldown.deadline()
     http = session if session is not None else session_factory()
-    http.headers.update({"User-Agent": "GameTrendRadar/1.0 (+https://github.com/danielet087/game-trend-radar)"})
+    http.headers.update({"User-Agent": "GameTrendRadar/1.0 (+https://radar.gametrend.workers.dev/game-trend-radar/)"})
     client = client_factory(session=http, clock=clock, cooldown=cooldown)
     writer = GrowthProgressWriter(output, checkpoint_path)
     key = os.environ.get("STEAM_WEB_API_KEY", "") if api_key is None else api_key

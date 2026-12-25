@@ -3,8 +3,8 @@
 Since 2026-12-04 the catalog and growth publications commit to the frontend
 source's database through a ``DatabaseWorkspace``; here that database is SQLite
 (tests/frontend_database.py) and a concurrent writer's commit plays the part a
-push race did. The backend's own queue still publishes through a Git checkout
-until stage 3, so its tests keep real local bare Git remotes.
+push race did. The backend's own queue commits to the backend source the same way
+(tests/backend_database.py).
 """
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
@@ -22,7 +22,8 @@ from radar_core.storage.sql import StorageError
 from radar_backend.jobs.publish_steam import main, parser
 from radar_backend.publication.checkpoint_delivery import CHECKPOINT, publish_queue_batch
 from radar_backend.publication.activity_origins import ACTIVITY_ORIGINS_PATH, freeze_activity_context
-from radar_backend.publication.steam import CATALOG_PATHS, publish_catalog, publish_growth, read_json, write_json
+from radar_backend.publication.steam import CATALOG_PATHS, publish_catalog, publish_growth, read_json
+from tests.backend_database import BackendDatabase, hooked_workspace
 from tests.frontend_database import SOURCE, FrontendDatabase, HookedWorkspace, race_once
 from tests.test_unified_twitch_followers import current_daily, queue_inputs
 
@@ -32,11 +33,6 @@ ADULT_EXCLUSION_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "steam_
 def git(root, *args):
     return subprocess.run(["git", "-C", str(root), *args], check=True,
                           capture_output=True, text=True).stdout.strip()
-
-
-def published_json(remote, path):
-    """A document the backend's own queue pushed to its Git remote (until stage 3)."""
-    return json.loads(git(remote, "show", f"main:{path}"))
 
 
 def seed_files():
@@ -469,48 +465,34 @@ def test_receipt_input_collision_never_deletes_the_frozen_input(tmp_path, comman
 
 
 @pytest.mark.parametrize("kind", ["twitch", "groups", "dispatch"])
-def test_real_queue_apply_cli_and_projection_share_one_acknowledged_commit(tmp_path, kind):
+def test_real_queue_apply_cli_and_projection_share_one_acknowledged_commit(tmp_path, monkeypatch, kind):
     # This fixture executes the actual queue CLI and export graph. Its Steam
     # inputs are small offline stand-ins for the frozen source ledgers (the
     # jobs read the database copies), with no collector.
     source_root = Path(__file__).resolve().parents[1]
-    remote = tmp_path / "queue.git"
-    subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(remote)],
-                   check=True, capture_output=True)
     root = tmp_path / "backend"
-    subprocess.run(["git", "clone", str(remote), str(root)], check=True, capture_output=True)
-    git(root, "config", "user.name", "Test")
-    git(root, "config", "user.email", "test@example.com")
     for name in ("scripts", "radar_backend", "collectors"):
         shutil.copytree(source_root / name, root / name,
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    shutil.copyfile(source_root / ".gitignore", root / ".gitignore")
     frozen, legacy, groups = queue_inputs()
     eligible, prefilter = current_daily(200)
-    for path, value in {
+    checkpoint = {"official_results": {}, "pending_candidates": {}, "private_future_field": "retained"}
+    master = {"games": []}
+    # Dispatch owns only receipts/status. Valid compact source formatting must
+    # survive exactly, rather than being rewritten by the generic queue CLI.
+    compact = lambda value: json.dumps(value, separators=(",", ":")).encode()
+    original = {CHECKPOINT: compact(checkpoint), "data/steam_upcoming_master.json": compact(master)}
+    database = BackendDatabase({
         "experiments/steam_official_nearfirst_20260922/source_queue.json": frozen,
         "experiments/steam_official_nearfirst_20260922/checkpoint.json": legacy,
         "experiments/steam_official_nearfirst_20260922/source_unresolved.json": groups,
         "experiments/steam_official_followers_20260922/checkpoint.json": {"verified": {}},
         "data/steam_candidates_eligible.json": eligible, "data/steam_prefilter_state.json": prefilter,
         "data/steam_followers_cache.json": {"games": {}},
-    }.items():
-        write_json(root / path, value)
-    shutil.copyfile(ADULT_EXCLUSION_FIXTURE, root / "data/steam_adult_exclusion.json")
-    checkpoint = {"official_results": {}, "pending_candidates": {}, "private_future_field": "retained"}
-    write_json(root / CHECKPOINT, checkpoint)
-    write_json(root / "data/steam_upcoming_master.json", {"games": []})
-    write_json(root / "data/twitch_steam_import_state.json", {})
-    # Dispatch owns only receipts/status. Valid compact source formatting must
-    # survive exactly, rather than being rewritten by the generic queue CLI.
-    if kind == "dispatch":
-        (root / CHECKPOINT).write_text(json.dumps(checkpoint, separators=(",", ":")))
-        (root / "data/steam_upcoming_master.json").write_text('{"games":[]}')
-    original_checkpoint_bytes = (root / CHECKPOINT).read_bytes()
-    original_master_bytes = (root / "data/steam_upcoming_master.json").read_bytes()
-    git(root, "add", ".")
-    git(root, "commit", "-m", "seed complete offline runtime")
-    git(root, "push", "origin", "HEAD:main")
+        "data/steam_adult_exclusion.json": ADULT_EXCLUSION_FIXTURE.read_bytes(),
+        "data/twitch_steam_import_state.json": {}, **original,
+    }).install(monkeypatch)
+    database.load(root)
     batch = {"schema_version": 1, "generated_at": "2026-10-02T01:00:00Z",
              "records": [], "state_updates": {}, "stop_reason": "complete"}
     if kind == "groups":
@@ -520,33 +502,21 @@ def test_real_queue_apply_cli_and_projection_share_one_acknowledged_commit(tmp_p
     rendered = []
     repository = None
     if kind == "groups":
-        writer = tmp_path / "queue-writer"
-        subprocess.run(["git", "clone", str(remote), str(writer)], check=True, capture_output=True)
-        git(writer, "config", "user.name", "Test")
-        git(writer, "config", "user.email", "test@example.com")
-        class QueueRace(SubprocessGitRepository):
-            raced = False
-            def _run(self, *args, push=False):
-                if push:
-                    rendered.append(read_json(root / "data/scheduler_queue_status.json")["generated_at"])
-                    if not self.raced:
-                        self.raced = True
-                        write_json(writer / CHECKPOINT, {**checkpoint, "remote_unknown_field": "latest"})
-                        git(writer, "add", CHECKPOINT)
-                        git(writer, "commit", "-m", "race after queue projection")
-                        git(writer, "push", "origin", "HEAD:main")
-                return super()._run(*args, push=push)
-        repository = QueueRace(root, disposable_checkout=True)
+        race = race_once(database, {CHECKPOINT: {**checkpoint, "remote_unknown_field": "latest"}})
+        def before_commit(workspace, attempt):
+            rendered.append(read_json(root / "data/scheduler_queue_status.json")["generated_at"])
+            race(workspace, attempt)
+        repository = hooked_workspace(root, before_commit)
     receipt = publish_queue_batch(root, batch, kind=kind, input_revision="frozen-batch", now=clock,
                                   repository=repository)
-    assert receipt.published_revision == git(remote, "rev-parse", "main")
-    assert published_json(remote, CHECKPOINT)["private_future_field"] == "retained"
-    assert published_json(remote, "data/scheduler_queue_status.json")["schema_version"] == 1
+    assert receipt.published_revision == database.digest()
+    assert database.json(CHECKPOINT)["private_future_field"] == "retained"
+    assert database.json("data/scheduler_queue_status.json")["schema_version"] == 1
     if kind == "groups":
         assert receipt.attempts == 2
         assert rendered == ["2026-10-08T15:59:59Z"] * 2
-        assert published_json(remote, CHECKPOINT)["remote_unknown_field"] == "latest"
+        assert database.json(CHECKPOINT)["remote_unknown_field"] == "latest"
     if kind == "dispatch":
-        assert (root / CHECKPOINT).read_bytes() == original_checkpoint_bytes
-        assert (root / "data/steam_upcoming_master.json").read_bytes() == original_master_bytes
+        for path, raw in original.items():
+            assert (root / path).read_bytes() == database.files()[path] == raw
     assert not list(root.rglob("*.pyc"))

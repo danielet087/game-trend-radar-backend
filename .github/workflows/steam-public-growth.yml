@@ -41,8 +41,6 @@ jobs:
     timeout-minutes: 170
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -85,9 +83,6 @@ jobs:
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: |
           set -euo pipefail
-          code_revision=$(git rev-parse HEAD)
-          git fetch --no-tags origin main:refs/remotes/origin/main
-          state_revision=$(git rev-parse refs/remotes/origin/main)
           state_paths=(
             experiments/steam_official_daily_catchup/checkpoint.json
             experiments/steam_official_nearfirst_20260922/checkpoint.json
@@ -96,18 +91,15 @@ jobs:
             data/steam_prefilter_state.json
           )
           # The checkpoint publisher owns only the primary checkpoint. Freeze
-          # auxiliary inputs outside tracked paths so its scope guard remains strict.
+          # auxiliary inputs outside the source's files so its scope guard remains strict.
           mkdir -p output/growth-inputs
-          # Every auxiliary input is frozen from the same hydrated database
-          # snapshot. Git is retained only as the deployment/cache revision.
-          python -m radar_core.storage.primary hydrate --root . --source danielet087/game-trend-radar-backend@main
+          # Every auxiliary input is frozen from the same database snapshot.
+          python -m radar_core.storage.workspace hydrate --root . --source danielet087/game-trend-radar-backend@main
           for state_path in "${state_paths[@]}"; do test -s "$state_path"; done
           cp data/steam_followers_cache.json output/growth-inputs/official-cache.json
           cp experiments/steam_official_nearfirst_20260922/checkpoint.json output/growth-inputs/legacy-checkpoint.json
           cp data/steam_prefilter_state.json output/growth-inputs/group-state.json
           cp experiments/steam_official_followers_20260922/checkpoint.json output/growth-inputs/original-checkpoint.json
-          echo "revision=$state_revision" >> "$GITHUB_OUTPUT"
-          echo "GROWTH_STATE_INPUT code=$code_revision state=$state_revision"
       - name: Collect dated official measurements
         id: collect
         env:

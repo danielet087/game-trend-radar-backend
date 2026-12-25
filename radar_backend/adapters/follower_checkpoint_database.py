@@ -119,6 +119,7 @@ def persist_database_follower_checkpoint(frozen_payload, *, repository: str, pat
                 client, source_id, base_generation=previous.generation,
                 changed={relative: raw}, deleted=[], operation_id=operation_id,
                 captured_at=payload["updated_at"], payload_revision=frozen_digest,
+                projection_required=False,
             )
         except StorageError as exc:
             if exc.code == "STALE_GENERATION":

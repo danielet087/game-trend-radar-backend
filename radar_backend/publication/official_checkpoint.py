@@ -3,14 +3,15 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import datetime, timezone
+import hashlib
 import os
 from pathlib import Path
 import subprocess
 import sys
 
-from radar_core.publication import PublicationReceipt, SubprocessGitRepository, publish_with_retry, snapshot_revision
+from radar_core.publication import publish_with_retry, snapshot_revision
 from radar_backend.domain.official_queue import aware_time
-from radar_backend.publication.steam import read_json, write_json
+from radar_backend.publication.steam import BACKEND, backend_workspace, loaded_snapshot, read_json, write_json
 from radar_backend.state.growth_checkpoint import COMMUNITY_FIELDS, merge_growth_checkpoint
 from radar_backend.state.official_merge import merge_json_three_way, merge_master, strict_json_loads
 
@@ -130,6 +131,10 @@ def merge_official_checkpoint(latest, baseline, observed):
     return merged
 
 
+def _is_snapshot_digest(value):
+    return isinstance(value, str) and len(value) == 64 and all(char in "0123456789abcdef" for char in value)
+
+
 def _validate_pending(batch):
     fields = {"schema_version", "kind", "paths", "input_revision", "baseline", "baseline_present", "observed",
               "observed_at", "recovery_eligible", "acknowledged_revision"}
@@ -158,9 +163,8 @@ def _validate_pending(batch):
     if batch["recovery_eligible"]:
         if revision is not None:
             raise ValueError("Pending recovery must not claim an acknowledged revision")
-    elif (not isinstance(revision, str) or len(revision) not in {40, 64}
-          or any(char not in "0123456789abcdef" for char in revision)):
-        raise ValueError("Acknowledged recovery requires a Git revision")
+    elif not _is_snapshot_digest(revision):
+        raise ValueError("Acknowledged recovery requires a database snapshot digest")
     snapshot_revision(batch)
 
 
@@ -229,7 +233,7 @@ def publish_pending(root, batch, *, receipt_path, repository=None, max_attempts=
             print("SCHEDULER_QUEUE_STATUS_EXPORT_FAILED", type(exc).__name__, flush=True)
 
     receipt = publish_with_retry(
-        repository or SubprocessGitRepository(root, disposable_checkout=True),
+        repository or backend_workspace(root),
         apply, paths=tuple(PATHS.values()),
         message="state: save official Followers checkpoint and verified master",
         input_revision=frozen["input_revision"], payload_revision=revision,
@@ -253,72 +257,39 @@ def capture_pending(root, baseline, observed, *, now=None, input_revision=None, 
     return batch
 
 
-def baseline_from_head(root, *, return_presence=False, revision="HEAD"):
-    root = Path(root).resolve()
-    baseline = {}
-    # First validate HEAD itself. A Git read error cannot be represented as an
-    # optional absent source, nor may a directory/symlink blob act as state.
-    if revision != "HEAD" and (not isinstance(revision, str) or len(revision) not in {40, 64}
-                              or any(char not in "0123456789abcdef" for char in revision)):
-        raise ValueError("Recovery baseline requires a Git revision")
-    subprocess.check_output(["git", "rev-parse", "--verify", revision], cwd=root,
-                            text=True, timeout=20)
-    present = {}
-    for field, path in (("checkpoint", CHECKPOINT), ("master", MASTER)):
-        entry = subprocess.check_output(["git", "ls-tree", revision, "--", path], cwd=root,
-                                        text=True, timeout=20).strip()
-        present[field] = bool(entry)
-        if not entry:
-            baseline[field] = {}
-        else:
-            if not entry.startswith("100644 blob ") and not entry.startswith("100755 blob "):
-                raise ValueError("Official HEAD source must be a regular JSON blob")
-            raw = subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=root,
-                                          text=True, timeout=20)
-            baseline[field] = strict_json_loads(raw)
-    return (baseline, present) if return_presence else baseline
+def snapshot_baseline(root, revision=None):
+    """(baseline, presence) of the official files in one database snapshot.
 
-
-def acknowledged_baseline(root, revision):
-    """(baseline, presence) of the official files an acknowledged publication holds.
-
-    With a Git projection the published revision is the pushed commit, read
-    from Git. Without one (the data home's ``git_projection`` off; the backend's
-    own source since 2026-12-09) the database commit is the acknowledgement and
-    the published revision is that snapshot's manifest digest, which only the
-    database can read.
+    By default the snapshot this checkout last loaded or published. A file
+    that still has that snapshot's bytes is read from disk; only a file
+    changed since then, or another snapshot, is read from the database.
     """
     root = Path(root).resolve()
-    if _is_git_commit(root, revision):
-        return baseline_from_head(root, revision=revision, return_presence=True)
-    if (not isinstance(revision, str) or len(revision) != 64
-            or any(char not in "0123456789abcdef" for char in revision)):
-        raise ValueError("Recovery baseline requires a Git revision or a database snapshot digest")
-    files = _database_files(root, revision, (CHECKPOINT, MASTER))
+    loaded = loaded_snapshot(root)
+    revision = loaded["manifest_digest"] if revision is None else revision
+    if not _is_snapshot_digest(revision):
+        raise ValueError("Recovery baseline requires a database snapshot digest")
+    files, wanted = {}, [CHECKPOINT, MASTER]
+    if revision == loaded["manifest_digest"]:
+        wanted = [path for path in wanted if path in loaded["manifest"]]
+        for path in list(wanted):
+            raw = (root / path).read_bytes() if (root / path).is_file() else None
+            if raw is not None and hashlib.sha256(raw).hexdigest() == loaded["manifest"][path]["digest"]:
+                files[path] = raw
+                wanted.remove(path)
+    if wanted:
+        files.update(_database_files(revision, wanted))
     baseline, present = {}, {}
     for field, path in (("checkpoint", CHECKPOINT), ("master", MASTER)):
-        raw = files.get(path)
-        present[field] = raw is not None
-        baseline[field] = {} if raw is None else strict_json_loads(raw.decode("utf-8"))
+        present[field] = path in files
+        baseline[field] = strict_json_loads(files[path].decode("utf-8")) if path in files else {}
     return baseline, present
 
 
-def _is_git_commit(root, revision):
-    if not isinstance(revision, str) or not revision or revision.startswith("-"):
-        return False
-    result = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{revision}^{{commit}}"],
-                            cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                            timeout=20, check=False)
-    return result.returncode == 0
-
-
-def _database_files(root, revision, paths):
-    """The source's files in the database snapshot with this manifest digest."""
+def _database_files(revision, paths):
+    """The backend source's files in the database snapshot with this manifest digest."""
     from radar_core.storage import primary
-    if not primary.enabled():
-        raise ValueError("A database snapshot baseline requires the primary database")
-    _, files = primary.read_files(primary.infer_source(root), list(paths), revision=revision)
-    return files
+    return primary.read_files(BACKEND, list(paths), revision=revision)[1]
 
 
 class OfficialCheckpointPersistence:
@@ -349,7 +320,7 @@ class OfficialCheckpointPersistence:
         self.pending_path, self.receipt_path = artifact_paths(self.root, self.pending_path, self.receipt_path)
         self.receipt_path.unlink(missing_ok=True)
         if self.baseline is None:
-            self.baseline, self.baseline_present = baseline_from_head(self.root, return_presence=True)
+            self.baseline, self.baseline_present = snapshot_baseline(self.root)
         validate_source_locations(self.root)
         observed = {"checkpoint": read_json(self.root / CHECKPOINT, optional=True),
                     "master": read_json(self.root / MASTER, optional=True)}

@@ -8,8 +8,8 @@ from pathlib import Path
 
 from radar_core.publication import PublicationReceipt
 from radar_backend.publication.official_checkpoint import (
-    CHECKPOINT, MASTER, PENDING, RECEIPT, _validate_pending, acknowledged_baseline, baseline_from_head,
-    artifact_paths, capture_pending, pending_revision, publish_pending, validate_source_locations,
+    CHECKPOINT, MASTER, PENDING, RECEIPT, _validate_pending, artifact_paths, capture_pending,
+    pending_revision, publish_pending, snapshot_baseline, validate_source_locations,
 )
 from radar_backend.publication.steam import read_json, write_json
 
@@ -30,7 +30,7 @@ def main(argv=None):
     else:
         observed = {"checkpoint": read_json(root / CHECKPOINT, optional=True),
                     "master": read_json(root / MASTER, optional=True)}
-        baseline, present = baseline_from_head(root, return_presence=True)
+        baseline, present = snapshot_baseline(root)
         batch = capture_pending(root, baseline, observed,
                                 now=datetime.now(timezone.utc), baseline_present=present)
         receipt_path.unlink(missing_ok=True)
@@ -41,14 +41,13 @@ def main(argv=None):
             raise ValueError("Recovery acknowledgement does not match its publication receipt")
         if receipt.payload_revision != pending_revision(batch) or receipt.input_revision != batch["input_revision"]:
             raise ValueError("Acknowledged recovery batch differs from its frozen publication receipt")
-        # A pushed Git commit, or without a Git projection the database snapshot.
-        baseline, present = acknowledged_baseline(root, receipt.published_revision)
+        baseline, present = snapshot_baseline(root, receipt.published_revision)
         observed = {"checkpoint": read_json(root / CHECKPOINT),
                     "master": read_json(root / MASTER)}
         if observed != baseline:
             # The runner may stop after observation eleven, between ten-success
-            # acknowledgements. Use the actual acknowledged merged commit as
-            # baseline, preserving every newer local observation before reset.
+            # acknowledgements. Use the actual acknowledged merged snapshot as
+            # baseline, preserving every newer local observation before refresh.
             batch = capture_pending(root, baseline, observed,
                 now=datetime.now(timezone.utc), baseline_present=present,
                 input_revision=receipt.published_revision)

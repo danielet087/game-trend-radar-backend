@@ -88,6 +88,11 @@ def _load_baseline(root, source):
     return head
 
 
+def hydrated_head(root, repository, *, branch="main"):
+    """The snapshot ``root`` last received for a source, or ``None``. Reads no database."""
+    return _load_baseline(Path(root).resolve(), primary.source_id(repository, branch))
+
+
 def _save_baseline(root, source, head):
     raw = json.dumps({"schema_version": 1, "source_id": source, "head": head},
                      ensure_ascii=False, sort_keys=True).encode("utf-8")

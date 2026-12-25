@@ -5,13 +5,12 @@ import argparse
 import json
 import os
 from pathlib import Path
-import subprocess
 
 from radar_backend.publication.daily_state import (
     SOURCE_PATHS, capture_daily_baseline, freeze_daily_state,
     publish_daily_reset, publish_daily_state,
 )
-from radar_backend.publication.steam import read_json, write_json
+from radar_backend.publication.steam import read_json, state_revision, write_json
 
 
 def parser():
@@ -59,7 +58,7 @@ def main(argv=None):
     root = args.repo.resolve()
     if args.command == "capture":
         output = _artifact(args.output, root)
-        revision = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+        revision = state_revision(root)
         write_json(output, capture_daily_baseline(root, input_revision=revision))
         print("DAILY_STATE_BASELINE_CAPTURED", revision)
         return 0
@@ -67,9 +66,8 @@ def main(argv=None):
     receipt_path = _artifact(args.receipt, root, protected)
     receipt_path.unlink(missing_ok=True)
     if args.command == "reset":
-        revision = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
         receipt = publish_daily_reset(
-            root, input_revision=revision, max_attempts=args.max_attempts,
+            root, input_revision=state_revision(root), max_attempts=args.max_attempts,
             event_name=os.environ.get("SCHEDULE_EVENT", ""),
             trigger_source=os.environ.get("SCHEDULE_TRIGGER_SOURCE", ""),
             target_slot=os.environ.get("SCHEDULE_TARGET_SLOT", ""),

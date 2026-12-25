@@ -9,8 +9,8 @@ import subprocess
 import sys
 import tempfile
 
-from radar_core.publication import SubprocessGitRepository, publish_with_retry, snapshot_revision
-from radar_backend.publication.steam import read_json, validate_json_paths, write_json
+from radar_core.publication import publish_with_retry, snapshot_revision
+from radar_backend.publication.steam import backend_workspace, read_json, validate_json_paths, write_json
 from radar_backend.state.growth_checkpoint import merge_growth_checkpoint
 from radar_backend.publication.growth import growth_checkpoint_payload
 
@@ -19,10 +19,6 @@ TWITCH_PATHS = (CHECKPOINT, "data/steam_upcoming_master.json",
                 "data/twitch_steam_import_state.json", "data/scheduler_queue_status.json")
 GROUP_PATHS = (CHECKPOINT, "data/scheduler_queue_status.json")
 DISPATCH_PATHS = ("data/twitch_steam_import_state.json", "data/scheduler_queue_status.json")
-
-
-def backend_repository(root):
-    return SubprocessGitRepository(root, disposable_checkout=True)
 
 
 def publish_growth_checkpoint(root: Path, baseline: dict, observed: dict, report: dict,
@@ -45,7 +41,7 @@ def publish_growth_checkpoint(root: Path, baseline: dict, observed: dict, report
         applied.clear()
         applied.update(current)
     receipt = publish_with_retry(
-        repository or backend_repository(root), apply, paths=(CHECKPOINT,),
+        repository or backend_workspace(root), apply, paths=(CHECKPOINT,),
         message="state: save official growth observations and shared Community cooldown",
         input_revision=input_revision, payload_revision=revision, max_attempts=max_attempts,
     )
@@ -92,7 +88,7 @@ def publish_queue_batch(root: Path, batch: dict, *, kind: str, input_revision: s
                             "render-queue-status", "--observed-at", clock.isoformat()],
                            cwd=latest_root, check=True, capture_output=True, text=True, env=environment)
         return publish_with_retry(
-            repository or backend_repository(root), apply, paths=paths,
+            repository or backend_workspace(root), apply, paths=paths,
             message={"twitch": "data: merge Twitch discoveries into official Followers queue",
                      "groups": "data: resolve official groups ahead of Followers queue",
                      "dispatch": "data: save unified queue Twitch content dispatch receipts"}[kind],

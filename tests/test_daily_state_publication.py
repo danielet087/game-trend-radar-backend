@@ -1,37 +1,27 @@
-"""Daily private publication uses disposable local Git and no Steam requests."""
+"""Daily private publication against the backend source in SQLite; no Steam requests."""
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
-import json
-from pathlib import Path
-import subprocess
 
 import pytest
 
-from radar_core.publication import PublicationError, PublicationScopeError, SubprocessGitRepository, snapshot_revision
+from radar_core.publication import PublicationScopeError, snapshot_revision
+from radar_core.storage.sql import StorageError
 from radar_backend.jobs.persist_daily_state import main
 from radar_backend.publication.daily_state import (
     CACHE, CATALOG, DASHBOARD, ELIGIBLE, MASTER, PREFILTER, STATE,
     capture_daily_baseline, freeze_daily_state, publish_daily_reset, publish_daily_state,
 )
-from radar_backend.publication.steam import read_json, write_json
+from radar_backend.publication.steam import read_json, state_revision, write_json
 from radar_backend.state.official_merge import MergeConflict
 from scripts.external_schedule import daily_slot
+from tests.backend_database import BackendDatabase, hooked_workspace, refuse_commits
+from tests.frontend_database import race_once
 
 CLOCK = datetime(2026, 10, 8, 15, 59, 59, tzinfo=timezone.utc)
 
 
-def git(root, *args):
-    return subprocess.run(["git", "-C", str(root), *args], check=True,
-                          capture_output=True, text=True).stdout.strip()
-
-
-def seed(tmp_path, *, dashboard_failure=False):
-    remote, root = tmp_path / "private.git", tmp_path / "backend"
-    subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(remote)],
-                   check=True, capture_output=True)
-    subprocess.run(["git", "clone", str(remote), str(root)], check=True, capture_output=True)
-    git(root, "config", "user.name", "Test")
-    git(root, "config", "user.email", "test@example.com")
+def seed(tmp_path, monkeypatch, *, dashboard_failure=False, without=()):
+    """The backend source in the database, and a job checkout that has loaded it."""
     values = {
         STATE: {"version": 1, "mode": "two_phase_steam_year", "anchor_date": "2026-10-07",
                 "phase": "discovery", "days_scanned": 2},
@@ -42,8 +32,9 @@ def seed(tmp_path, *, dashboard_failure=False):
         CACHE: {"games": {"10": {"followers": 5000, "checked_at": "2026-10-07T01:00:00Z"}}},
         DASHBOARD: {"previous": True},
     }
-    for path, value in values.items():
-        write_json(root / path, value)
+    database = BackendDatabase({path: value for path, value in values.items() if path not in without})
+    database.install(monkeypatch)
+    root = tmp_path / "backend"
     # This fixture represents the existing offline dashboard CLI port. Its real
     # queue projection is covered by the scheduler queue status tests.
     package = root / "radar_backend/jobs"
@@ -56,34 +47,11 @@ def seed(tmp_path, *, dashboard_failure=False):
         "path=Path('data/scheduler_queue_status.json')\n"
         + ("path.write_text('{}');raise SystemExit(1)\n" if dashboard_failure else
            "path.write_text(json.dumps({'observed_at':a.observed_at}))\n"))
-    (root / ".gitignore").write_text("output/\n__pycache__/\n*.pyc\n")
-    git(root, "add", ".")
-    git(root, "commit", "-m", "seed offline daily fixture")
-    git(root, "push", "origin", "HEAD:main")
-    return remote, root
-
-
-def writer(tmp_path, remote):
-    root = tmp_path / "writer"
-    subprocess.run(["git", "clone", str(remote), str(root)], check=True, capture_output=True)
-    git(root, "config", "user.name", "Test")
-    git(root, "config", "user.email", "test@example.com")
-    return root
-
-
-def save(root, path, value):
-    write_json(root / path, value)
-    git(root, "add", path)
-    git(root, "commit", "-m", "concurrent evidence")
-    git(root, "push", "origin", "HEAD:main")
-
-
-def remote_json(remote, path):
-    return json.loads(git(remote, "show", f"main:{path}"))
+    return database, database.load(root)
 
 
 def baseline(root):
-    return capture_daily_baseline(root, input_revision=git(root, "rev-parse", "HEAD"), now=CLOCK)
+    return capture_daily_baseline(root, input_revision=state_revision(root), now=CLOCK)
 
 
 def advance(root):
@@ -92,63 +60,59 @@ def advance(root):
     write_json(root / STATE, state)
 
 
-def test_capture_observation_and_actual_acknowledged_head(tmp_path):
-    remote, root = seed(tmp_path)
+def reset(root, **kwargs):
+    return publish_daily_reset(root, **{
+        "input_revision": "initial", "now": CLOCK, "event_name": "workflow_dispatch",
+        "trigger_source": "cloudflare", "refresh_today": True, "target_slot": "2026-10-08T10:00:00Z", **kwargs})
+
+
+def test_capture_observation_and_actual_acknowledged_snapshot(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     base = baseline(root)
+    assert base["input_revision"] == database.digest()
     advance(root)
     frozen = freeze_daily_state(root, base, now=CLOCK)
     original = deepcopy(frozen)
     receipt = publish_daily_state(root, frozen)
     assert frozen == original
-    assert remote_json(remote, STATE)["days_scanned"] == 4
-    assert receipt.published_revision == git(remote, "rev-parse", "main")
+    assert database.json(STATE)["days_scanned"] == 4
+    assert receipt.published_revision == database.digest() == state_revision(root)
     assert receipt.payload_revision == snapshot_revision(frozen)
     assert receipt.input_revision == base["input_revision"]
-    assert remote_json(remote, DASHBOARD)["observed_at"] == CLOCK.isoformat()
+    assert database.json(DASHBOARD)["observed_at"] == CLOCK.isoformat()
     assert not list(root.rglob("__pycache__"))
 
 
-def test_push_race_replays_frozen_inputs_and_preserves_unrelated_remote_data(tmp_path):
-    remote, root = seed(tmp_path)
-    other = writer(tmp_path, remote)
+def test_commit_race_replays_frozen_inputs_and_preserves_unrelated_remote_data(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     base = baseline(root)
     advance(root)
     frozen = freeze_daily_state(root, base, now=CLOCK)
     clocks = []
-    class Race(SubprocessGitRepository):
-        raced = False
-        def _run(self, *args, push=False):
-            if push:
-                clocks.append(read_json(root / DASHBOARD)["observed_at"])
-                if not self.raced:
-                    self.raced = True
-                    save(other, "data/other.json", {"another_owner": True})
-            return super()._run(*args, push=push)
-    receipt = publish_daily_state(root, frozen, repository=Race(root, disposable_checkout=True))
+    race = race_once(database, {"data/other.json": {"another_owner": True}})
+    def before_commit(workspace, attempt):
+        clocks.append(read_json(root / DASHBOARD)["observed_at"])
+        race(workspace, attempt)
+    receipt = publish_daily_state(root, frozen, repository=hooked_workspace(root, before_commit))
     assert receipt.attempts == 2
-    assert remote_json(remote, STATE)["days_scanned"] == 4
-    assert remote_json(remote, "data/other.json") == {"another_owner": True}
+    assert database.json(STATE)["days_scanned"] == 4
+    assert database.json("data/other.json") == {"another_owner": True}
     assert clocks == [CLOCK.isoformat(), CLOCK.isoformat()]
 
 
-def test_noop_still_receives_real_git_acknowledgement(tmp_path):
-    remote, root = seed(tmp_path)
+def test_repeated_batch_is_acknowledged_as_the_same_commit(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     frozen = freeze_daily_state(root, baseline(root), now=CLOCK)
     first = publish_daily_state(root, frozen)
-    class Counting(SubprocessGitRepository):
-        pushes = 0
-        def _run(self, *args, push=False):
-            self.pushes += push
-            return super()._run(*args, push=push)
-    repo = Counting(root, disposable_checkout=True)
-    second = publish_daily_state(root, frozen, repository=repo)
-    assert second.changed is False
-    assert second.published_revision == first.published_revision == git(remote, "rev-parse", "main")
-    assert repo.pushes == 1
+    commits = database.commits()
+    second = publish_daily_state(root, frozen)
+    assert first.changed is True and second.changed is False
+    assert second.published_revision == first.published_revision == database.digest()
+    assert database.commits() == commits
 
 
-def test_daily_private_merge_keeps_remote_new_master_and_cache_appids(tmp_path):
-    remote, root = seed(tmp_path)
+def test_daily_private_merge_keeps_remote_new_master_and_cache_appids(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     base = baseline(root)
     incoming = read_json(root / MASTER)
     incoming["games"].append({"appid": 20, "name": "Local", "followers": 6000})
@@ -158,92 +122,78 @@ def test_daily_private_merge_keeps_remote_new_master_and_cache_appids(tmp_path):
     write_json(root / CACHE, cached)
     write_json(root / "output/steam_upcoming.json", {"games": incoming["games"]})
     frozen = freeze_daily_state(root, base, now=CLOCK)
-    other = writer(tmp_path, remote)
-    theirs = read_json(other / MASTER)
+    theirs, theirs_cache = database.json(MASTER), database.json(CACHE)
     theirs["games"].append({"appid": 30, "name": "Twitch", "followers": 7000, "source": "twitch"})
-    save(other, MASTER, theirs)
-    theirs_cache = read_json(other / CACHE)
     theirs_cache["games"]["30"] = {"followers": 7000, "checked_at": "2026-10-08T02:00:00Z"}
-    save(other, CACHE, theirs_cache)
+    database.commit({MASTER: theirs})
+    database.commit({CACHE: theirs_cache})
     receipt = publish_daily_state(root, frozen)
-    assert {row["appid"] for row in remote_json(remote, MASTER)["games"]} == {10, 20, 30}
-    assert set(remote_json(remote, CACHE)["games"]) == {"10", "20", "30"}
-    assert receipt.published_revision == git(remote, "rev-parse", "main")
+    assert {row["appid"] for row in database.json(MASTER)["games"]} == {10, 20, 30}
+    assert set(database.json(CACHE)["games"]) == {"10", "20", "30"}
+    assert receipt.published_revision == database.digest()
 
 
-def test_master_and_cache_are_not_owned_without_this_runner_batch_output(tmp_path):
-    remote, root = seed(tmp_path)
+def test_master_and_cache_are_not_owned_without_this_runner_batch_output(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     base = baseline(root)
     advance(root)
     frozen = freeze_daily_state(root, base, now=CLOCK)
     assert MASTER not in frozen["observed"] and CACHE not in frozen["observed"]
-    other = writer(tmp_path, remote)
-    master = read_json(other / MASTER)
+    master = database.json(MASTER)
     master["games"][0]["followers"] = 9000
-    save(other, MASTER, master)
+    database.commit({MASTER: master})
     publish_daily_state(root, frozen)
-    assert remote_json(remote, MASTER)["games"][0]["followers"] == 9000
+    assert database.json(MASTER)["games"][0]["followers"] == 9000
 
 
-def test_conflicting_newer_daily_progress_fails_without_remote_overwrite(tmp_path):
-    remote, root = seed(tmp_path)
+def test_conflicting_newer_daily_progress_fails_without_remote_overwrite(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     base = baseline(root)
     advance(root)
     frozen = freeze_daily_state(root, base, now=CLOCK)
-    other = writer(tmp_path, remote)
-    state = read_json(other / STATE)
+    state = database.json(STATE)
     state.update(anchor_date="2026-10-09", days_scanned=0)
-    save(other, STATE, state)
-    head = git(remote, "rev-parse", "main")
+    database.commit({STATE: state})
+    before = database.commits()
     with pytest.raises(MergeConflict):
         publish_daily_state(root, frozen)
-    assert git(remote, "rev-parse", "main") == head
-    assert remote_json(remote, STATE) == state
+    assert database.commits() == before
+    assert database.json(STATE) == state
 
 
 @pytest.mark.parametrize("required", [STATE, CATALOG])
-def test_missing_latest_required_input_cannot_acknowledge_empty_replacement(tmp_path, required):
-    remote, root = seed(tmp_path)
+def test_missing_latest_required_input_cannot_acknowledge_empty_replacement(tmp_path, monkeypatch, required):
+    database, root = seed(tmp_path, monkeypatch)
     frozen = freeze_daily_state(root, baseline(root), now=CLOCK)
-    other = writer(tmp_path, remote)
-    git(other, "rm", required)
-    git(other, "commit", "-m", "remove required source")
-    git(other, "push", "origin", "HEAD:main")
-    head = git(remote, "rev-parse", "main")
+    database.commit(deleted=[required])
+    before = database.commits()
     with pytest.raises(ValueError, match="missing"):
         publish_daily_state(root, frozen)
-    assert git(remote, "rev-parse", "main") == head
+    assert database.commits() == before
 
 
-def test_conflicting_optional_candidate_added_remotely_is_not_hidden(tmp_path):
-    remote, root = seed(tmp_path)
-    git(root, "rm", PREFILTER)
-    git(root, "commit", "-m", "no optional prefilter yet")
-    git(root, "push", "origin", "HEAD:main")
+def test_conflicting_optional_candidate_added_remotely_is_not_hidden(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch, without=(PREFILTER,))
     base = baseline(root)
     advance(root)
     frozen = freeze_daily_state(root, base, now=CLOCK)
-    other = writer(tmp_path, remote)
-    save(other, PREFILTER, {"complete": True, "games": {"99": {"priority": True}}})
+    database.commit({PREFILTER: {"complete": True, "games": {"99": {"priority": True}}}})
     with pytest.raises(MergeConflict):
         publish_daily_state(root, frozen)
 
 
-def test_unchanged_optional_remote_deletion_stays_deleted(tmp_path):
-    remote, root = seed(tmp_path)
+def test_unchanged_optional_remote_deletion_stays_deleted(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     frozen = freeze_daily_state(root, baseline(root), now=CLOCK)
-    other = writer(tmp_path, remote)
-    git(other, "rm", ELIGIBLE)
-    git(other, "commit", "-m", "remove optional handoff")
-    git(other, "push", "origin", "HEAD:main")
+    database.commit(deleted=[ELIGIBLE])
     publish_daily_state(root, frozen)
-    assert ELIGIBLE not in git(remote, "ls-tree", "-r", "--name-only", "main").splitlines()
+    assert ELIGIBLE not in database.files()
+    assert not (root / ELIGIBLE).exists()
 
 
-def test_reset_clock_is_read_once_even_when_push_race_crosses_taiwan_midnight(tmp_path, monkeypatch):
+def test_reset_clock_is_read_once_even_when_a_commit_race_crosses_taiwan_midnight(tmp_path, monkeypatch):
     import radar_backend.publication.daily_state as module
-    remote, root = seed(tmp_path)
-    other = writer(tmp_path, remote)
+    database, root = seed(tmp_path, monkeypatch)
     calls = []
     class CrossingClock(datetime):
         @classmethod
@@ -251,88 +201,64 @@ def test_reset_clock_is_read_once_even_when_push_race_crosses_taiwan_midnight(tm
             calls.append(True)
             return CLOCK if len(calls) == 1 else CLOCK + timedelta(seconds=2)
     monkeypatch.setattr(module, "datetime", CrossingClock)
-    class Race(SubprocessGitRepository):
-        raced = False
-        def _run(self, *args, push=False):
-            if push and not self.raced:
-                self.raced = True
-                save(other, "data/other.json", {"midnight": True})
-            return super()._run(*args, push=push)
-    receipt = publish_daily_reset(root, input_revision="initial", event_name="workflow_dispatch",
-                                 trigger_source="cloudflare", refresh_today=True,
-                                 target_slot="2026-10-08T10:00:00Z",
-                                 repository=Race(root, disposable_checkout=True))
+    receipt = reset(root, now=None, repository=hooked_workspace(
+        root, race_once(database, {"data/other.json": {"midnight": True}})))
     assert receipt.attempts == 2
     assert calls == [True]
-    state = remote_json(remote, STATE)
+    state = database.json(STATE)
     assert state["anchor_date"] == state["last_reset_date_taipei"] == "2026-10-08"
     assert state["daily_refresh_slot"] == daily_slot(CLOCK.astimezone(module.TAIPEI).date())
-    assert remote_json(remote, DASHBOARD)["observed_at"] == CLOCK.isoformat()
+    assert database.json(DASHBOARD)["observed_at"] == CLOCK.isoformat()
 
 
-def test_cloudflare_current_day_complete_progress_is_resumed_without_reset(tmp_path):
-    remote, root = seed(tmp_path)
-    state = read_json(root / STATE)
+def test_cloudflare_current_day_complete_progress_is_resumed_without_reset(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
+    state = database.json(STATE)
     state.update(anchor_date="2026-10-08", phase="followers", days_scanned=365,
                  daily_refresh_slot="2026-10-07T16:00:00Z", last_reset_date_taipei="2026-10-08")
-    save(root, STATE, state)
-    before_catalog = read_json(root / CATALOG)
-    publish_daily_reset(root, input_revision="initial", now=CLOCK, event_name="workflow_dispatch",
-                        trigger_source="cloudflare", refresh_today=True, target_slot="2026-10-08T10:00:00Z")
-    assert remote_json(remote, STATE) == state
-    assert remote_json(remote, CATALOG) == before_catalog
+    database.commit({STATE: state})
+    before_catalog = database.json(CATALOG)
+    reset(root)
+    assert database.json(STATE) == state
+    assert database.json(CATALOG) == before_catalog
 
 
-def test_manual_force_retry_resumes_another_writers_same_day_progress(tmp_path):
-    remote, root = seed(tmp_path)
-    initial = read_json(root / STATE)
-    initial.update(anchor_date="2026-10-08", days_scanned=200)
-    save(root, STATE, initial)
-    other = writer(tmp_path, remote)
-    class Race(SubprocessGitRepository):
-        raced = False
-        def _run(self, *args, push=False):
-            if push and not self.raced:
-                self.raced = True
-                advanced = read_json(other / STATE)
-                advanced.update(days_scanned=300)
-                save(other, STATE, advanced)
-            return super()._run(*args, push=push)
-    receipt = publish_daily_reset(root, input_revision="manual", now=CLOCK, event_name="workflow_dispatch",
-                                 trigger_source="manual", refresh_today=True,
-                                 repository=Race(root, disposable_checkout=True))
+def test_manual_force_retry_resumes_another_writers_same_day_progress(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
+    initial = {**database.json(STATE), "anchor_date": "2026-10-08", "days_scanned": 200}
+    database.commit({STATE: initial})
+    database.load(root)
+    receipt = reset(root, input_revision="manual", trigger_source="manual", target_slot="",
+                    repository=hooked_workspace(
+                        root, race_once(database, {STATE: {**initial, "days_scanned": 300}})))
     assert receipt.attempts == 2
-    assert remote_json(remote, STATE)["days_scanned"] == 300
-    assert remote_json(remote, CATALOG)["count"] == 1
+    assert database.json(STATE)["days_scanned"] == 300
+    assert database.json(CATALOG)["count"] == 1
 
 
-def test_reset_refuses_newer_anchor_and_stale_cloudflare_slot(tmp_path):
-    remote, root = seed(tmp_path)
-    state = read_json(root / STATE)
-    state["anchor_date"] = "2026-10-09"
-    save(root, STATE, state)
-    before = git(remote, "rev-parse", "main")
+def test_reset_refuses_newer_anchor_and_stale_cloudflare_slot(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
+    database.commit({STATE: {**database.json(STATE), "anchor_date": "2026-10-09"}})
+    before = database.commits()
     with pytest.raises(MergeConflict, match="newer"):
-        publish_daily_reset(root, input_revision="old", now=CLOCK, event_name="workflow_dispatch",
-                            trigger_source="manual", refresh_today=True)
+        reset(root, input_revision="old", trigger_source="manual", target_slot="")
     with pytest.raises(ValueError, match="skipped"):
-        publish_daily_reset(root, input_revision="old", now=CLOCK, event_name="workflow_dispatch",
-                            trigger_source="cloudflare", refresh_today=True, target_slot="2026-10-07T10:00:00Z")
-    assert git(remote, "rev-parse", "main") == before
+        reset(root, input_revision="old", target_slot="2026-10-07T10:00:00Z")
+    assert database.commits() == before
 
 
-def test_dashboard_failure_retains_previous_latest_snapshot_and_warns(tmp_path, capsys):
-    remote, root = seed(tmp_path, dashboard_failure=True)
+def test_dashboard_failure_retains_previous_latest_snapshot_and_warns(tmp_path, monkeypatch, capsys):
+    database, root = seed(tmp_path, monkeypatch, dashboard_failure=True)
     base = baseline(root)
     advance(root)
     receipt = publish_daily_state(root, freeze_daily_state(root, base, now=CLOCK))
-    assert receipt.published_revision == git(remote, "rev-parse", "main")
-    assert remote_json(remote, DASHBOARD) == {"previous": True}
+    assert receipt.published_revision == database.digest()
+    assert database.json(DASHBOARD) == {"previous": True}
     assert "warning" in capsys.readouterr().out
 
 
-def test_rejected_cli_retains_frozen_progress_then_replays_without_recollection(tmp_path, monkeypatch):
-    remote, root = seed(tmp_path)
+def test_refused_cli_retains_frozen_progress_then_replays_without_recollection(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     monkeypatch.chdir(root)
     assert main(["capture"]) == 0
     advance(root)
@@ -341,28 +267,38 @@ def test_rejected_cli_retains_frozen_progress_then_replays_without_recollection(
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     receipt = root / "output/daily-state-publication.json"
     write_json(receipt, {"old_ack": True})
-    hook = remote / "hooks/pre-receive"
-    hook.write_text("#!/bin/sh\nexit 1\n")
-    hook.chmod(0o755)
-    with pytest.raises(PublicationError):
-        main(["publish", "--max-attempts", "2"])
+    before = database.commits()
+    with monkeypatch.context() as outage:
+        refuse_commits(outage)
+        with pytest.raises(StorageError):
+            main(["publish", "--max-attempts", "2"])
+    assert database.commits() == before
     assert not receipt.exists()
     assert not output.exists()
     pending = read_json(root / "output/daily-state-pending.json")
     assert pending["observed"][STATE]["value"] == original
-    assert read_json(root / STATE)["days_scanned"] == 4  # Last rejected candidate remains local.
-    hook.unlink()
-    # The next invocation uses the saved frozen artifact despite local resets.
-    git(root, "reset", "--hard", "origin/main")
+    assert read_json(root / STATE)["days_scanned"] == 4  # The refused candidate remains local.
+    # The next invocation uses the saved frozen artifact despite a reload.
+    database.load(root)
+    assert read_json(root / STATE)["days_scanned"] == 2
     assert main(["publish"]) == 0
-    assert remote_json(remote, STATE) == original
-    assert read_json(receipt)["published_revision"] == git(remote, "rev-parse", "main")
+    assert database.json(STATE) == original
+    assert read_json(receipt)["published_revision"] == database.digest()
     assert output.read_text() == "state_persisted=true\n"
 
 
+def test_commands_need_a_checkout_loaded_from_the_database(tmp_path, monkeypatch):
+    _, root = seed(tmp_path, monkeypatch)
+    (root / ".radar-workspace.json").unlink()
+    monkeypatch.chdir(root)
+    with pytest.raises(ValueError, match="Load the backend state"):
+        main(["capture"])
+    assert not (root / "output/daily-state-baseline.json").exists()
+
+
 @pytest.mark.parametrize("path", [STATE, CATALOG, MASTER])
-def test_source_symlink_is_rejected_before_freezing_or_git_reset(tmp_path, path):
-    _, root = seed(tmp_path)
+def test_source_symlink_is_rejected_before_freezing_or_refresh(tmp_path, monkeypatch, path):
+    _, root = seed(tmp_path, monkeypatch)
     outside = tmp_path / "outside.json"
     write_json(outside, {"private": True})
     (root / path).unlink()
@@ -371,79 +307,64 @@ def test_source_symlink_is_rejected_before_freezing_or_git_reset(tmp_path, path)
         baseline(root)
 
 
-def test_corrupt_latest_input_fails_closed_without_remote_commit(tmp_path):
-    remote, root = seed(tmp_path)
+def test_corrupt_latest_input_fails_closed_without_remote_commit(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     frozen = freeze_daily_state(root, baseline(root), now=CLOCK)
-    other = writer(tmp_path, remote)
-    (other / CATALOG).write_text('{"games":[],"games":[]}')
-    git(other, "add", CATALOG)
-    git(other, "commit", "-m", "bad latest data")
-    git(other, "push", "origin", "HEAD:main")
-    before = git(remote, "rev-parse", "main")
-    with pytest.raises(ValueError, match="Duplicate"):
+    database.commit({CATALOG: b'{"games":[],"games":[]}'})
+    before = database.commits()
+    with pytest.raises((ValueError, StorageError)):
         publish_daily_state(root, frozen)
-    assert git(remote, "rev-parse", "main") == before
+    assert database.commits() == before
 
 
-def test_same_appid_newer_official_evidence_is_never_rolled_back(tmp_path):
-    remote, root = seed(tmp_path)
+def test_same_appid_newer_official_evidence_is_never_rolled_back(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     base = baseline(root)
     original = read_json(root / MASTER)
     original["games"][0].update(followers=6000, follower_checked_at="2026-10-08T01:00:00Z")
     write_json(root / MASTER, original)
     write_json(root / "output/steam_upcoming.json", {"games": original["games"]})
     frozen = freeze_daily_state(root, base, now=CLOCK)
-    other = writer(tmp_path, remote)
-    latest = read_json(other / MASTER)
+    latest = database.json(MASTER)
     latest["games"][0].update(followers=7000, follower_checked_at="2026-10-08T02:00:00Z")
-    save(other, MASTER, latest)
+    database.commit({MASTER: latest})
     receipt = publish_daily_state(root, frozen)
-    assert remote_json(remote, MASTER) == latest
-    assert receipt.published_revision == git(remote, "rev-parse", "main")
+    assert database.json(MASTER) == latest
+    assert receipt.published_revision == database.digest()
 
 
-def test_same_appid_divergent_official_cache_evidence_fails_closed(tmp_path):
-    remote, root = seed(tmp_path)
+def test_same_appid_divergent_official_cache_evidence_fails_closed(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     base = baseline(root)
     cache = read_json(root / CACHE)
     cache["games"]["10"].update(followers=6000, checked_at="2026-10-08T01:00:00Z")
     write_json(root / CACHE, cache)
     write_json(root / "output/steam_upcoming.json", {"games": []})
     frozen = freeze_daily_state(root, base, now=CLOCK)
-    other = writer(tmp_path, remote)
-    latest = read_json(other / CACHE)
+    latest = database.json(CACHE)
     latest["games"]["10"].update(followers=7000, checked_at="2026-10-08T02:00:00Z")
-    save(other, CACHE, latest)
-    before = git(remote, "rev-parse", "main")
+    database.commit({CACHE: latest})
+    before = database.commits()
     with pytest.raises(MergeConflict):
         publish_daily_state(root, frozen)
-    assert remote_json(remote, CACHE) == latest
-    assert git(remote, "rev-parse", "main") == before
+    assert database.json(CACHE) == latest
+    assert database.commits() == before
 
 
-def test_candidate_progress_push_race_fails_closed_instead_of_claiming_persisted(tmp_path):
-    remote, root = seed(tmp_path)
-    other = writer(tmp_path, remote)
+def test_candidate_progress_race_fails_closed_instead_of_claiming_persisted(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     base = baseline(root)
     advance(root)
     frozen = freeze_daily_state(root, base, now=CLOCK)
-    class Race(SubprocessGitRepository):
-        raced = False
-        def _run(self, *args, push=False):
-            if push and not self.raced:
-                self.raced = True
-                state = read_json(other / STATE)
-                state.update(phase="date_precision", days_scanned=365)
-                save(other, STATE, state)
-            return super()._run(*args, push=push)
+    raced = {**database.json(STATE), "phase": "date_precision", "days_scanned": 365}
     with pytest.raises(MergeConflict):
-        publish_daily_state(root, frozen, repository=Race(root, disposable_checkout=True))
-    assert remote_json(remote, STATE)["phase"] == "date_precision"
-    assert remote_json(remote, STATE)["days_scanned"] == 365
+        publish_daily_state(root, frozen, repository=hooked_workspace(root, race_once(database, {STATE: raced})))
+    assert database.json(STATE)["phase"] == "date_precision"
+    assert database.json(STATE)["days_scanned"] == 365
 
 
 def test_pending_reuse_cannot_switch_baselines(tmp_path, monkeypatch):
-    _, root = seed(tmp_path)
+    _, root = seed(tmp_path, monkeypatch)
     monkeypatch.chdir(root)
     main(["capture"])
     basepath = root / "output/daily-state-baseline.json"
@@ -457,32 +378,32 @@ def test_pending_reuse_cannot_switch_baselines(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("value", [True, "1", 2])
-def test_baseline_version_is_strict_and_validation_precedes_git_reset(tmp_path, value):
-    remote, root = seed(tmp_path)
+def test_baseline_version_is_strict_and_validation_precedes_refresh(tmp_path, monkeypatch, value):
+    database, root = seed(tmp_path, monkeypatch)
     base = baseline(root)
     base["schema_version"] = value
     advance(root)
-    before = git(remote, "rev-parse", "main")
+    before = database.commits()
     with pytest.raises(ValueError, match="schema"):
         freeze_daily_state(root, base, now=CLOCK)
     assert read_json(root / STATE)["days_scanned"] == 4
-    assert git(remote, "rev-parse", "main") == before
+    assert database.commits() == before
 
 
-def test_unowned_dirty_source_is_not_staged_or_discarded(tmp_path):
-    remote, root = seed(tmp_path)
+def test_unowned_dirty_source_is_not_committed_or_discarded(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     frozen = freeze_daily_state(root, baseline(root), now=CLOCK)
-    before = git(remote, "rev-parse", "main")
-    path = root / "radar_backend/jobs/publish_steam.py"
-    path.write_text(path.read_text() + "\n# unrelated edit\n")
+    before = database.commits()
+    # The master belongs to this delivery only after a Followers batch output.
+    write_json(root / MASTER, {"version": 2, "games": [], "edited": "elsewhere"})
     with pytest.raises(PublicationScopeError):
         publish_daily_state(root, frozen)
-    assert git(remote, "rev-parse", "main") == before
-    assert "unrelated edit" in path.read_text()
+    assert database.commits() == before
+    assert read_json(root / MASTER)["edited"] == "elsewhere"
 
 
 def test_receipt_pending_and_baseline_paths_cannot_collide(tmp_path, monkeypatch):
-    _, root = seed(tmp_path)
+    _, root = seed(tmp_path, monkeypatch)
     monkeypatch.chdir(root)
     main(["capture"])
     base = read_json(root / "output/daily-state-baseline.json")
@@ -493,8 +414,8 @@ def test_receipt_pending_and_baseline_paths_cannot_collide(tmp_path, monkeypatch
     assert read_json(root / "output/daily-state-baseline.json") == base
 
 
-def test_source_temporary_symlink_is_rejected_before_any_external_write(tmp_path):
-    remote, root = seed(tmp_path)
+def test_source_temporary_symlink_is_rejected_before_any_external_write(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
     base = baseline(root)
     advance(root)
     frozen = freeze_daily_state(root, base, now=CLOCK)
@@ -502,11 +423,11 @@ def test_source_temporary_symlink_is_rejected_before_any_external_write(tmp_path
     outside.write_text("keep external content")
     path = root / STATE
     path.with_suffix(path.suffix + ".tmp").symlink_to(outside)
-    before = git(remote, "rev-parse", "main")
+    before = database.commits()
     with pytest.raises(ValueError, match="symlink|escapes"):
         publish_daily_state(root, frozen)
     assert outside.read_text() == "keep external content"
-    assert git(remote, "rev-parse", "main") == before
+    assert database.commits() == before
 
 
 @pytest.mark.parametrize("command,argument,path", [
@@ -516,22 +437,22 @@ def test_source_temporary_symlink_is_rejected_before_any_external_write(tmp_path
 ])
 def test_artifact_temporary_symlink_is_rejected_before_external_write(tmp_path, monkeypatch,
                                                                     command, argument, path):
-    remote, root = seed(tmp_path)
+    database, root = seed(tmp_path, monkeypatch)
     monkeypatch.chdir(root)
     main(["capture"])
     outside = tmp_path / "outside.txt"
     outside.write_text("keep external artifact")
     destination = root / path
     destination.with_suffix(destination.suffix + ".tmp").symlink_to(outside)
-    before = git(remote, "rev-parse", "main")
+    before = database.commits()
     with pytest.raises(ValueError, match="symlink|escapes"):
         main([command, argument, path])
     assert outside.read_text() == "keep external artifact"
-    assert git(remote, "rev-parse", "main") == before
+    assert database.commits() == before
 
 
 def test_artifact_literal_symlink_and_symlink_parent_are_rejected(tmp_path, monkeypatch):
-    _, root = seed(tmp_path)
+    _, root = seed(tmp_path, monkeypatch)
     monkeypatch.chdir(root)
     output = root / "output"
     output.mkdir()

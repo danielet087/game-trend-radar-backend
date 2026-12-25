@@ -12,7 +12,6 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
-import subprocess
 import time
 
 import requests
@@ -51,17 +50,16 @@ def fetch_appids(session, *, interval, sleep=time.sleep, max_pages=MAX_PAGES):
 
 
 def publish(root: Path, snapshot):
-    from radar_core.publication import SubprocessGitRepository, publish_with_retry, snapshot_revision
-    from radar_backend.publication.steam import write_json
+    from radar_core.publication import publish_with_retry, snapshot_revision
+    from radar_backend.publication.steam import backend_workspace, state_revision, write_json
 
     def apply(latest_root):
         write_json(latest_root / wishlist_rank.RANK_PATH, snapshot)
 
-    revision = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
-    return publish_with_retry(SubprocessGitRepository(root, disposable_checkout=True), apply,
+    return publish_with_retry(backend_workspace(root), apply,
                               paths=(wishlist_rank.RANK_PATH,),
                               message="data: save Steam popular wishlist rank",
-                              input_revision=revision,
+                              input_revision=state_revision(root),
                               payload_revision=snapshot_revision(snapshot), max_attempts=5)
 
 

@@ -32,21 +32,24 @@ def encoded(files):
 class FrontendDatabase:
     """One frontend source; ``install`` puts it behind ``primary.client()``."""
 
-    def __init__(self, files=None):
-        self.client = SqliteClient()
+    repository = REPOSITORY
+
+    def __init__(self, files=None, *, client=None):
+        self.source = self.repository + "@main"
+        self.client = client or SqliteClient()
         documents.initialize(self.client)
         primary_store.bootstrap_primary(
-            self.client, SOURCE, {**encoded(files or {}), data_home.FLAG: PROJECTION_OFF}, "a" * 40)
+            self.client, self.source, {**encoded(files or {}), data_home.FLAG: PROJECTION_OFF}, "a" * 40)
 
     def install(self, monkeypatch):
         monkeypatch.setattr(primary, "client", lambda *args, **kwargs: self.client)
         return self
 
     def head(self):
-        return primary_store.read_files(self.client, SOURCE, [data_home.FLAG])[0]
+        return primary_store.read_files(self.client, self.source, [data_home.FLAG])[0]
 
     def files(self):
-        return primary_store.read_files(self.client, SOURCE)[1]
+        return primary_store.read_files(self.client, self.source)[1]
 
     def json(self, path):
         return json.loads(self.files()[path])
@@ -54,16 +57,16 @@ class FrontendDatabase:
     def commit(self, changed=None, deleted=()):
         """Another job's commit on the newest snapshot."""
         primary_store.publish_patch(
-            self.client, SOURCE, base_generation=self.head()["generation"], changed=encoded(changed or {}),
+            self.client, self.source, base_generation=self.head()["generation"], changed=encoded(changed or {}),
             deleted=list(deleted), operation_id=f"another-writer-{next(_writers)}", projection_required=False)
 
     def commits(self):
         """Everything publications left in the source, for comparing two publishers."""
-        current, files = primary_store.read_files(self.client, SOURCE)
+        current, files = primary_store.read_files(self.client, self.source)
         operations = [(row["operation_id"], row["payload_revision"], row["change_manifest_json"],
                        row["deleted_json"], row["delivery_target"], row["generation"])
                       for row in self.client.execute("SELECT * FROM radar_operations WHERE source_id=? "
-                                                     "ORDER BY generation, rowid", (SOURCE,))]
+                                                     "ORDER BY generation, rowid", (self.source,))]
         return (current["generation"], current["revision"], current["manifest_digest"]), files, operations
 
     def close(self):
@@ -77,9 +80,9 @@ class HookedWorkspace(DatabaseWorkspace):
     lose to a concurrent writer, as a push race did with a Git checkout.
     """
 
-    def __init__(self, root, before_commit):
+    def __init__(self, root, before_commit, repository=REPOSITORY):
         Path(root).mkdir(parents=True, exist_ok=True)
-        super().__init__(root, REPOSITORY, disposable_workspace=True)
+        super().__init__(root, repository, disposable_workspace=True)
         self.before_commit, self.attempt = before_commit, 0
 
     def stage_commit(self, paths, message):

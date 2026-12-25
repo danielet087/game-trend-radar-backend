@@ -1,7 +1,6 @@
 """A durable checkpoint, coverage completion and public delivery are distinct."""
 
 from copy import deepcopy
-import subprocess
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -157,26 +156,20 @@ def test_main_exits_nonzero_when_checkpoint_push_fails(monkeypatch, tmp_path, pu
     assert client.get.call_count == int(one_request)
 
 
-def test_clean_index_still_retries_a_previously_unpushed_checkpoint(monkeypatch, tmp_path):
-    import json
-    # Exercise the compatibility facade with an actual unpublished commit;
-    # a clean index alone must not imply persistence.
-    from tests.test_official_checkpoint_publication import delivery_repository, git, persistence, save_result
+def test_worker_facade_commits_the_saved_checkpoint_without_the_legacy_git_retry(monkeypatch, tmp_path):
+    from tests.test_official_checkpoint_publication import delivery, persistence, save_result
     from radar_backend.publication.official_checkpoint import CHECKPOINT, MASTER
     from radar_backend.publication.steam import read_json
 
-    remote, _, runner = delivery_repository(tmp_path)
+    database, runner = delivery(tmp_path, monkeypatch)
     publisher = persistence(runner)
     expected = save_result(runner)
-    git(runner, "add", CHECKPOINT)
-    git(runner, "commit", "-m", "previous checkpoint push failed")
-    assert git(runner, "status", "--porcelain") == ""
     monkeypatch.setattr(worker, "CHECKPOINT", runner / CHECKPOINT)
     monkeypatch.setattr(worker, "MASTER", runner / MASTER)
     monkeypatch.setattr(worker, "_PERSISTENCE", publisher)
     monkeypatch.setattr(worker, "rebase_checkpoint", Mock(side_effect=AssertionError("No legacy Git retry")))
     assert worker.git_push() is True
-    assert json.loads(git(remote, "show", f"main:{CHECKPOINT}")) == expected
+    assert database.json(CHECKPOINT) == expected
     assert read_json(runner / CHECKPOINT) == expected
 
 

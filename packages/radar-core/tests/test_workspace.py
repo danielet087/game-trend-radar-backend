@@ -1,17 +1,16 @@
-"""Database workspaces: the Git publisher's contract with no checkout, clone or push."""
+"""Database workspaces: frozen batches published from a plain directory."""
 from __future__ import annotations
 
 from contextlib import redirect_stdout
 import io
 import json
 from pathlib import Path
-import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from radar_core.publication import (
-    PublicationReceipt, PublicationScopeError, SubprocessGitRepository, publish_with_retry, snapshot_revision,
+    PublicationError, PublicationReceipt, PublicationScopeError, publish_with_retry, snapshot_revision,
 )
 from radar_core.storage import data_home, documents, primary, primary_store, workspace
 from radar_core.storage.sql import SqliteClient, StorageError
@@ -82,7 +81,6 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(PublicationReceipt.from_dict(receipt.to_dict()), receipt)
         self.assertEqual([row["delivery_target"] for row in self.database.execute(
             "SELECT delivery_target FROM radar_operations WHERE source_id=?", (SOURCE,))], ["database_only"])
-        self.assertEqual(primary_store.projection_pending(self.database, SOURCE), [])
         # The directory holds exactly the committed snapshot.
         self.assertEqual(tree(self.work), files)
         self.assertFalse((self.work / ".git").exists())
@@ -100,6 +98,40 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual((receipt.attempts, len(calls)), (2, 2))
         _, files = self.stored()
         self.assertEqual(json.loads(files["data/live.json"]), {"db": 1, "concurrent": 2, "observation": OBSERVATION})
+
+    def test_a_writer_that_always_loses_gives_up_without_a_receipt(self):
+        calls = []
+
+        def apply(root):
+            calls.append(True)
+            self.commit(f"other-writer-{len(calls)}", changed={"data/other.json": b'{"round": %d}\n' % len(calls)})
+            update(root)
+
+        with self.assertRaisesRegex(PublicationError, "after 3 attempts"):
+            self.publish(apply, max_attempts=3)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(self.stored()[1]["data/live.json"], SEED["data/live.json"])
+
+    def test_failures_of_the_batch_itself_are_not_retried(self):
+        calls = []
+
+        def apply(root):
+            calls.append(True)
+            raise ValueError("invalid source document")
+
+        with self.assertRaisesRegex(ValueError, "invalid source"):
+            self.publish(apply)
+        self.assertEqual(len(calls), 1)
+
+    def test_unsafe_scopes_and_attempts_stop_before_apply(self):
+        refuse = lambda root: self.fail("must not apply")
+        for path in ("data", "data/../README.json", "/data/live.json", ".git/config", "data/live.txt",
+                     "experiments/", "experiments/daily/", "data//live.json"):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                self.publish(refuse, paths=(path,))
+        for attempts in (0, 21, True, "5"):
+            with self.subTest(attempts=attempts), self.assertRaises(ValueError):
+                self.publish(refuse, max_attempts=attempts)
 
     def test_a_repeated_or_empty_publication_changes_nothing(self):
         first = self.publish(update)
@@ -191,32 +223,7 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertEqual(calls, [])
                 self.assertEqual((outside / "keep.json").read_text(), '{"original": true}')
 
-    def test_sources_still_projected_to_git_are_refused_before_any_change(self):
-        flags = {"no flag": None, "projection on": data_home.document(site="database", git_projection=True)}
-        for number, (name, flag) in enumerate(flags.items()):
-            with self.subTest(name=name):
-                source = f"example/projected-{number}@main"
-                files = {"data/live.json": b'{"db": 1}\n', **({data_home.FLAG: flag} if flag else {})}
-                primary_store.bootstrap_primary(self.database, source, files, "b" * 40)
-                work = self.root / f"projected-{number}"
-                work.mkdir()
-                calls = []
-                with self.assertRaises(StorageError) as raised:
-                    self.publish(lambda root: calls.append(True), self.workspace(work, source))
-                self.assertEqual((raised.exception.code, calls), ("GIT_PROJECTION_ON", []))
-                self.assertEqual(sorted(path.name for path in work.iterdir()), [])
-                self.assertEqual(self.stored(source)[0]["generation"], 1)
-
-    def test_invalid_flag_stops_before_any_change(self):
-        primary_store.bootstrap_primary(self.database, "example/invalid@main", {
-            "data/live.json": b"{}\n", data_home.FLAG: b'{"schema_version": 1, "site": "database", "git_projection": "off"}\n',
-        }, "c" * 40)
-        with self.assertRaises(StorageError) as raised:
-            self.publish(update, self.workspace(source="example/invalid@main"))
-        self.assertEqual(raised.exception.code, "INVALID_DATA_HOME")
-        self.assertEqual(list(self.work.iterdir()), [])
-
-    def test_database_only_sources_need_no_flag(self):
+    def test_sources_need_no_flag(self):
         views = "danielet087/game-trend-radar@twitch-views"
         primary_store.bootstrap_primary(self.database, views, {"data/twitch_series/a.json": b'{"a": 1}\n'}, "d" * 40)
         receipt = self.publish(lambda root: (root / "data/twitch_series/a.json").write_text('{"a": 2}\n'),
@@ -341,44 +348,6 @@ class WorkspaceTests(unittest.TestCase):
         with patch.object(primary, "client", side_effect=StorageError("INVALID_CONFIG")):
             with self.assertRaises(StorageError):
                 self.workspace()
-
-    def test_matches_the_git_publisher_operation_for_operation(self):
-        """The same frozen batch writes the same database commit either way."""
-        remote, seed, checkout = self.root / "remote.git", self.root / "seed", self.root / "checkout"
-
-        def git(cwd, *args):
-            subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", *args],
-                           cwd=cwd, check=True, capture_output=True)
-
-        git(self.root, "init", "--bare", "--initial-branch=main", str(remote))
-        git(self.root, "init", "--initial-branch=main", str(seed))
-        (seed / "README.md").write_text("application code only; the data lives in the database\n")
-        git(seed, "add", ".")
-        git(seed, "commit", "-m", "initial")
-        git(seed, "push", str(remote), "HEAD:main")
-        git(self.root, "clone", str(remote), str(checkout))
-        git_database = self.sqlite({SOURCE: SEED})
-
-        def apply(root):
-            update(root)
-            (root / "data/history").mkdir(exist_ok=True)
-            (root / "data/history/2026-12-01.json").write_text('{"batch": 2}\n')
-            (root / "data/other.json").unlink()
-
-        paths = ("data/live.json", "data/history/", "data/other.json")
-        through_git = self.publish(apply, SubprocessGitRepository(
-            checkout, disposable_checkout=True, primary=primary.GitPrimary(SOURCE, git_database)), paths=paths)
-        through_database = self.publish(apply, paths=paths)
-        self.assertEqual(through_git.to_dict(), through_database.to_dict())
-
-        def commits(database):
-            head, files = primary_store.read_files(database, SOURCE)
-            operations = [(row["operation_id"], row["payload_revision"], row["change_manifest_json"],
-                           row["deleted_json"], row["delivery_target"], row["generation"])
-                          for row in database.execute("SELECT * FROM radar_operations ORDER BY generation")]
-            return (head["generation"], head["revision"], head["manifest_digest"]), files, operations
-
-        self.assertEqual(commits(git_database), commits(self.database))
 
 
 if __name__ == "__main__":

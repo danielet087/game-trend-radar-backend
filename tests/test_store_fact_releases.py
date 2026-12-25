@@ -226,13 +226,9 @@ def test_store_facts_come_from_the_primary_database_only():
     from radar_backend.adapters import candidate_sources as sources
     from radar_core.storage.sql import StorageError
 
-    with patch("radar_core.storage.primary.enabled", return_value=False):
-        assert sources.read_store_facts() is None
     document = facts(**{"1": release("2027-01-01T00:00:00Z")})
-    with patch("radar_core.storage.primary.enabled", return_value=True), \
-            patch("radar_core.storage.primary.read_json", return_value=document) as read:
+    with patch("radar_core.storage.primary.read_json", return_value=document) as read:
         assert sources.read_store_facts() == document
     read.assert_called_once_with("danielet087/game-trend-radar", "data/store_facts.json")
-    with patch("radar_core.storage.primary.enabled", return_value=True), \
-            patch("radar_core.storage.primary.read_json", side_effect=StorageError("SQL_UNAVAILABLE", "down")):
+    with patch("radar_core.storage.primary.read_json", side_effect=StorageError("SQL_UNAVAILABLE", "down")):
         assert sources.read_store_facts() is None

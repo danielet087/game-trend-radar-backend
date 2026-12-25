@@ -10,7 +10,7 @@
 | application | 候選各階段、官方批次與成長觀測的協調 | `radar_backend/application/` |
 | adapters | HTTP、來源身分驗證與既有來源橋接 | `radar_backend/adapters/` |
 | state | checkpoint、快取、冷卻、原子寫入及合併 | `radar_backend/state/` |
-| publication | 凍結輸入、合併最新資料及發布回條 | `radar_backend/publication/`；Git 發布由 `radar_core.publication` 確認 |
+| publication | 凍結輸入、合併最新資料及發布回條 | `radar_backend/publication/`；發布由 `radar_core.publication` 確認（資料庫提交） |
 | jobs | 命令列、依賴組裝及工作入口 | `radar_backend/jobs/`；結果契約仍為 `radar_core.jobs` |
 
 ## 共用核心版本
@@ -60,7 +60,7 @@ bf1d4bc64b361ec35cd4041d78c5016396d5d785
 
 ## 第三批：快照與發布
 
-共用核心的 `snapshot_revision` 以排序後的 UTF-8 JSON 計算 SHA-256；無效 JSON、非有限數值及不合法的路徑應中止發布。`publish_with_retry` 每次先取得遠端最新版本，再用同一份凍結輸入重新合併、只提交指定的 JSON 路徑，最後等待 Git push 成功。重試不重新收集來源，也不更新觀測時鐘。即使資料沒有改變，仍須確認遠端接受目前提交，才有成功回條。
+共用核心的 `snapshot_revision` 以排序後的 UTF-8 JSON 計算 SHA-256；無效 JSON、非有限數值及不合法的路徑應中止發布。`publish_with_retry` 每次先取得資料庫最新快照，再用同一份凍結輸入重新合併、只提交指定的 JSON 路徑。重試不重新收集來源，也不更新觀測時鐘。即使資料沒有改變，仍須由資料庫確認提交，才有成功回條。
 
 | 版本 | 意義 | 保存位置 |
 | --- | --- | --- |
@@ -68,13 +68,13 @@ bf1d4bc64b361ec35cd4041d78c5016396d5d785
 | `payload_revision` | 凍結批次的 JSON 雜湊 | 發布 metadata 與回條 |
 | `dataset_revision` | 公開資料的雜湊，排除包含此欄位的 manifest | 公開 metadata |
 | `target_snapshot_revision` | 提交內指定 JSON 路徑的實際快照雜湊 | 回條 |
-| `published_revision` | push 確認成功的 Git 提交 SHA | runner 的回條 artifact |
+| `published_revision` | 資料庫已提交的 manifest 摘要 | runner 的回條 artifact |
 
-Git 提交不能在自己的內容中寫入自身 SHA。因此 `published_revision` 在 push 成功後才寫到工作輸出，與同一提交內的資料版本分開。失敗或跳過的工作不沿用先前成功回條；workflow 只有取得本次回條才設定 `published`／`state_persisted`。完整性 gate 仍分別檢查收集、checkpoint 保存及公開發布。
+`published_revision` 在提交成功後才寫到工作輸出，與同一提交內的資料版本分開。失敗或跳過的工作不沿用先前成功回條；workflow 只有取得本次回條才設定 `published`／`state_persisted`。完整性 gate 仍分別檢查收集、checkpoint 保存及公開發布。
 
-Steam 的目錄、growth 公開資料、growth checkpoint 及 hourly 佇列批次透過 `jobs/publish_steam.py` 進入發布層。Twitch 與 Content 使用各自的 publication 用例，保留來源驗證、合併規則與 JSON 契約，共用 Git 重試機制。發布前凍結時間與輸入；併發更新時保留最新狀態，無法安全合併的毀損或過期資料會中止。
+Steam 的目錄、growth 公開資料、growth checkpoint 及 hourly 佇列批次透過 `jobs/publish_steam.py` 進入發布層。Twitch 與 Content 使用各自的 publication 用例，保留來源驗證、合併規則與 JSON 契約，共用重試機制。發布前凍結時間與輸入；併發更新時保留最新狀態，無法安全合併的毀損或過期資料會中止。
 
-2026-12-04 起，寫前端來源的 Steam 發布（每日候選與官方 Followers 的目錄、成長追蹤）改用 radar-core 的 `DatabaseWorkspace`：不 clone 前端、不 push，也不需要 `FRONTEND_REPO_TOKEN`；資料庫的提交就是發布，回條的版號是資料庫的 manifest 摘要。成長追蹤先用 `publish_steam frontend-input` 把前端來源最新快照寫進 `frontend/`（同時輸出它的摘要當輸入版號），再從另外 sparse checkout 的前端程式（`frontend-code/scripts/build_radar_insights.py`）產生公開檔。Hourly 佇列、growth checkpoint、每日私有狀態寫的是後端自己的來源，第 3 階段關掉它的 Git 投影後再換。
+2026-12-04 起，寫前端來源的 Steam 發布（每日候選與官方 Followers 的目錄、成長追蹤）改用 radar-core 的 `DatabaseWorkspace`：不 clone 前端、不 push，也不需要 `FRONTEND_REPO_TOKEN`；資料庫的提交就是發布，回條的版號是資料庫的 manifest 摘要。成長追蹤先用 `publish_steam frontend-input` 把前端來源最新快照寫進 `frontend/`（同時輸出它的摘要當輸入版號），再從另外 sparse checkout 的前端程式（`frontend-code/scripts/build_radar_insights.py`）產生公開檔。2026-12 起 hourly 佇列、growth checkpoint、每日私有狀態與願望榜名次也走 `DatabaseWorkspace`：工作一開始用 `radar_core.storage.workspace hydrate` 把後端來源的最新快照寫進 checkout，再從這份開始。
 
 核心版本先以獨立 PR 發布，再以該完整 SHA 固定四個 consumer。第三批 consumer PR 接在第二批分支後，避免夾帶前兩批 diff；合併依序為核心、前兩批 consumer、第三批 consumer。Steam 的 growth 發布使用前端 builder 的 `--observed-at`，因此前端第三批須先於 Steam 第三批合併。調整 PR base 時保留提交歷史，確保固定 SHA 可達。
 
@@ -88,11 +88,11 @@ Steam 的目錄、growth 公開資料、growth checkpoint 及 hourly 佇列批�
 
 worker 在首次修改 checkpoint／master 前捕捉 baseline，保存時先凍結觀測與時鐘，再三方合併最新遠端。成功後更新 baseline，並 reload 原有 dict，讓握有其參考的快取與冷卻 adapter 讀到併發保存的狀態。權威主清單中的其他 AppID、growth 觀測、Twitch 佇列、群組解析與較新冷卻不會被整份舊 checkpoint 覆蓋；無法判定的相同欄位衝突會中止。
 
-每次保存的待重試批次先寫在 `output/`。push 失敗後仍保留 baseline、原始觀測與固定時間，final 備援從這份批次重播，不能把 reset 後的遠端內容當成原始觀測而產生錯誤成功。如果第 10 筆已保存、第 11 筆寫到本機後中斷，final 會以先前已發布的提交為 baseline，另行保存新增觀測，不沿用舊回條。待重試檔案是恢復輸入，成功回條只在 Git 確認後產生；兩者皆保留為短期 runner artifact。保存本身不重新查 Steam 或派發內容事件。
+每次保存的待重試批次先寫在 `output/`。提交失敗後仍保留 baseline、原始觀測與固定時間，final 備援從這份批次重播，不能把 reset 後的遠端內容當成原始觀測而產生錯誤成功。如果第 10 筆已保存、第 11 筆寫到本機後中斷，final 會以先前已發布的提交為 baseline，另行保存新增觀測，不沿用舊回條。待重試檔案是恢復輸入，成功回條只在資料庫提交後產生；兩者皆保留為短期 runner artifact。保存本身不重新查 Steam 或派發內容事件。
 
 daily 在 reset 後、收集前 capture 私有狀態。reset 每次對最新狀態判定同一天的重設或恢復，沿用同一台灣日期與 slot；保留 Cloudflare 恢復與明確手動重設的差異，並拒絕覆蓋已前進到更新日期的狀態。私有 final 即使收集失敗，仍保存合法的凍結進度；baseline 未取得則停止保存。官方 worker 的本輪成功數按本輪 attempt AppID 計算，避免把併發 producer 新增的結果誤算為本輪成果。
 
-來源門檻、請求間隔、上限與 worker 時限保留。本日成功後跳過、每六小時失敗恢復的排程控制器未改。手動 backlog 的 sparse checkout 加入 dashboard 與其來源檔，使用同一保存契約；舊 `rebase_checkpoint()` 僅保留相容呼叫，正式保存由 Core 執行。
+來源門檻、請求間隔、上限與 worker 時限保留。本日成功後跳過、每六小時失敗恢復的排程控制器未改。手動 backlog 的 sparse checkout 加入 dashboard 與其來源檔，使用同一保存契約。
 
 第四批 PR 接在 Steam 第三批分支之後；前批合併後才調整 base。共用 Core 固定版本維持 0.2.0，不新增其他 consumer PR。
 

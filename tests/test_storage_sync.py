@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 from radar_backend.storage import documents as store
 from radar_backend.storage.documents import initialize, publish_snapshot, read_snapshot
 from radar_backend.storage.sources import SOURCES, source_id
+from radar_core.storage import primary_store
 from radar_backend.storage.sql import SqliteClient, StorageError
 from scripts import storage_sync as sync
 
@@ -38,7 +39,7 @@ class StorageSyncTests(unittest.TestCase):
             return copy_graph(client, objects, chunks)
 
         args = Namespace(mode="replicate", primary_sqlite=None, replica_sqlite=None,
-                         local_sources_root=None, daily_backup=False, publish_backup=False, backup_dir=Path("unused"))
+                         daily_backup=False, publish_backup=False, backup_dir=Path("unused"))
         with patch.object(sync.TursoClient, "from_env", return_value=primary), \
                 patch.object(sync.D1Client, "from_env", return_value=replica), \
                 patch.object(store, "_put_graph", side_effect=copy_with_new_arrival):
@@ -63,7 +64,7 @@ class StorageSyncTests(unittest.TestCase):
         for spec in SOURCES:
             publish_snapshot(primary, source_id(spec), "first", {"data/x.json": b'{}'}, "2026-10-15T10:00:00Z")
         args = Namespace(mode="replicate", primary_sqlite=None, replica_sqlite=None,
-                         local_sources_root=None, daily_backup=False, publish_backup=False, backup_dir=Path("unused"))
+                         daily_backup=False, publish_backup=False, backup_dir=Path("unused"))
         with patch.object(sync.TursoClient, "from_env", return_value=primary), \
                 patch.object(sync.D1Client, "from_env", return_value=replica), \
                 patch.object(sync, "sync_replica", side_effect=lambda left, right, **kwargs: store.sync_replica(left, right, max_events=1)):
@@ -178,16 +179,22 @@ class StorageSyncTests(unittest.TestCase):
             sync.verify_heads(primary, replica, require_complete=True)
         self.assertEqual(error.exception.code, "INCOMPLETE_SOURCES")
 
-    def test_d1_config_failure_does_not_block_ingest_or_earlier_backup(self):
+    def test_every_configured_source_must_be_an_active_primary(self):
+        primary, _ = self.databases()
+        missing, inactive, *active = [source_id(spec) for spec in SOURCES]
+        for name in active:
+            primary_store.bootstrap_primary(primary, name, {"data/x.json": b'{}'}, "fixed-revision")
+        publish_snapshot(primary, inactive, "fixed-revision", {"data/x.json": b'{}'}, "2026-10-15T10:00:00Z")
+        heads, errors = sync.source_heads(primary)
+        self.assertEqual([head["source_id"] for head in heads], active)
+        self.assertEqual(errors, [{"stage": name, "code": "PRIMARY_NOT_ACTIVE"} for name in (missing, inactive)])
+
+    def test_d1_config_failure_does_not_block_an_earlier_backup(self):
         primary = SqliteClient()
         initialize(primary)
+        for spec in SOURCES:
+            primary_store.bootstrap_primary(primary, source_id(spec), {"data/x.json": b'{}'}, "fixed-revision")
         order = []
-
-        def ingest(client, **kwargs):
-            order.append("ingest")
-            for spec in SOURCES:
-                publish_snapshot(client, source_id(spec), "fixed-revision", {"data/x.json": b'{}'}, "2026-10-15T10:00:00Z")
-            return list(sync._heads(client).values()), []
 
         def backup(client, output):
             order.append("backup")
@@ -198,13 +205,12 @@ class StorageSyncTests(unittest.TestCase):
             raise StorageError("INVALID_CONFIG", "Do not print secret-token", "HTTP 500")
 
         args = Namespace(mode="sync", primary_sqlite=None, replica_sqlite=None,
-                         local_sources_root=None, daily_backup=True, publish_backup=False, backup_dir=Path("unused"))
+                         daily_backup=True, publish_backup=False, backup_dir=Path("unused"))
         with patch.object(sync.TursoClient, "from_env", return_value=primary), \
                 patch.object(sync.D1Client, "from_env", side_effect=d1), \
-                patch.object(sync, "ingest", side_effect=ingest), \
                 patch.object(sync, "make_backup", side_effect=backup):
             report = sync.run(args)
-        self.assertEqual(order, ["ingest", "backup", "d1"])
+        self.assertEqual(order, ["backup", "d1"])
         self.assertEqual(report["backup"]["status"], "passed")
         self.assertEqual(len(report["sources"]), len(SOURCES))
         self.assertEqual(report["primary_gc"]["status"], "passed")

@@ -1,19 +1,12 @@
-"""Publish and read a source's documents in a plain directory, without Git.
+"""Publish and read a source's documents in a plain directory.
 
-``DatabaseWorkspace`` takes the place of ``SubprocessGitRepository`` in
-``publish_with_retry``. Every attempt writes the source's newest committed
-database snapshot into the directory, runs the same frozen ``apply``, checks
-that it only touched its owned paths, and commits the difference with a
-compare-and-swap on the generation it read; a concurrent writer makes the
-attempt retry through ``STALE_GENERATION``, as it does with a checkout.
-Nothing is cloned, fetched or pushed, so no Git credentials are needed, and
-every revision is a committed database manifest digest, which database reads
-accept. The operation identity matches the Git publisher's, so repeating a
-batch after a publisher switches is recognized as the same operation.
-
-Only sources that no longer publish to Git can use it: the data home flag
-must switch the Git projection off, or the source must be database-only. A
-source still projected to Git is refused before anything changes.
+``DatabaseWorkspace`` is what ``publish_with_retry`` publishes with. Every
+attempt writes the source's newest committed database snapshot into the
+directory, runs the same frozen ``apply``, checks that it only touched its
+owned paths, and commits the difference with a compare-and-swap on the
+generation it read; a concurrent writer makes the attempt retry through
+``STALE_GENERATION``. Every revision is a committed database manifest digest,
+which database reads accept.
 
 ``hydrate_directory`` writes the newest snapshot into a directory for jobs
 that only read inputs; a later workspace on the same directory starts from it.
@@ -36,7 +29,7 @@ from ..publication import (
     _paths, _reject_constant, _validate_json, snapshot_revision,
 )
 from . import data_home, primary
-from .sources import SOURCES, git_backed, source_id as spec_source, validate_data
+from .sources import validate_data
 from .sql import StorageError
 
 BASELINE = ".radar-workspace.json"
@@ -138,13 +131,6 @@ def _project(root, source, files, remove, keep=None):
             path.write_bytes(raw)
 
 
-def _projects_to_git(source, files):
-    spec = next((item for item in SOURCES if spec_source(item) == source), None)
-    if spec is not None and not git_backed(spec):
-        return False
-    return data_home.parse(files.get(data_home.FLAG))["git_projection"]
-
-
 def hydrate_directory(root, repository, *, branch="main"):
     """Write a source's newest snapshot into ``root`` (created if missing).
 
@@ -172,9 +158,7 @@ def hydrate_directory(root, repository, *, branch="main"):
 
 
 class DatabaseWorkspace:
-    """A ``publish_with_retry`` target that commits only to the database."""
-
-    database_only = True
+    """One source's publications from a directory that a job may overwrite."""
 
     def __init__(self, root, source, *, disposable_workspace=False, db=None):
         if disposable_workspace is not True:
@@ -236,9 +220,6 @@ class DatabaseWorkspace:
         kept = {name: _fingerprint(self.root / name) for name in entries - set(manifest) - stale}
         self.head, self.files = primary._store().read_files(
             self.db, self.source, known_files={**disk, **self.files})
-        if _projects_to_git(self.source, self.files):
-            raise StorageError("GIT_PROJECTION_ON",
-                               "This source still publishes to Git; use a Git checkout until its projection is off.")
         _project(self.root, self.source, self.files, set(manifest) | stale, kept)
         _save_baseline(self.root, self.source, self.head)
         self._kept, self._read = kept, self.head["manifest_digest"]
@@ -306,17 +287,6 @@ class DatabaseWorkspace:
             _validate_json(payload)
             snapshot[name] = {"present": True, "payload": payload}
         return snapshot_revision(snapshot)
-
-    def push(self, revision: str | None = None) -> bool:
-        # The database commit already is the publication.
-        _hash(self.head_revision() if revision is None else revision, "push revision", git=True)
-        return True
-
-    def acknowledge_projection(self, revision: str) -> None:
-        """Nothing was projected to Git, so nothing waits for acknowledgement."""
-
-    def published_revision(self, revision: str) -> str:
-        return revision
 
 
 def main(argv=None):

@@ -95,7 +95,6 @@ class Database:
 @pytest.fixture
 def database(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("RADAR_DATABASE_PRIMARY", "1")
     monkeypatch.setenv("GITHUB_REPOSITORY", REPOSITORY)
     monkeypatch.setattr(legacy, "_utc_now", lambda: NOW)
     value = Database()
@@ -264,14 +263,6 @@ def test_primary_path_outside_checkout_is_rejected_before_database_read(database
     assert not database.reads
 
 
-def test_invalid_primary_mode_never_silently_reverts_to_git(database, monkeypatch):
-    monkeypatch.setenv("RADAR_DATABASE_PRIMARY", "true")
-    with pytest.raises(StorageError) as error:
-        collector()
-    assert error.value.code == "INVALID_CONFIG"
-    assert not database.reads
-
-
 def test_429_checkpoint_failure_aborts_before_sleep_or_the_next_game(database, monkeypatch):
     current = collector()
     database.failure = "write"
@@ -295,7 +286,6 @@ def test_real_sqlite_primary_read_merge_write_and_idempotent_ack(tmp_path, monke
     from radar_core.storage import documents, primary_store
     from radar_core.storage.sql import SqliteClient
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("RADAR_DATABASE_PRIMARY", "1")
     monkeypatch.setenv("GITHUB_REPOSITORY", REPOSITORY)
     monkeypatch.setattr(legacy, "_utc_now", lambda: NOW)
     def no_github(*args, **kwargs):

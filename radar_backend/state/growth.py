@@ -48,17 +48,15 @@ class GrowthProgressWriter:
         self.checkpoint_path = checkpoint_path
         if primary is None:
             from radar_core.storage import primary
-        self.primary = primary if primary.enabled() else None
-        if self.primary is not None and checkpoint_path is None:
+        if checkpoint_path is None:
             raise ValueError("Database growth progress requires its checkpoint path")
-        self.baseline = deepcopy(read_state(checkpoint_path)) if self.primary is not None else None
+        self.primary = primary
+        self.baseline = deepcopy(read_state(checkpoint_path))
 
     def save(self, checkpoint, report):
-        if self.checkpoint_path is not None:
-            save_state(self.checkpoint_path, checkpoint)
+        save_state(self.checkpoint_path, checkpoint)
         save_state(self.output, report)
-        if self.primary is not None:
-            self._commit(checkpoint, report)
+        self._commit(checkpoint, report)
 
     def _commit(self, checkpoint, report):
         from radar_core.publication import snapshot_revision

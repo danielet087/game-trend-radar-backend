@@ -16,6 +16,7 @@ from radar_backend.publication.growth import stamp_growth_publication
 from radar_backend.state.growth import GrowthProgressWriter
 from radar_backend.state.official_followers import CooldownStore, OfficialFollowerCache
 from scripts import collect_public_growth as legacy
+from tests.backend_database import holding_checkpoint
 
 NOW = datetime(2026, 10, 8, 12, tzinfo=timezone.utc)
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,10 +104,15 @@ def test_clock_and_sleep_are_injected_without_a_real_thirty_second_wait():
 
 def test_progress_writer_saves_checkpoint_before_public_report(tmp_path, monkeypatch):
     from radar_backend.state import growth
+    checkpoint = tmp_path / "checkpoint.json"
+    checkpoint.write_text("{}")
+    holding_checkpoint(checkpoint).install(monkeypatch)
     calls = []
     monkeypatch.setattr(growth, "save_state", lambda path, value: calls.append(path.name))
-    GrowthProgressWriter(tmp_path / "report.json", tmp_path / "checkpoint.json").save({}, {})
-    assert calls == ["checkpoint.json", "report.json"]
+    GrowthProgressWriter(tmp_path / "report.json", checkpoint).save({}, {})
+    # The local files first, then the database commit between its two pending records.
+    assert calls == ["checkpoint.json", "report.json", "growth-database-pending.json",
+                     "checkpoint.json", "growth-database-pending.json"]
 
 
 def test_legacy_collect_forwards_the_old_client_patch_point(tmp_path, monkeypatch):
@@ -114,6 +120,7 @@ def test_legacy_collect_forwards_the_old_client_patch_point(tmp_path, monkeypatc
     (tmp_path / "catalog.json").write_text(json.dumps({"count": 1, "games": [row(1)]}))
     checkpoint = tmp_path / "checkpoint.json"
     checkpoint.write_text(json.dumps(context(1)[0]))
+    holding_checkpoint(checkpoint).install(monkeypatch)
     source = Source()
     monkeypatch.setattr(legacy, "OfficialFollowerClient", lambda **kwargs: source)
     result = legacy.collect(tmp_path, tmp_path / "report.json", checkpoint_path=checkpoint,

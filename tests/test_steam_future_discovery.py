@@ -15,7 +15,7 @@ def steam_row(appid: int, raw_date: str) -> str:
     )
 
 
-def test_price_sort_discovers_2027_game_hidden_from_release_ascending(tmp_path):
+def test_price_sort_discovers_2027_game_hidden_from_release_ascending(tmp_path, follower_database):
     collector = SteamUpcomingCollector(
         max_pages=1,
         follower_cache_path=tmp_path / "cache.json",

@@ -4,7 +4,6 @@ from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
-import subprocess
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -240,94 +239,3 @@ def test_batch_reports_last_actual_attempt_without_claiming_current_processing(m
     assert status["events"][-1].get("manual_cooldown_override", False) is manual_probe
     assert "current_appid" not in status["batch"]
     assert "current_name" not in status["batch"]
-
-
-def git(repository, *args):
-    return subprocess.run(["git", "-C", str(repository), *args], check=True,
-                          text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout.strip()
-
-
-def diverged_local_repositories(tmp_path, *, conflict_in_checkpoint=False):
-    """Two local writers; no external Git host or authentication is involved."""
-    remote, seed, collector, producer = [tmp_path / name for name in
-                                         ("remote.git", "seed", "collector", "producer")]
-    subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(remote)],
-                   check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    seed.mkdir()
-    git(seed, "init", "--initial-branch=main")
-    git(seed, "config", "user.name", "Queue test")
-    git(seed, "config", "user.email", "queue-test@example.invalid")
-    for path, value in ((worker.CHECKPOINT, {"official_results": {}}),
-                        (exporter.OUTPUT, {"writer": "base"})):
-        target = seed / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(value) + "\n", encoding="utf-8")
-    git(seed, "add", ".")
-    git(seed, "commit", "-m", "base queue")
-    git(seed, "remote", "add", "origin", str(remote))
-    git(seed, "push", "origin", "main")
-    for checkout in (collector, producer):
-        subprocess.run(["git", "clone", str(remote), str(checkout)], check=True,
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        git(checkout, "config", "user.name", "Queue test")
-        git(checkout, "config", "user.email", "queue-test@example.invalid")
-
-    local_checkpoint = {"official_results": {"123": {"official_followers": 0}}}
-    (collector / worker.CHECKPOINT).write_text(json.dumps(local_checkpoint) + "\n", encoding="utf-8")
-    (collector / exporter.OUTPUT).write_text('{"writer": "collector"}\n', encoding="utf-8")
-    git(collector, "add", ".")
-    git(collector, "commit", "-m", "collector durable result")
-
-    (producer / exporter.OUTPUT).write_text('{"writer": "daily"}\n', encoding="utf-8")
-    (producer / "daily-progress.txt").write_text("remote daily work preserved\n", encoding="utf-8")
-    if conflict_in_checkpoint:
-        (producer / worker.CHECKPOINT).write_text(
-            json.dumps({"official_results": {"456": {"official_followers": 88}}}) + "\n",
-            encoding="utf-8",
-        )
-    git(producer, "add", ".")
-    git(producer, "commit", "-m", "daily status update")
-    git(producer, "push", "origin", "main")
-    return collector, local_checkpoint
-
-
-def test_dashboard_only_git_conflict_is_recomputed_without_losing_collector_progress(monkeypatch, tmp_path):
-    collector, local_checkpoint = diverged_local_repositories(tmp_path)
-    monkeypatch.chdir(collector)
-
-    def regenerate():
-        cp = json.loads(worker.CHECKPOINT.read_text(encoding="utf-8"))
-        assert cp == local_checkpoint
-        exporter.OUTPUT.write_text(json.dumps({"recomputed_official_results": len(cp["official_results"])})
-                                   + "\n", encoding="utf-8")
-
-    export = Mock(side_effect=regenerate)
-    monkeypatch.setattr(exporter, "export_status", export)
-
-    worker.rebase_checkpoint()
-
-    export.assert_called_once_with()
-    assert json.loads(worker.CHECKPOINT.read_text(encoding="utf-8")) == local_checkpoint
-    assert json.loads(exporter.OUTPUT.read_text(encoding="utf-8")) == {"recomputed_official_results": 1}
-    assert (collector / "daily-progress.txt").read_text(encoding="utf-8") == "remote daily work preserved\n"
-    assert git(collector, "diff", "--name-only", "--diff-filter=U") == ""
-    assert git(collector, "status", "--porcelain") == ""
-    git(collector, "merge-base", "--is-ancestor", "origin/main", "HEAD")
-
-
-def test_git_conflict_in_checkpoint_and_dashboard_stays_unresolved(monkeypatch, tmp_path):
-    collector, _ = diverged_local_repositories(tmp_path, conflict_in_checkpoint=True)
-    monkeypatch.chdir(collector)
-    export = Mock(side_effect=AssertionError("A checkpoint conflict must never be auto-resolved"))
-    monkeypatch.setattr(exporter, "export_status", export)
-
-    with pytest.raises(subprocess.CalledProcessError):
-        worker.rebase_checkpoint()
-
-    export.assert_not_called()
-    assert set(git(collector, "diff", "--name-only", "--diff-filter=U").splitlines()) == {
-        str(worker.CHECKPOINT), str(exporter.OUTPUT),
-    }
-    conflict = worker.CHECKPOINT.read_text(encoding="utf-8")
-    assert "<<<<<<<" in conflict
-    assert '"123"' in conflict and '"456"' in conflict

@@ -13,6 +13,8 @@ from radar_backend.application.growth_daily import collect_daily_observations
 from radar_backend.domain.official_queue import GROUP_BASE, TAIPEI
 from radar_backend.jobs.growth import main, collect
 from radar_backend.state.official_followers import CooldownStore, OfficialFollowerCache
+from scripts import collect_public_growth as scripts_growth
+from tests.backend_database import holding_checkpoint
 
 
 class Clock:
@@ -218,7 +220,15 @@ def test_deadline_expiring_between_two_clock_reads_resumes_collection():
 @pytest.mark.parametrize('entry', [['-m', 'scripts.collect_public_growth'],
                                   ['scripts/collect_public_growth.py'],
                                   ['-m', 'radar_backend.jobs.growth']])
-def test_actual_workflow_cli_forwards_new_budgets_and_reuses_real_cached_points(tmp_path, entry):
+def test_every_entry_point_starts(entry):
+    done = subprocess.run([sys.executable, *entry, '--help'], cwd=Path(__file__).resolve().parents[1],
+                          capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, done.stderr
+    assert '--wait-for-cooldown' in done.stdout
+
+
+@pytest.mark.parametrize('entry', [scripts_growth.main, main])
+def test_actual_workflow_cli_forwards_new_budgets_and_reuses_real_cached_points(tmp_path, monkeypatch, entry):
     clock = Clock(datetime.now(timezone.utc))
     rows, checkpoint = inputs(clock, count=138, cached=138)
     for row in rows:
@@ -230,21 +240,20 @@ def test_actual_workflow_cli_forwards_new_budgets_and_reuses_real_cached_points(
     state.write_text(json.dumps(checkpoint))
     absent = str(tmp_path / 'absent.json')
     output = tmp_path / 'report.json'
-    command = [sys.executable, *entry, '--data-dir', str(tmp_path), '--output', str(output),
+    holding_checkpoint(state).install(monkeypatch)
+    monkeypatch.setattr('sys.argv', ['growth', '--data-dir', str(tmp_path), '--output', str(output),
                '--checkpoint', str(state), '--official-cache', absent,
                '--legacy-checkpoint', absent, '--group-state', absent,
                '--original-checkpoint', absent, '--max-requests', '250',
-               '--max-seconds', '9000', '--wait-for-cooldown', '--max-cooldown-wait', '3600']
-    done = subprocess.run(command, cwd=Path(__file__).resolve().parents[1], capture_output=True,
-                          text=True, timeout=30)
-    assert done.returncode == 0, done.stderr
+               '--max-seconds', '9000', '--wait-for-cooldown', '--max-cooldown-wait', '3600'])
+    entry()
     report = json.loads(output.read_text())
     assert report['reused'] == 138 and report['requests'] == 0
     assert report['collection_complete'] and report['max_seconds'] == 9000
     assert not report['job_result']['state_persisted'] and not report['job_result']['published']
 
 
-def test_resuming_xml_429_does_not_reset_the_whole_run_group_api_budget(tmp_path):
+def test_resuming_xml_429_does_not_reset_the_whole_run_group_api_budget(tmp_path, monkeypatch):
     clock = Clock()
     rows, checkpoint = inputs(clock, count=25, cached=0)
     set_deadline(checkpoint, clock, 300)
@@ -274,6 +283,7 @@ def test_resuming_xml_429_does_not_reset_the_whole_run_group_api_budget(tmp_path
                 f'<memberList><groupID64>{gid}</groupID64><memberCount>9000</memberCount></memberList>').encode())
 
     session = Session()
+    holding_checkpoint(state).install(monkeypatch)
     result = collect(tmp_path, tmp_path / 'report.json', checkpoint_path=state,
                      session=session, api_key='offline-test-key', clock=clock.now,
                      monotonic=clock.monotonic, sleep=clock.sleep, wait_for_cooldown=True,

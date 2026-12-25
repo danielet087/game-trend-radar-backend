@@ -1,13 +1,7 @@
-"""Atomic hourly files and frozen, acknowledged checkpoint persistence.
-
-The rebase helper is retained for historical tools. Official jobs use the
-shared publisher and replay validated three-way state with a recovery batch.
-"""
+"""Atomic hourly files and frozen, acknowledged checkpoint persistence."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
-import subprocess
 
 from radar_backend.state.official_followers import save_state as save
 from radar_core.publication import PublicationError
@@ -21,25 +15,6 @@ def exists(path):
 
 def read(path):
     return strict_json_loads(path.read_text(encoding="utf-8"))
-
-
-def rebase_checkpoint(*, output, export_status):
-    """Regenerate only a dashboard-only conflict; never overwrite queue state."""
-    command = ["git", "pull", "--rebase", "origin", "main"]
-    for _ in range(5):
-        result = subprocess.run(command, timeout=45, stdout=subprocess.DEVNULL)
-        if result.returncode == 0:
-            return
-        conflicts = subprocess.check_output(
-            ["git", "diff", "--name-only", "--diff-filter=U"], text=True, timeout=20,
-        ).splitlines()
-        if conflicts != [str(output)]:
-            raise subprocess.CalledProcessError(result.returncode, command)
-        export_status()
-        subprocess.run(["git", "add", str(output)], check=True, timeout=20,
-                       stdout=subprocess.DEVNULL)
-        command = ["git", "-c", "core.editor=true", "rebase", "--continue"]
-    raise subprocess.CalledProcessError(1, command)
 
 
 def _root(checkpoint, master):
@@ -59,11 +34,9 @@ def begin_persistence(*, checkpoint, master, checkpoint_state, master_state, clo
     return publisher
 
 
-def git_push(*, checkpoint, master, output, export_status, rebase, publisher=None):
+def git_push(*, checkpoint, master, publisher=None):
     """Make each 10-success checkpoint durable before a runner interruption."""
     try:
-        # The arguments and legacy rebase helper remain import-compatible for
-        # historical tools; official persistence exclusively uses frozen replay.
         root = _root(checkpoint, master)
         persistence = publisher or OfficialCheckpointPersistence(root)
         if persistence.root != root.resolve():
@@ -71,8 +44,7 @@ def git_push(*, checkpoint, master, output, export_status, rebase, publisher=Non
         persistence.persist()
         print("DAILY_CATCHUP_GIT_CHECKPOINT_OK", flush=True)
         return True
-    except (PublicationError, OSError, ValueError, TypeError,
-            subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+    except (PublicationError, OSError, ValueError, TypeError) as exc:
         print("DAILY_CATCHUP_GIT_CHECKPOINT_FAILURE",
               type(exc).__name__, flush=True)
         return False

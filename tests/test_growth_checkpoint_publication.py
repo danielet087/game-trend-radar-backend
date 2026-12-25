@@ -708,7 +708,7 @@ def test_availability_expiring_between_checkpoint_and_publication_clears_public_
 
 def test_workflow_guards_use_installed_core_and_completion_follows_durable_receipts():
     workflow, steps = workflow_steps()
-    assert workflow["permissions"]["contents"] == "write"
+    assert workflow["permissions"] == {"contents": "read"}
     assert workflow["concurrency"]["cancel-in-progress"] is False
     names = [step.get("name", "") for step in steps]
     assert names.index("Install collection and shared contract dependencies") < names.index("Validate external growth slot before collecting measurements")

@@ -195,7 +195,7 @@ def test_historical_cli_help_keeps_both_entry_forms(entry):
 
 
 def test_canonical_job_composes_real_layers_for_an_offline_complete_queue(monkeypatch, tmp_path):
-    """Run the production service factory; replace only the external Git ack."""
+    """Run the production service factory; replace only the database acknowledgement."""
     defaults = job.default_paths()
     paths = OfficialPaths(**{
         key: tmp_path / value if isinstance(value, Path) else value
@@ -227,7 +227,6 @@ def test_canonical_job_composes_real_layers_for_an_offline_complete_queue(monkey
     def acknowledge(**ports):
         assert ports["checkpoint"] == paths.checkpoint
         assert ports["master"] == paths.master
-        assert callable(ports["export_status"]) and callable(ports["rebase"])
         acknowledgements.append(True)
         return True
 

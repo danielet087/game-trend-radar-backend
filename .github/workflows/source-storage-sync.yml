@@ -17,13 +17,6 @@ on:
       - Track accepted game growth until release day
     types: [completed]
     branches: [main]
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/source-storage-sync.yml
-      - radar_backend/storage/**
-      - packages/radar-core/src/radar_core/storage/**
-      - scripts/storage_sync.py
 
 # Maintenance holds database leases shared with all collector repositories.
 concurrency:

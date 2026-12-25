@@ -1,13 +1,11 @@
 """The legacy Followers checkpoint in the database (source ``<backend>@steam-state``).
 
 Until 2026-12-04 a Git mode also wrote it to the ``steam-state`` branch through
-the GitHub Contents API; that transport and its token are gone. Outside the
-database mode the collector keeps the checkpoint only in its local file.
+the GitHub Contents API; that transport and its token are gone.
 """
 from __future__ import annotations
 
 import hashlib
-import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,13 +18,6 @@ from radar_backend.application.follower_checkpoint import (
 from radar_backend.state.follower_checkpoint import (
     checkpoint_bytes, follower_records, strict_json_loads, validate_checkpoint_locations,
 )
-
-
-def database_primary_enabled() -> bool:
-    if os.environ.get("RADAR_DATABASE_PRIMARY", "0") in {"0", ""}:
-        return False
-    from radar_core.storage.primary import enabled
-    return enabled()
 
 
 class DatabaseCheckpointError(RuntimeError):

@@ -3,10 +3,19 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from scripts.collect_public_growth import eligible, parse_count, collect
+from radar_core.storage import primary
+from scripts.collect_public_growth import eligible, parse_count, collect as collect_growth
 from scripts.steam_official_followers import GROUP_BASE
+from tests.backend_database import holding_checkpoint
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+
+
+def collect(root, output, *, checkpoint_path, **options):
+    """One run against a database holding the checkpoint the checkout was given."""
+    database = holding_checkpoint(checkpoint_path)
+    with patch.object(primary, "client", lambda *args, **kwargs: database.client):
+        return collect_growth(root, output, checkpoint_path=checkpoint_path, **options)
 
 
 class GrowthTests(unittest.TestCase):
@@ -64,7 +73,10 @@ class GrowthTests(unittest.TestCase):
             root = Path(folder)
             (root / 'catalog.json').write_text(json.dumps({'count': 1, 'games': [
                 {'appid': 1, 'followers': 6000, 'release_start': '2026-09-28', 'follower_checked_at': '2026-09-27T17:00:00Z'}]}))
-            result = collect(root, root / 'out.json', now=datetime(2026, 9, 28, tzinfo=timezone.utc), session=Session())
+            checkpoint = root / 'checkpoint.json'
+            checkpoint.write_text('{}')
+            result = collect(root, root / 'out.json', now=datetime(2026, 9, 28, tzinfo=timezone.utc),
+                             session=Session(), checkpoint_path=checkpoint)
             self.assertEqual(result['requests'], 0)
             self.assertEqual(result['measurements'][0]['at'], '2026-09-27T17:00:00Z')
 
@@ -147,8 +159,8 @@ class GrowthTests(unittest.TestCase):
             for invalid in ['{broken', '[]', json.dumps({'next_request_after_taipei': 'invalid'})]:
                 checkpoint.write_text(invalid)
                 with self.assertRaises(ValueError):
-                    collect(root, root / 'out.json', now=datetime(2026, 9, 28, tzinfo=timezone.utc),
-                            session=session, checkpoint_path=checkpoint)
+                    collect_growth(root, root / 'out.json', now=datetime(2026, 9, 28, tzinfo=timezone.utc),
+                                   session=session, checkpoint_path=checkpoint)
                 self.assertEqual(checkpoint.read_text(), invalid)
             session.get.assert_not_called()
 

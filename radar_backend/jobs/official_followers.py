@@ -65,22 +65,13 @@ def default_services(paths):
         )
 
     def dispatch(data, result):
-        from radar_core.storage import primary
-        if not primary.enabled():
-            return catalog.dispatch_content_event(data, result, clock=clock)
         from radar_backend.publication.database_intents import persist_dispatch_state
         return catalog.dispatch_content_event(data, result, clock=clock,
             persist=lambda state: persist_dispatch_state(publisher, state, current_master))
 
     def persist():
-        output = catalog.dashboard_output()
         return checkpoint.git_push(
-            checkpoint=paths.checkpoint, master=paths.master, output=output,
-            export_status=catalog.export_status,
-            rebase=lambda: checkpoint.rebase_checkpoint(
-                output=output, export_status=catalog.export_status,
-            ),
-            publisher=publisher,
+            checkpoint=paths.checkpoint, master=paths.master, publisher=publisher,
         )
 
     return OfficialBatchServices(

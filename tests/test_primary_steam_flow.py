@@ -3,6 +3,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -223,7 +224,8 @@ def test_production_workflows_use_primary_entries():
     assert 'python -u -m radar_backend.jobs.official_followers' in commands
     assert 'python -u -m radar_backend.jobs.reconcile_twitch_official_queue' in commands
     assert 'scripts.reconcile_twitch_official_queue' not in commands
-    assert 'git reset --hard origin/main\npython -m radar_core.storage.primary hydrate' in commands
+    # Loading the state again replaces every document, so the run keeps the code it tested.
+    assert commands.count('python -m radar_core.storage.workspace hydrate') == 3
     tests = next(step for step in job['steps'] if 'pytest' in step.get('run', ''))
     assert tests['env']['RADAR_DATABASE_PRIMARY'] == '0'
 
@@ -233,11 +235,14 @@ STEAM_WORKFLOWS = ('steam-two-phase.yml', 'steam-official-daily-catchup-250.yml'
 
 @pytest.mark.parametrize('name', STEAM_WORKFLOWS)
 def test_steam_workflows_reach_the_frontend_only_through_the_database(name):
-    """No frontend clone, no long-lived token, no steam-state branch, no repository variables."""
+    """No Git command, no long-lived token, no steam-state branch, no repository variables."""
     text = (Path(__file__).resolve().parents[1] / '.github/workflows' / name).read_text()
-    for gone in ('FRONTEND_REPO_TOKEN', 'git clone', 'STEAM_CHECKPOINT_TOKEN', 'vars.',
+    for gone in ('FRONTEND_REPO_TOKEN', 'STEAM_CHECKPOINT_TOKEN', 'vars.',
                  '--frontend-path', '--auth-script', 'RADAR_DATABASE_MIGRATION_PAUSE'):
         assert gone not in text, gone
+    for job in yaml.safe_load(text)['jobs'].values():
+        for step in job.get('steps', []):
+            assert not re.search(r'\bgit\s', step.get('run', '')), step.get('name')
 
 
 @pytest.mark.parametrize('name', STEAM_WORKFLOWS)
@@ -248,7 +253,7 @@ def test_steam_workflows_read_backend_state_only_after_loading_it_from_the_datab
     for job in workflow['jobs'].values():
         steps = job.get('steps', [])
         first = next((index for index, step in enumerate(steps)
-                      if 'radar_core.storage.primary hydrate' in step.get('run', '')), len(steps))
+                      if 'radar_core.storage.workspace hydrate' in step.get('run', '')), len(steps))
         loads += first < len(steps)
         for step in steps[:first]:
             text = step.get('run', '') + repr(step.get('with', {})) + repr(step.get('env', {}))

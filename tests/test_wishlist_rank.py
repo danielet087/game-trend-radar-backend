@@ -281,3 +281,16 @@ def test_job_runs_once_a_taiwan_day(tmp_path):
     assert job.main(["--repo", str(tmp_path)], session_factory=lambda: session, clock=lambda: NOW,
                     sleep=lambda s: None, publish_snapshot=lambda *a: pytest.fail("published")) == 0
     assert session.calls == []
+
+
+def test_rank_is_committed_to_the_backend_source_beside_a_concurrent_writer(tmp_path, monkeypatch):
+    from tests.backend_database import BackendDatabase
+    database = BackendDatabase({"data/other.json": {"kept": 1}}).install(monkeypatch)
+    root = database.load(tmp_path / "backend")
+    loaded = database.digest()
+    database.commit({"data/other.json": {"kept": 2}})
+    rank = snapshot([1, 2])
+    receipt = job.publish(root, rank)
+    assert (receipt.input_revision, receipt.published_revision) == (loaded, database.digest())
+    assert database.json(wishlist_rank.RANK_PATH) == rank
+    assert database.json("data/other.json") == {"kept": 2}

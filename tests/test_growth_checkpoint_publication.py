@@ -1,17 +1,12 @@
 """Growth delivery preserves concurrent work and requires actual acknowledgements.
 
-The backend's own checkpoint still publishes through a Git checkout until stage 3
-(local bare remotes here); since 2026-12-04 the public growth files commit to the
-frontend source's database, SQLite here (tests/frontend_database.py)."""
+The checkpoint commits to the backend source and the public growth files to the
+frontend source, both in one database: SQLite here (tests/backend_database.py)."""
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
-import os
 from pathlib import Path
 import shlex
-import shutil
-import subprocess
-import sys
 
 import pytest
 import yaml
@@ -23,10 +18,11 @@ from radar_backend.publication.growth import growth_checkpoint_payload, growth_p
 from radar_backend.publication.checkpoint_delivery import publish_growth_checkpoint
 from radar_backend.publication.steam import publish_growth
 from radar_backend.state.official_followers import GROWTH_GROUPS, OfficialFollowerCache
-from radar_core.publication import PublicationError, SubprocessGitRepository
+from radar_core.publication import PublicationError
 from radar_core.storage import primary_store
 from radar_core.storage.sql import StorageError
 from radar_backend.jobs.publish_steam import main as publish_steam
+from tests.backend_database import BackendDatabase, hooked_workspace, refuse_commits
 from tests.frontend_database import FrontendDatabase, HookedWorkspace, race_once
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -310,78 +306,66 @@ def workflow_steps():
     return workflow, workflow["jobs"]["observe"]["steps"]
 
 
-def git(repo, *args):
-    return subprocess.run(["git", "-C", str(repo), *args], text=True, capture_output=True, check=True).stdout.strip()
-
-
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value), encoding="utf-8")
 
 
-def delivery_repo(tmp_path):
-    remote = tmp_path / "remote.git"
-    subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(remote)], check=True, capture_output=True)
-    repo = tmp_path / "runner"
-    subprocess.run(["git", "clone", str(remote), str(repo)], check=True, capture_output=True)
-    git(repo, "config", "user.name", "Test")
-    git(repo, "config", "user.email", "test@example.com")
-    # The workflow now composes the complete real Python publication adapter.
-    # Copy its runtime graph rather than a hand-picked legacy script subset.
-    for name in ("scripts", "radar_backend", "collectors"):
-        shutil.copytree(ROOT / name, repo / name,
-                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    shutil.copyfile(ROOT / ".gitignore", repo / ".gitignore")
+def checkpoint_delivery(tmp_path, monkeypatch):
+    """The backend source in the database, and the job checkout after collection."""
     baseline = {"queue": [{"appid": 1}], "official_results": {"2": {"retained": True}}}
-    write_json(repo / CHECKPOINT, baseline)
-    git(repo, "add", ".gitignore", "scripts", "radar_backend", "collectors", CHECKPOINT)
-    git(repo, "commit", "-m", "seed")
-    git(repo, "push", "origin", "HEAD:main")
+    database = BackendDatabase({CHECKPOINT: baseline}).install(monkeypatch)
+    repo = database.load(tmp_path / "runner")
     write_json(repo / "output/growth-checkpoint-baseline.json", baseline)
     write_json(repo / "output/public-growth.json", report())
     write_json(repo / CHECKPOINT, {**baseline, "official_growth_observations": {"1": observation()}})
-    return remote, repo, baseline
+    return database, repo, baseline
 
 
-def run_checkpoint_step(repo):
+def run_step(repo, monkeypatch, step_id):
+    """A workflow publication command, run in this process against the SQLite database."""
     _, steps = workflow_steps()
-    script = next(step["run"] for step in steps if step.get("id") == "checkpoint")
-    output = repo / "github-output.txt"
-    env = {**os.environ, "GITHUB_OUTPUT": str(output),
-           "PATH": str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")}
-    result = subprocess.run(["bash", "-c", script], cwd=repo, env=env, text=True, capture_output=True)
+    step = next(step for step in steps if step.get("id") == step_id)
+    assert "FRONTEND_REPO_TOKEN" not in step["env"]
+    # Expressions are expanded by Actions in production; locally the input
+    # revision is a literal.
+    script = step["run"].replace("${{ steps.catalog.outputs.revision }}", "local-catalog-input")
+    command = shlex.split(script.replace("\\\n", " "))
+    assert command[:3] == ["python", "-m", "radar_backend.jobs.publish_steam"]
+    output = repo / f"{step_id}-output.txt"
+    output.unlink(missing_ok=True)
+    monkeypatch.chdir(repo)
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    try:
+        result = publish_steam(command[3:])
+    except Exception as error:  # The step fails.
+        result = error
     return result, output.read_text() if output.exists() else ""
 
 
-def test_real_git_merge_persists_observations_without_overwriting_new_remote_queue(tmp_path):
-    remote, repo, baseline = delivery_repo(tmp_path)
-    writer = tmp_path / "other-writer"
-    subprocess.run(["git", "clone", str(remote), str(writer)], check=True, capture_output=True)
-    git(writer, "config", "user.name", "Test")
-    git(writer, "config", "user.email", "test@example.com")
-    write_json(writer / CHECKPOINT, {**baseline, "queue": [{"appid": 9}], "future_field": "preserved"})
-    git(writer, "add", CHECKPOINT)
-    git(writer, "commit", "-m", "advance queue")
-    git(writer, "push", "origin", "HEAD:main")
-    result, acknowledgement = run_checkpoint_step(repo)
-    assert result.returncode == 0, result.stderr
+def test_real_merge_persists_observations_without_overwriting_new_remote_queue(tmp_path, monkeypatch):
+    database, repo, baseline = checkpoint_delivery(tmp_path, monkeypatch)
+    loaded = database.digest()
+    database.commit({CHECKPOINT: {**baseline, "queue": [{"appid": 9}], "future_field": "preserved"}})
+    result, acknowledgement = run_step(repo, monkeypatch, "checkpoint")
+    assert result == 0
     assert acknowledgement == "state_persisted=true\n"
-    persisted = json.loads(git(remote, "show", f"main:{CHECKPOINT}"))
+    persisted = database.json(CHECKPOINT)
     assert persisted["queue"] == [{"appid": 9}]
     assert persisted["future_field"] == "preserved"
     assert persisted["official_growth_observations"]["1"] == observation()
+    receipt = json.loads((repo / "output/steam-growth-checkpoint-publication.json").read_text())
+    assert receipt["input_revision"] == loaded
+    assert receipt["published_revision"] == database.digest()
 
 
-def test_rejected_real_git_push_produces_no_durable_acknowledgement(tmp_path):
-    remote, repo, _ = delivery_repo(tmp_path)
-    hook = remote / "hooks/pre-receive"
-    hook.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
-    hook.chmod(0o755)
-    result, acknowledgement = run_checkpoint_step(repo)
-    assert result.returncode != 0
+def test_refused_commit_produces_no_durable_acknowledgement(tmp_path, monkeypatch):
+    database, repo, _ = checkpoint_delivery(tmp_path, monkeypatch)
+    refuse_commits(monkeypatch)
+    result, acknowledgement = run_step(repo, monkeypatch, "checkpoint")
+    assert isinstance(result, StorageError)
     assert acknowledgement == ""
-    persisted = json.loads(git(remote, "show", f"main:{CHECKPOINT}"))
-    assert "official_growth_observations" not in persisted
+    assert "official_growth_observations" not in database.json(CHECKPOINT)
 
 
 # A local publisher fixture: the measurement source controls the published
@@ -401,9 +385,9 @@ CLOCK_BUILDER = (
     "    Path(a.data_dir,n).write_text(json.dumps(m))\n")
 
 
-def frontend_source(backend, monkeypatch, builder=MEASUREMENTS_BUILDER):
+def frontend_source(backend, monkeypatch, builder=MEASUREMENTS_BUILDER, client=None):
     """The frontend source in SQLite, and the frontend's code checkout where the workflow puts it."""
-    database = FrontendDatabase({
+    database = FrontendDatabase(client=client, files={
         **{f"data/{name}": [] for name in ("insights-state.json", "activity.json", "growth.json")},
         "data/catalog.json": {"count": 1, "games": [{"appid": 1, "followers": 6000, "release_start": "2026-10-02"}]},
     }).install(monkeypatch)
@@ -413,36 +397,15 @@ def frontend_source(backend, monkeypatch, builder=MEASUREMENTS_BUILDER):
     return database, backend / "frontend", code
 
 
-def run_publish_step(repo, monkeypatch):
-    """The workflow's publish command, run in this process against the SQLite frontend source."""
-    _, steps = workflow_steps()
-    step = next(step for step in steps if step.get("id") == "publish")
-    assert "FRONTEND_REPO_TOKEN" not in step["env"]
-    # Expressions are expanded by Actions in production; locally the input
-    # revision is a literal.
-    script = step["run"].replace("${{ steps.catalog.outputs.revision }}", "local-catalog-input")
-    command = shlex.split(script.replace("\\\n", " "))
-    assert command[:3] == ["python", "-m", "radar_backend.jobs.publish_steam"]
-    output = repo / "publish-output.txt"
-    monkeypatch.chdir(repo)
-    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
-    try:
-        result = publish_steam(command[3:])
-    except Exception as error:  # The step fails.
-        result = error
-    return result, output.read_text() if output.exists() else ""
-
-
 def test_frontend_publication_commits_to_the_database_and_acknowledges_a_verified_no_diff_retry(tmp_path, monkeypatch):
-    _, backend, _ = delivery_repo(tmp_path)
+    _, backend, _ = checkpoint_delivery(tmp_path, monkeypatch)
     database, frontend, _ = frontend_source(backend, monkeypatch)
-    result, acknowledgement = run_publish_step(backend, monkeypatch)
+    result, acknowledgement = run_step(backend, monkeypatch, "publish")
     assert result == 0
     assert acknowledgement == "published=true\n"
     assert database.json("data/growth.json") == report()["measurements"]
     prior = database.head()
-    (backend / "publish-output.txt").unlink()
-    result, acknowledgement = run_publish_step(backend, monkeypatch)
+    result, acknowledgement = run_step(backend, monkeypatch, "publish")
     assert result == 0
     assert acknowledgement == "published=true\n"
     assert database.head() == prior
@@ -450,12 +413,12 @@ def test_frontend_publication_commits_to_the_database_and_acknowledges_a_verifie
 
 
 def test_frontend_refused_commit_does_not_emit_publication_acknowledgement(tmp_path, monkeypatch):
-    _, backend, _ = delivery_repo(tmp_path)
+    _, backend, _ = checkpoint_delivery(tmp_path, monkeypatch)
     database, _, _ = frontend_source(backend, monkeypatch)
     def refuse(*args, **kwargs):
         raise StorageError("DATABASE_UNAVAILABLE", "The database refused the commit.")
     monkeypatch.setattr(primary_store, "publish_patch", refuse)
-    result, acknowledgement = run_publish_step(backend, monkeypatch)
+    result, acknowledgement = run_step(backend, monkeypatch, "publish")
     assert isinstance(result, StorageError)
     assert acknowledgement == ""
     assert database.json("data/growth.json") == []
@@ -489,7 +452,7 @@ def test_latest_public_resolution_invalidates_a_frozen_unavailability_outcome(ne
 
 @pytest.mark.parametrize("change", ["accepted", "resolved"])
 def test_real_growth_publication_retry_binds_coverage_to_the_acknowledged_catalog(tmp_path, monkeypatch, change):
-    _, backend, _ = delivery_repo(tmp_path)
+    _, backend, _ = checkpoint_delivery(tmp_path, monkeypatch)
     database, frontend, code = frontend_source(backend, monkeypatch)
     catalog = database.json("data/catalog.json")
     if change == "accepted":
@@ -514,7 +477,7 @@ def test_real_growth_publication_retry_binds_coverage_to_the_acknowledged_catalo
 
 
 def test_unacknowledged_growth_commit_does_not_acknowledge_rendered_coverage(tmp_path, monkeypatch):
-    _, backend, _ = delivery_repo(tmp_path)
+    _, backend, _ = checkpoint_delivery(tmp_path, monkeypatch)
     database, frontend, code = frontend_source(backend, monkeypatch)
     def always_lose(workspace, attempt):
         database.commit({"data/unrelated.json": {"attempt": attempt}})
@@ -528,34 +491,18 @@ def test_unacknowledged_growth_commit_does_not_acknowledge_rendered_coverage(tmp
 
 
 def test_new_remote_checkpoint_resolution_prevents_stale_unavailable_daily_success(tmp_path, monkeypatch):
-    remote, backend, baseline = delivery_repo(tmp_path)
-    _, frontend, code = frontend_source(backend, monkeypatch)
-    writer = tmp_path / "resolution-writer"
-    subprocess.run(["git", "clone", str(remote), str(writer)], check=True, capture_output=True)
-    git(writer, "config", "user.name", "Test")
-    git(writer, "config", "user.email", "test@example.com")
+    state, backend, baseline = checkpoint_delivery(tmp_path, monkeypatch)
+    _, frontend, code = frontend_source(backend, monkeypatch, client=state.client)
     observed = {**baseline, GROWTH_GROUPS: {"1": resolution_row()}}
     write_json(backend / CHECKPOINT, observed)
-
-    class ResolutionRace(SubprocessGitRepository):
-        raced = False
-        def _run(self, *args, push=False):
-            if push and not self.raced:
-                self.raced = True
-                live = {**baseline, GROWTH_GROUPS: {
-                    "1": resolution_row(status="resolved", at="2026-10-02T01:30:00Z")}}
-                write_json(writer / CHECKPOINT, live)
-                git(writer, "add", CHECKPOINT)
-                git(writer, "commit", "-m", "official group resolved concurrently")
-                git(writer, "push", "origin", "HEAD:main")
-            return super()._run(*args, push=push)
-
+    resolved = {**baseline, GROWTH_GROUPS: {"1": resolution_row(status="resolved", at="2026-10-02T01:30:00Z")}}
     persisted = {}
     state_receipt = publish_growth_checkpoint(
         backend, baseline, observed, availability_report(), input_revision="original-backend",
-        repository=ResolutionRace(backend, disposable_checkout=True), persisted_report=persisted, now=NOW)
+        repository=hooked_workspace(backend, race_once(state, {CHECKPOINT: resolved})),
+        persisted_report=persisted, now=NOW)
     assert state_receipt.attempts == 2
-    committed = json.loads(git(remote, "show", f"main:{CHECKPOINT}"))
+    committed = state.json(CHECKPOINT)
     assert committed[GROWTH_GROUPS]["1"]["group_id64"] == GID
     assert persisted["checkpoint_resolvable_appids"] == [1]
     assert persisted["checkpoint_group_resolutions"]["1"]["status"] == "resolved"
@@ -573,8 +520,8 @@ def test_new_remote_checkpoint_resolution_prevents_stale_unavailable_daily_succe
 
 
 def test_durable_unavailable_receipt_completes_delivery_without_fabricating_measurements(tmp_path, monkeypatch):
-    remote, backend, baseline = delivery_repo(tmp_path)
-    database, frontend, code = frontend_source(backend, monkeypatch)
+    state, backend, baseline = checkpoint_delivery(tmp_path, monkeypatch)
+    database, frontend, code = frontend_source(backend, monkeypatch, client=state.client)
     observed = {**baseline, GROWTH_GROUPS: {"1": resolution_row()}}
     write_json(backend / CHECKPOINT, observed)
     persisted = {}
@@ -590,7 +537,7 @@ def test_durable_unavailable_receipt_completes_delivery_without_fabricating_meas
     assert stamped["measurement_complete"] is False
     assert stamped["measurements"] == []
     assert database.json("data/growth.json") == []
-    committed = json.loads(git(remote, "show", f"main:{CHECKPOINT}"))
+    committed = state.json(CHECKPOINT)
     assert "official_growth_observations" not in committed
     assert "official_followers" not in committed[GROWTH_GROUPS]["1"]
 
@@ -670,7 +617,7 @@ def test_invalid_or_future_public_coverage_clock_cannot_complete_daily_tracking(
 
 
 def test_real_publisher_passes_coverage_clock_while_freezing_measurement_and_event_clock(tmp_path, monkeypatch):
-    _, backend, _ = delivery_repo(tmp_path)
+    _, backend, _ = checkpoint_delivery(tmp_path, monkeypatch)
     # The subprocess fixture captures the exact frozen observation clock and
     # payload received by the same frontend CLI used in production.
     database, frontend, code = frontend_source(backend, monkeypatch, CLOCK_BUILDER)
@@ -697,7 +644,7 @@ def test_real_publisher_passes_coverage_clock_while_freezing_measurement_and_eve
 
 def test_growth_push_retry_rechecks_receipt_expiry_at_actual_attempt_clock(tmp_path, monkeypatch):
     import radar_backend.publication.steam as publisher
-    _, backend, _ = delivery_repo(tmp_path)
+    _, backend, _ = checkpoint_delivery(tmp_path, monkeypatch)
     database, frontend, code = frontend_source(backend, monkeypatch, CLOCK_BUILDER)
     first = datetime(2026, 10, 2, 1, 40, tzinfo=timezone.utc)
     second = datetime(2026, 10, 2, 2, 0, tzinfo=timezone.utc)

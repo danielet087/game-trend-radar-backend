@@ -80,8 +80,6 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check -r requirements-dev.txt
           python -m pytest -q
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Load authoritative Steam state before queue preparation
         id: primary_state
@@ -89,7 +87,7 @@ jobs:
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-        run: python -m radar_core.storage.primary hydrate --root . --source danielet087/game-trend-radar-backend@main
+        run: python -m radar_core.storage.workspace hydrate --root . --source danielet087/game-trend-radar-backend@main
 
       # Check the frozen original cohort in the copy just loaded from the
       # database, never in files tracked by the Git checkout.
@@ -212,9 +210,7 @@ jobs:
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: |
           set -euo pipefail
-          git fetch origin main
-          git reset --hard origin/main
-          python -m radar_core.storage.primary hydrate --root . --source danielet087/game-trend-radar-backend@main
+          python -m radar_core.storage.workspace hydrate --root . --source danielet087/game-trend-radar-backend@main
           python -u -m radar_backend.jobs.reconcile_twitch_official_queue --phase collect \
             --batch output/steam_official_daily_catchup/twitch_finalize.json --max-seconds 300
           python -m radar_backend.jobs.publish_steam queue \
@@ -230,7 +226,7 @@ jobs:
           CONTENT_BACKEND_TOKEN: ${{ secrets.CONTENT_BACKEND_TOKEN }}
         run: |
           set -euo pipefail
-          python -m radar_core.storage.primary hydrate --root . --source danielet087/game-trend-radar-backend@main
+          python -m radar_core.storage.workspace hydrate --root . --source danielet087/game-trend-radar-backend@main
           python -u -m radar_backend.jobs.reconcile_twitch_official_queue --phase dispatch \
             --batch output/steam_official_daily_catchup/twitch_dispatch.json --max-seconds 300
           python -m radar_backend.jobs.publish_steam queue \

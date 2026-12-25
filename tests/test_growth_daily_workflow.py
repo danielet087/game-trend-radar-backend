@@ -1,8 +1,8 @@
 """Daily capacity and fresh JSON inputs for queued growth workflow runs.
 
-The growth state comes from the backend source's newest database snapshot (the
-Git-mode branch went away on 2026-12-04). The step's hydration is radar-core's
-own CLI, reading a SQLite file here instead of Turso.
+The growth state comes from the backend source's newest database snapshot. The
+step's hydration is radar-core's own CLI, reading a SQLite file here instead of
+Turso.
 """
 import json
 import os
@@ -13,13 +13,12 @@ import shlex
 import subprocess
 import sys
 
-import pytest
 import yaml
 
 from radar_backend.state.official_followers import read_state
 from radar_backend.publication.checkpoint_delivery import publish_growth_checkpoint
-from radar_core.storage import documents, primary_store
 from radar_core.storage.sql import SqliteClient
+from tests.backend_database import SOURCE, BackendDatabase
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,8 +30,7 @@ STATE_PATHS = (
     "data/steam_prefilter_state.json",
 )
 CODE_PATH = "radar_backend/jobs/growth.py"
-BACKEND = "danielet087/game-trend-radar-backend@main"
-HYDRATE = "python -m radar_core.storage.primary hydrate --root . --source " + BACKEND
+HYDRATE = "python -m radar_core.storage.workspace hydrate --root . --source " + SOURCE
 FROZEN_PATHS = {
     STATE_PATHS[1]: "output/growth-inputs/legacy-checkpoint.json",
     STATE_PATHS[2]: "output/growth-inputs/original-checkpoint.json",
@@ -49,78 +47,38 @@ def step(step_id):
     return next(item for item in workflow()["jobs"]["observe"]["steps"] if item.get("id") == step_id)
 
 
-def git(repo, *args):
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
-                          check=True).stdout.strip()
-
-
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(value, encoding="utf-8")
 
 
 def queued_checkout(tmp_path):
-    remote = tmp_path / "origin.git"
-    subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(remote)],
-                   capture_output=True, check=True)
-    writer = tmp_path / "writer"
-    subprocess.run(["git", "clone", str(remote), str(writer)], capture_output=True, check=True)
-    git(writer, "config", "user.name", "Test")
-    git(writer, "config", "user.email", "test@example.com")
-    for name in STATE_PATHS:
-        write(writer / name, json.dumps({"marker": "queued-old", "path": name}))
-    write(writer / CODE_PATH, "PINNED_CODE = 'queued-version'\n")
-    git(writer, "add", ".")
-    git(writer, "commit", "-m", "queued workflow input")
-    git(writer, "push", "origin", "HEAD:main")
+    """The code a queued run checked out; its state comes only from the database."""
     runner = tmp_path / "runner"
-    subprocess.run(["git", "clone", str(remote), str(runner)], capture_output=True, check=True)
-    return writer, runner, git(runner, "rev-parse", "HEAD")
+    write(runner / CODE_PATH, "PINNED_CODE = 'queued-version'\n")
+    return runner
 
 
 def state(marker, *, removed=None):
-    return {name: json.dumps({"marker": marker, "path": name}) for name in STATE_PATHS if name != removed}
+    return {name: {"marker": marker, "path": name} for name in STATE_PATHS if name != removed}
 
 
 def backend_database(tmp_path, files):
     """The backend source with ``files`` as its newest snapshot, in a SQLite file."""
     path = tmp_path / "backend.sqlite"
-    client = SqliteClient(path)
-    documents.initialize(client)
-    primary_store.bootstrap_primary(client, BACKEND, {name: raw.encode() for name, raw in files.items()}, "a" * 40)
-    client.close()
-    return path
+    return path, BackendDatabase(files, client=SqliteClient(path))
 
 
 def refresh(runner, database):
     """Run the step; its hydration is the real CLI with the SQLite file behind ``primary.client()``."""
-    output = runner.parent / "github-output.txt"
     script = step("growth_state")["run"]
     assert script.count(HYDRATE) == 1
-    local = (f'"{sys.executable}" -c "import sys; from radar_core.storage import primary, sql; '
+    local = (f'"{sys.executable}" -c "import sys; from radar_core.storage import primary, sql, workspace; '
              'primary.client = lambda *a, **k: sql.SqliteClient(sys.argv[1]); '
-             f'sys.exit(primary.main(sys.argv[2:]))" "{database}" '
-             + HYDRATE.split("radar_core.storage.primary ", 1)[1])
-    result = subprocess.run(["bash", "-c", script.replace(HYDRATE, local)], cwd=runner,
-                            env={**os.environ, "GITHUB_OUTPUT": str(output), "RADAR_DATABASE_PRIMARY": "1"},
-                            capture_output=True, text=True)
-    return result, output.read_text() if output.exists() else ""
-
-
-def advance_state(writer, *, broken=None, removed=None):
-    for name in STATE_PATHS:
-        if name == removed:
-            (writer / name).unlink()
-        else:
-            write(writer / name, "{malformed" if name == broken else
-                  json.dumps({"marker": "latest-after-lock", "path": name}))
-    # A newer main revision can contain code changes too: the run must keep
-    # executing the immutable code that passed its own dependency checks.
-    write(writer / CODE_PATH, "PINNED_CODE = 'new-main-code'\n")
-    git(writer, "add", ".")
-    git(writer, "commit", "-m", "official state advanced while growth waited")
-    git(writer, "push", "origin", "HEAD:main")
-    return git(writer, "rev-parse", "HEAD")
+             f'sys.exit(workspace.main(sys.argv[2:]))" "{database}" '
+             + HYDRATE.split("radar_core.storage.workspace ", 1)[1])
+    return subprocess.run(["bash", "-c", script.replace(HYDRATE, local)], cwd=runner,
+                          env=dict(os.environ), capture_output=True, text=True)
 
 
 def test_daily_budget_covers_the_cold_cohort_without_holding_a_slot_for_cooldown():
@@ -147,21 +105,17 @@ def test_daily_budget_covers_the_cold_cohort_without_holding_a_slot_for_cooldown
 
 
 def test_newest_database_state_is_frozen_before_baseline_without_changing_code(tmp_path):
-    writer, runner, pinned_revision = queued_checkout(tmp_path)
-    # Git main is only the hourly projection: the database is already newer.
-    latest_revision = advance_state(writer)
-    database = backend_database(tmp_path, state("database-newest"))
-    result, acknowledgement = refresh(runner, database)
+    runner = queued_checkout(tmp_path)
+    path, database = backend_database(tmp_path, state("queued-old"))
+    # The run waited for the shared lock: other jobs committed in the meantime.
+    database.commit(state("database-newest"))
+    result = refresh(runner, path)
     assert result.returncode == 0, result.stderr
-    assert acknowledgement == f"revision={latest_revision}\n"
-    assert f"code={pinned_revision} state={latest_revision}" in result.stdout
-    assert git(runner, "rev-parse", "HEAD~1") == pinned_revision  # the hydrated snapshot's local commit
-    assert git(runner, "rev-parse", "refs/remotes/origin/main") == latest_revision
+    assert json.loads(result.stdout) == {"status": "hydrated", "source_id": SOURCE, "generation": 2}
     assert (runner / CODE_PATH).read_text() == "PINNED_CODE = 'queued-version'\n"
-    assert git(runner, "status", "--porcelain", "--untracked-files=no") == ""
     assert read_state(runner / STATE_PATHS[0]) == {"marker": "database-newest", "path": STATE_PATHS[0]}
-    for tracked, frozen in FROZEN_PATHS.items():
-        assert read_state(runner / frozen) == {"marker": "database-newest", "path": tracked}
+    for source, frozen in FROZEN_PATHS.items():
+        assert read_state(runner / frozen) == {"marker": "database-newest", "path": source}
     argv = shlex.split(step("collect")["run"].split("python -m radar_backend.jobs.growth", 1)[1].replace("\\\n", " "))
     for flag, frozen in (
         ("--official-cache", FROZEN_PATHS[STATE_PATHS[3]]),
@@ -179,10 +133,11 @@ def test_newest_database_state_is_frozen_before_baseline_without_changing_code(t
     assert ids.index("catalog") < ids.index("growth_state") < ids.index("collect")
 
 
-def test_refreshed_inputs_allow_real_checkpoint_publication_with_its_original_owned_scope(tmp_path):
-    writer, runner, pinned_revision = queued_checkout(tmp_path)
-    advance_state(writer)
-    result, _ = refresh(runner, backend_database(tmp_path, state("latest-after-lock")))
+def test_refreshed_inputs_allow_real_checkpoint_publication_with_its_original_owned_scope(tmp_path, monkeypatch):
+    runner = queued_checkout(tmp_path)
+    path, database = backend_database(tmp_path, state("latest-after-lock"))
+    database.install(monkeypatch)
+    result = refresh(runner, path)
     assert result.returncode == 0, result.stderr
     baseline = read_state(runner / STATE_PATHS[0])
     observed = deepcopy(baseline)
@@ -198,29 +153,28 @@ def test_refreshed_inputs_allow_real_checkpoint_publication_with_its_original_ow
               "events": [{"status": "ok", "observed_at": "2026-10-12T01:20:00Z"}]}
     frozen_contents = {name: (runner / name).read_text() for name in FROZEN_PATHS.values()}
     receipt = publish_growth_checkpoint(
-        runner, baseline, observed, report, input_revision=pinned_revision,
+        runner, baseline, observed, report, input_revision=database.digest(),
         now=datetime(2026, 10, 12, 2, tzinfo=timezone.utc),
     )
-    persisted = json.loads(git(writer.parent / "origin.git", "show", f"main:{STATE_PATHS[0]}"))
+    persisted = database.json(STATE_PATHS[0])
     assert persisted["official_growth_observations"]["1"] == observation
     assert persisted["marker"] == "latest-after-lock"
-    assert receipt.published_revision == git(writer.parent / "origin.git", "rev-parse", "main")
-    for tracked, frozen in FROZEN_PATHS.items():
-        remote = json.loads(git(writer.parent / "origin.git", "show", f"main:{tracked}"))
-        assert remote == {"marker": "latest-after-lock", "path": tracked}
+    assert receipt.published_revision == database.digest()
+    for source, frozen in FROZEN_PATHS.items():
+        assert database.json(source) == {"marker": "latest-after-lock", "path": source}
         assert (runner / frozen).read_text() == frozen_contents[frozen]
-    assert git(runner, "diff", "--name-only") == ""
+    # The committed snapshot is what later steps read from the checkout.
+    assert read_state(runner / STATE_PATHS[0]) == persisted
+    assert (runner / CODE_PATH).read_text() == "PINNED_CODE = 'queued-version'\n"
 
 
-def test_missing_newest_state_path_stops_collection_without_a_freshness_acknowledgement(tmp_path):
-    writer, runner, pinned_revision = queued_checkout(tmp_path)
-    advance_state(writer)
+def test_missing_newest_state_path_stops_the_step_before_collection(tmp_path):
+    runner = queued_checkout(tmp_path)
     # The database refuses malformed JSON, so a missing document is the one
-    # broken input left: the hydration removes the stale tracked copy.
-    database = backend_database(tmp_path, state("database-newest", removed=STATE_PATHS[-1]))
-    result, acknowledgement = refresh(runner, database)
+    # broken input left.
+    path, _ = backend_database(tmp_path, state("database-newest", removed=STATE_PATHS[-1]))
+    result = refresh(runner, path)
     assert result.returncode != 0
-    assert acknowledgement == ""
     assert not (runner / STATE_PATHS[-1]).exists()
     assert not (runner / FROZEN_PATHS[STATE_PATHS[-1]]).exists()
 

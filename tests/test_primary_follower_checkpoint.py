@@ -165,6 +165,8 @@ def test_primary_write_needs_no_github_token_and_preserves_remote_metadata_and_o
     assert database.files[STATE]["data/unrelated.json"] == unrelated
     assert current._checkpoint_dirty_count == 0
     assert len(database.writes) == 1
+    # No Git push will ever acknowledge it, so it must not register as waiting for one.
+    assert database.writes[0][1]["projection_required"] is False
 
 
 def test_conflict_rereads_primary_and_remerges_same_frozen_observations(database):

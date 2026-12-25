@@ -25,6 +25,7 @@ from radar_backend.publication.activity_origins import (
 from radar_backend.publication.growth import growth_publication_payload
 
 FRONTEND = "danielet087/game-trend-radar"
+BACKEND = "danielet087/game-trend-radar-backend"
 CATALOG_PATHS = (
     "data/index.json", "data/calendar", "data/games", "data/lists",
     "data/steam_upcoming.json", "data/catalog.json", ACTIVITY_ORIGINS_PATH,
@@ -77,6 +78,30 @@ def frontend_workspace(root: Path):
     from radar_core.storage.workspace import DatabaseWorkspace
     Path(root).mkdir(parents=True, exist_ok=True)
     return DatabaseWorkspace(root, FRONTEND, disposable_workspace=True)
+
+
+def backend_workspace(root: Path):
+    """The job's own checkout, whose data files were loaded from the backend source.
+
+    It is the workspace itself because replayed batches run the backend's code
+    there (``python -m radar_backend...``) and later steps read its data files.
+    """
+    from radar_core.storage.workspace import DatabaseWorkspace
+    return DatabaseWorkspace(root, BACKEND, disposable_workspace=True)
+
+
+def loaded_snapshot(root: Path) -> dict:
+    """The backend snapshot this checkout last loaded or published; reads no database."""
+    from radar_core.storage.workspace import hydrated_head
+    head = hydrated_head(root, BACKEND)
+    if head is None:
+        raise ValueError("Load the backend state from the database before using this checkout")
+    return head
+
+
+def state_revision(root: Path) -> str:
+    """The manifest digest that names ``loaded_snapshot`` as a publication's input."""
+    return loaded_snapshot(root)["manifest_digest"]
 
 
 def require_current_followers(root: Path, source: dict):

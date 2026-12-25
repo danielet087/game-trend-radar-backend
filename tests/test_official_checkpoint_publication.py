@@ -1,32 +1,28 @@
-"""Real offline Git acknowledgements, races and interruption recovery."""
+"""Database acknowledgements, commit races and interruption recovery of the hourly checkpoint."""
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
-import os
-from pathlib import Path
 from types import SimpleNamespace
-import subprocess
-import sys
 
 import pytest
 
-from radar_core.publication import PublicationError, PublicationReceipt, SubprocessGitRepository
+from radar_core.publication import PublicationReceipt
+from radar_core.storage import primary
+from radar_core.storage.sql import StorageError
+from radar_backend.jobs.persist_official_checkpoint import main as final_cli
 from radar_backend.publication.official_checkpoint import (
     CHECKPOINT, DASHBOARD, MASTER, PENDING, RECEIPT, OfficialCheckpointPersistence,
-    baseline_from_head, capture_pending, merge_official_checkpoint, publish_pending,
-    pending_revision,
+    capture_pending, merge_official_checkpoint, pending_revision, publish_pending, snapshot_baseline,
 )
-from radar_backend.publication.steam import read_json, write_json
+from radar_backend.publication.steam import BACKEND, read_json, write_json
 from radar_backend.state.official_merge import MergeConflict, merge_json_three_way, merge_master
 from radar_backend.application.official_followers import OfficialBatchServices, OfficialPaths, run_official_batch
 from radar_backend.domain.official_queue import FollowerOutcome
 from radar_backend.state.official_followers import OfficialFollowerCache, CooldownStore
+from tests.backend_database import BackendDatabase, hooked_workspace, refuse_commits
+from tests.frontend_database import race_once
 
 NOW = datetime(2026, 10, 9, 1, tzinfo=timezone.utc)
-
-
-def git(root, *args):
-    return subprocess.check_output(["git", *args], cwd=root, text=True, stderr=subprocess.DEVNULL).strip()
 
 
 def checkpoint():
@@ -43,23 +39,12 @@ def observation(aid=123, count=10, when=None):
             "official_source": "Steam Community XML memberCount"}
 
 
-def delivery_repository(tmp_path):
-    remote, seed, runner = tmp_path / "remote.git", tmp_path / "seed", tmp_path / "runner"
-    git(tmp_path, "init", "--bare", "--initial-branch=main", str(remote))
-    git(tmp_path, "clone", str(remote), str(seed))
-    git(seed, "config", "user.name", "Offline test")
-    git(seed, "config", "user.email", "test@example.invalid")
-    write_json(seed / CHECKPOINT, checkpoint())
-    write_json(seed / MASTER, {"version": 1, "games": [], "count": 0})
-    write_json(seed / DASHBOARD, {"old": "dashboard"})
-    (seed / ".gitignore").write_text("output/\n__pycache__/\n")
-    git(seed, "add", ".")
-    git(seed, "commit", "-m", "seed")
-    git(seed, "push", "origin", "main")
-    git(tmp_path, "clone", str(remote), str(runner))
-    git(runner, "config", "user.name", "Offline test")
-    git(runner, "config", "user.email", "test@example.invalid")
-    return remote, seed, runner
+def delivery(tmp_path, monkeypatch):
+    """The backend source in the database, and the job checkout that loaded it."""
+    database = BackendDatabase({
+        CHECKPOINT: checkpoint(), MASTER: {"version": 1, "games": [], "count": 0},
+        DASHBOARD: {"old": "dashboard"}}).install(monkeypatch)
+    return database, database.load(tmp_path / "runner")
 
 
 def no_dashboard(root, clock):
@@ -82,94 +67,78 @@ def save_result(runner, aid=123, count=10):
     return state
 
 
-def test_clean_index_unpushed_commit_is_replayed_and_acknowledged(tmp_path):
-    remote, seed, runner = delivery_repository(tmp_path)
+def test_saved_observation_is_committed_and_acknowledged(tmp_path, monkeypatch):
+    database, runner = delivery(tmp_path, monkeypatch)
     publisher = persistence(runner)
     expected = save_result(runner)
-    git(runner, "add", CHECKPOINT)
-    git(runner, "commit", "-m", "earlier push did not reach remote")
-    assert git(runner, "status", "--porcelain") == ""
     receipt = publisher.persist()
-    assert git(remote, "rev-parse", "main") == receipt.published_revision
-    assert json.loads(git(remote, "show", f"main:{CHECKPOINT}")) == expected
-    assert read_json(runner / PENDING)["recovery_eligible"] is False
-    assert receipt.payload_revision == pending_revision(read_json(runner / PENDING))
+    assert receipt.published_revision == database.digest()
+    assert database.json(CHECKPOINT) == expected
+    batch = read_json(runner / PENDING)
+    assert batch["recovery_eligible"] is False
+    assert batch["acknowledged_revision"] == receipt.published_revision
+    assert receipt.payload_revision == pending_revision(batch)
+    assert {row["delivery_target"] for row in database.client.execute(
+        "SELECT delivery_target FROM radar_operations")} == {"database_only"}
 
 
-def test_push_race_preserves_growth_and_remote_queue_changes_without_recollection(tmp_path):
-    remote, seed, runner = delivery_repository(tmp_path)
-    calls = []
-    class RaceRepository(SubprocessGitRepository):
-        def push(self, revision=None):
-            calls.append(revision)
-            if len(calls) == 1:
-                latest = read_json(seed / CHECKPOINT)
-                latest["official_growth_observations"] = {"456": observation(456)}
-                latest["pending_candidates"]["999"] = {"appid": 999, "remote": "Twitch priority"}
-                latest["group_resolution_api_cooldown"] = {
-                    "status": "api_rate_limited", "source": "Steam ISteamUser/ResolveVanityURL",
-                    "observed_at": "2026-10-09T09:30:00Z", "retry_at": "2026-10-09T10:30:00Z",
-                    "attempts": 1, "http": 429,
-                }
-                write_json(seed / CHECKPOINT, latest)
-                write_json(seed / MASTER, {"games": [{"appid": 999, "remote": True}], "count": 1})
-                git(seed, "add", ".")
-                git(seed, "commit", "-m", "concurrent producer")
-                git(seed, "push", "origin", "main")
-            return super().push(revision)
-    repo = RaceRepository(runner, disposable_checkout=True)
+def test_commit_race_preserves_growth_and_remote_queue_changes_without_recollection(tmp_path, monkeypatch):
+    database, runner = delivery(tmp_path, monkeypatch)
+    cooldown = {"status": "api_rate_limited", "source": "Steam ISteamUser/ResolveVanityURL",
+                "observed_at": "2026-10-09T09:30:00Z", "retry_at": "2026-10-09T10:30:00Z",
+                "attempts": 1, "http": 429}
+    latest = {**checkpoint(), "official_growth_observations": {"456": observation(456)},
+              "pending_candidates": {"999": {"appid": 999, "remote": "Twitch priority"}},
+              "group_resolution_api_cooldown": cooldown}
+    repo = hooked_workspace(runner, race_once(database, {
+        CHECKPOINT: latest, MASTER: {"games": [{"appid": 999, "remote": True}], "count": 1}}))
     publisher = persistence(runner, repository=repo)
     save_result(runner)
     receipt = publisher.persist()
-    assert receipt.attempts == 2 and len(calls) == 2
+    assert receipt.attempts == repo.attempt == 2
     merged = read_json(runner / CHECKPOINT)
     assert merged["official_results"]["123"]["official_followers"] == 10
     assert merged["official_growth_observations"]["456"] == observation(456)
     assert merged["pending_candidates"]["999"]["remote"] == "Twitch priority"
-    assert merged["group_resolution_api_cooldown"] == read_json(seed / CHECKPOINT)["group_resolution_api_cooldown"]
+    assert merged["group_resolution_api_cooldown"] == cooldown
     assert len(merged["attempt_events"]) == 1
-    assert publisher.baseline["checkpoint"] == merged
+    assert publisher.baseline["checkpoint"] == merged == database.json(CHECKPOINT)
     assert read_json(runner / MASTER)["count"] == 1
 
 
-def test_rejected_push_keeps_original_recovery_batch_and_removes_old_receipt(tmp_path):
-    remote, seed, runner = delivery_repository(tmp_path)
+def test_refused_commit_keeps_original_recovery_batch_and_removes_old_receipt(tmp_path, monkeypatch):
+    database, runner = delivery(tmp_path, monkeypatch)
     publisher = persistence(runner)
     publisher.persist()
     expected = save_result(runner)
-    hook = remote / "hooks/pre-receive"
-    hook.write_text("#!/bin/sh\nexit 1\n")
-    hook.chmod(0o755)
-    with pytest.raises(PublicationError):
-        publisher.persist()
+    before = database.commits()
+    with monkeypatch.context() as outage:
+        refuse_commits(outage)
+        with pytest.raises(StorageError):
+            publisher.persist()
+    assert database.commits() == before
     assert not (runner / RECEIPT).exists()
     pending = read_json(runner / PENDING)
     assert pending["recovery_eligible"] is True
     assert pending["observed"]["checkpoint"] == expected
     assert read_json(runner / CHECKPOINT) == expected
-    hook.unlink()
     receipt = publish_pending(runner, pending, receipt_path=runner / RECEIPT, renderer=no_dashboard)
-    assert git(remote, "rev-parse", "main") == receipt.published_revision
-    assert read_json(runner / CHECKPOINT) == expected
+    assert receipt.published_revision == database.digest()
+    assert read_json(runner / CHECKPOINT) == database.json(CHECKPOINT) == expected
 
 
-def test_noop_still_requires_real_push_acknowledgement(tmp_path):
-    remote, seed, runner = delivery_repository(tmp_path)
-    hook = remote / "hooks/pre-receive"
-    # Git may bypass a hook for an up-to-date push, so an executable transport
-    # wrapper deliberately rejects even the no-op acknowledgement.
-    wrapper = tmp_path / "reject-push.sh"
-    wrapper.write_text("#!/bin/sh\nexit 1\n")
-    wrapper.chmod(0o755)
-    publisher = persistence(runner, repository=SubprocessGitRepository(
-        runner, disposable_checkout=True, push_command_prefix=(str(wrapper),)))
-    with pytest.raises(PublicationError):
+def test_noop_still_requires_a_database_acknowledgement(tmp_path, monkeypatch):
+    _, runner = delivery(tmp_path, monkeypatch)
+    publisher = persistence(runner)
+    refuse_commits(monkeypatch)
+    with pytest.raises(StorageError):
         publisher.persist()
     assert not (runner / RECEIPT).exists()
+    assert read_json(runner / PENDING)["recovery_eligible"] is True
 
 
-def test_dashboard_export_failure_preserves_old_snapshot_and_durable_results(tmp_path, capsys):
-    remote, seed, runner = delivery_repository(tmp_path)
+def test_dashboard_export_failure_preserves_old_snapshot_and_durable_results(tmp_path, monkeypatch, capsys):
+    database, runner = delivery(tmp_path, monkeypatch)
     def reject(root, clock):
         write_json(root / DASHBOARD, {"half": "rendered"})
         raise ValueError("unavailable source")
@@ -177,32 +146,31 @@ def test_dashboard_export_failure_preserves_old_snapshot_and_durable_results(tmp
     publisher.renderer = reject
     expected = save_result(runner)
     receipt = publisher.persist()
-    assert read_json(runner / DASHBOARD) == {"old": "dashboard"}
+    assert read_json(runner / DASHBOARD) == database.json(DASHBOARD) == {"old": "dashboard"}
     assert read_json(runner / CHECKPOINT) == expected
-    assert git(remote, "rev-parse", "main") == receipt.published_revision
+    assert receipt.published_revision == database.digest()
     assert "SCHEDULER_QUEUE_STATUS_EXPORT_FAILED" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("source", [CHECKPOINT, MASTER])
-def test_remote_deletion_of_original_source_cannot_be_recreated_as_ack(tmp_path, source):
-    remote, seed, runner = delivery_repository(tmp_path)
+def test_remote_deletion_of_original_source_cannot_be_recreated_as_ack(tmp_path, monkeypatch, source):
+    database, runner = delivery(tmp_path, monkeypatch)
     publisher = persistence(runner)
-    git(seed, "rm", source)
-    git(seed, "commit", "-m", "remote source deliberately removed")
-    git(seed, "push", "origin", "main")
+    database.commit(deleted=[source])
     with pytest.raises(ValueError, match="disappeared"):
         publisher.persist()
     assert not (runner / RECEIPT).exists()
     assert read_json(runner / PENDING)["recovery_eligible"] is True
-    assert source not in git(remote, "ls-tree", "-r", "--name-only", "main").splitlines()
+    assert source not in database.files()
 
 
-def test_constructor_and_api_reject_artifact_source_collision_before_changes(tmp_path):
-    remote, seed, runner = delivery_repository(tmp_path)
+def test_constructor_and_api_reject_artifact_source_collision_before_changes(tmp_path, monkeypatch):
+    _, runner = delivery(tmp_path, monkeypatch)
     initial = (runner / CHECKPOINT).read_bytes()
     with pytest.raises(ValueError):
         OfficialCheckpointPersistence(runner, receipt_path=runner / CHECKPOINT)
-    batch = capture_pending(runner, baseline_from_head(runner), baseline_from_head(runner), now=NOW)
+    baseline, _ = snapshot_baseline(runner)
+    batch = capture_pending(runner, baseline, baseline, now=NOW)
     with pytest.raises(ValueError):
         publish_pending(runner, batch, receipt_path=runner / CHECKPOINT)
     with pytest.raises(ValueError):
@@ -210,8 +178,8 @@ def test_constructor_and_api_reject_artifact_source_collision_before_changes(tmp
     assert (runner / CHECKPOINT).read_bytes() == initial
 
 
-def test_source_atomic_temporary_symlink_is_rejected_before_outside_write(tmp_path):
-    remote, seed, runner = delivery_repository(tmp_path)
+def test_source_atomic_temporary_symlink_is_rejected_before_outside_write(tmp_path, monkeypatch):
+    _, runner = delivery(tmp_path, monkeypatch)
     outside = tmp_path / "outside.json"
     outside.write_text("outside must survive\n")
     (runner / (CHECKPOINT + ".tmp")).symlink_to(outside)
@@ -220,20 +188,17 @@ def test_source_atomic_temporary_symlink_is_rejected_before_outside_write(tmp_pa
     assert outside.read_text() == "outside must survive\n"
 
 
-def test_empty_remote_checkpoint_is_not_treated_as_initial_creation(tmp_path):
-    remote, seed, runner = delivery_repository(tmp_path)
+def test_empty_remote_checkpoint_is_not_treated_as_initial_creation(tmp_path, monkeypatch):
+    database, runner = delivery(tmp_path, monkeypatch)
     publisher = persistence(runner)
-    write_json(seed / CHECKPOINT, {})
-    git(seed, "add", CHECKPOINT)
-    git(seed, "commit", "-m", "invalid empty source")
-    git(seed, "push", "origin", "main")
+    database.commit({CHECKPOINT: {}})
     with pytest.raises(ValueError, match="cohort"):
         publisher.persist()
     assert not (runner / RECEIPT).exists()
 
 
-def test_symlink_rejection_never_restores_frozen_state_through_outside_directory(tmp_path):
-    remote, seed, runner = delivery_repository(tmp_path)
+def test_symlink_rejection_never_restores_frozen_state_through_outside_directory(tmp_path, monkeypatch):
+    _, runner = delivery(tmp_path, monkeypatch)
     publisher = persistence(runner)
     save_result(runner)
     outside = tmp_path / "outside"
@@ -249,58 +214,126 @@ def test_symlink_rejection_never_restores_frozen_state_through_outside_directory
 
 
 @pytest.mark.parametrize("raw", ['{"a":1,"a":2}', '{"a":NaN}', '{"a":1e10000}'])
-def test_corrupt_source_is_rejected_before_recovery_or_git_changes(tmp_path, raw):
-    remote, seed, runner = delivery_repository(tmp_path)
+def test_corrupt_source_is_rejected_before_recovery_or_a_commit(tmp_path, monkeypatch, raw):
+    database, runner = delivery(tmp_path, monkeypatch)
+    before = database.commits()
     publisher = persistence(runner)
     (runner / CHECKPOINT).write_text(raw)
     with pytest.raises(ValueError):
         publisher.persist()
     assert not (runner / PENDING).exists()
     assert (runner / CHECKPOINT).read_text() == raw
+    assert database.commits() == before
 
 
-def run_final_cli(runner):
-    source_root = Path(__file__).resolve().parents[1]
-    return subprocess.run([sys.executable, "-B", "-m", "radar_backend.jobs.persist_official_checkpoint"],
-        cwd=runner, capture_output=True, text=True, timeout=30,
-        env={**os.environ, "PYTHONPATH": str(source_root), "PYTHONDONTWRITEBYTECODE": "1"})
+# The workflow's final step runs in a new process after the batch, including
+# when the batch was interrupted: it only has the files the batch left behind.
 
 
-def test_interrupt_after_ack_preserves_observation_eleven_via_final_cli(tmp_path):
-    remote, seed, runner = delivery_repository(tmp_path)
+def run_final_cli(runner, monkeypatch):
+    monkeypatch.chdir(runner)
+    return final_cli([])
+
+
+def no_database_reads(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise AssertionError("the loaded files already hold this snapshot")
+    monkeypatch.setattr(primary, "read_files", refuse)
+
+
+def test_finished_batch_is_already_acknowledged_without_reading_the_database(tmp_path, monkeypatch, capsys):
+    database, runner = delivery(tmp_path, monkeypatch)
+    publisher = persistence(runner)
+    save_result(runner, 123)
+    receipt = publisher.persist()
+    # Another writer moved on and the hourly cleanup may have dropped this
+    # batch's snapshot: the final step must not need it.
+    database.commit({"data/other.json": {"newer": True}})
+    commits = database.commits()
+    no_database_reads(monkeypatch)
+    assert run_final_cli(runner, monkeypatch) == 0
+    assert f"OFFICIAL_CHECKPOINT_ALREADY_ACKNOWLEDGED {receipt.published_revision}" in capsys.readouterr().out
+    assert database.commits() == commits
+
+
+def test_interrupt_after_ack_preserves_observation_eleven_via_final_cli(tmp_path, monkeypatch, capsys):
+    database, runner = delivery(tmp_path, monkeypatch)
     publisher = persistence(runner)
     save_result(runner, 123)
     first = publisher.persist()
     expected = save_result(runner, 456)
     assert read_json(runner / PENDING)["recovery_eligible"] is False
-    result = run_final_cli(runner)
-    assert result.returncode == 0, result.stderr
+    assert run_final_cli(runner, monkeypatch) == 0
     second = PublicationReceipt.from_dict(read_json(runner / RECEIPT))
-    assert second.published_revision != first.published_revision
-    assert json.loads(git(remote, "show", f"main:{CHECKPOINT}")) == expected
-    assert read_json(runner / PENDING)["recovery_eligible"] is False
+    assert second.published_revision == database.digest() != first.published_revision
+    assert f"OFFICIAL_CHECKPOINT_RECOVERED {second.published_revision}" in capsys.readouterr().out
+    assert database.json(CHECKPOINT) == expected
+    batch = read_json(runner / PENDING)
+    assert batch["recovery_eligible"] is False
+    assert batch["input_revision"] == first.published_revision
 
 
-def test_final_fallback_uses_head_baseline_for_saved_uncommitted_observation(tmp_path):
-    remote, seed, runner = delivery_repository(tmp_path)
+def test_final_fallback_uses_the_loaded_snapshot_for_a_saved_uncommitted_observation(tmp_path, monkeypatch):
+    database, runner = delivery(tmp_path, monkeypatch)
     expected = save_result(runner)
     assert not (runner / PENDING).exists()
-    result = run_final_cli(runner)
-    assert result.returncode == 0, result.stderr
-    assert json.loads(git(remote, "show", f"main:{CHECKPOINT}")) == expected
+    # Another job's commit between the load and the final step stays.
+    database.commit({"data/other.json": {"newer": True}})
+    assert run_final_cli(runner, monkeypatch) == 0
+    assert database.json(CHECKPOINT) == expected
+    assert database.json("data/other.json") == {"newer": True}
     assert read_json(runner / PENDING)["baseline"]["checkpoint"]["official_results"] == {}
 
 
-def test_changed_acknowledged_batch_cannot_reuse_an_older_receipt(tmp_path):
-    remote, seed, runner = delivery_repository(tmp_path)
+def test_final_step_after_a_batch_that_never_started_keeps_every_value(tmp_path, monkeypatch):
+    database, runner = delivery(tmp_path, monkeypatch)
+    before = {path: json.loads(raw) for path, raw in database.files().items()}
+    no_database_reads(monkeypatch)
+    assert run_final_cli(runner, monkeypatch) == 0
+    assert {path: json.loads(raw) for path, raw in database.files().items()} == before
+    assert read_json(runner / PENDING)["recovery_eligible"] is False
+
+
+def test_changed_acknowledged_batch_cannot_reuse_an_older_receipt(tmp_path, monkeypatch):
+    _, runner = delivery(tmp_path, monkeypatch)
     publisher = persistence(runner)
     publisher.persist()
     batch = read_json(runner / PENDING)
     batch["observed_at"] = "2026-10-09T10:00:00Z"
     write_json(runner / PENDING, batch)
-    result = run_final_cli(runner)
-    assert result.returncode != 0
-    assert "differs from its frozen publication receipt" in result.stderr
+    with pytest.raises(ValueError, match="differs from its frozen publication receipt"):
+        run_final_cli(runner, monkeypatch)
+
+
+def test_snapshot_baseline_reads_disk_only_while_it_still_holds_the_snapshot(tmp_path, monkeypatch):
+    database, runner = delivery(tmp_path, monkeypatch)
+    loaded = database.digest()
+    expected = {"checkpoint": checkpoint(), "master": {"version": 1, "games": [], "count": 0}}
+    present = {"checkpoint": True, "master": True}
+    reads, read_files = [], primary.read_files
+    def recorded(repository, paths=None, **kwargs):
+        reads.append((repository, list(paths), kwargs))
+        return read_files(repository, paths, **kwargs)
+    monkeypatch.setattr(primary, "read_files", recorded)
+    assert snapshot_baseline(runner) == snapshot_baseline(runner, loaded) == (expected, present)
+    assert reads == []
+    save_result(runner)
+    assert snapshot_baseline(runner) == (expected, present)
+    assert reads == [(BACKEND, [CHECKPOINT], {"revision": loaded})]
+    with pytest.raises(ValueError, match="snapshot digest"):
+        snapshot_baseline(runner, "a" * 40)
+
+
+def test_snapshot_baseline_distinguishes_an_absent_source(tmp_path, monkeypatch):
+    database = BackendDatabase({CHECKPOINT: checkpoint()}).install(monkeypatch)
+    runner = database.load(tmp_path / "runner")
+    assert snapshot_baseline(runner) == (
+        {"checkpoint": checkpoint(), "master": {}}, {"checkpoint": True, "master": False})
+
+
+def test_snapshot_baseline_needs_a_loaded_checkout(tmp_path):
+    with pytest.raises(ValueError, match="Load the backend state"):
+        snapshot_baseline(tmp_path)
 
 
 def test_latest_follower_evidence_survives_stale_local_success():
@@ -362,8 +395,8 @@ def test_conflicting_scalar_and_duplicate_master_ids_fail_closed():
         merge_master({"games": []}, {"games": []}, {"games": [{"appid": 123}, {"appid": 123}]})
 
 
-def test_application_freezes_before_mutations_and_counts_own_outcome_after_remote_reload(tmp_path):
-    remote, seed, runner = delivery_repository(tmp_path)
+def test_application_freezes_before_mutations_and_counts_own_outcome_after_remote_reload(tmp_path, monkeypatch):
+    database, runner = delivery(tmp_path, monkeypatch)
     publisher = persistence(runner)
     candidate = {"appid": 123, "group_id64": observation()["group_id64"],
                  "release_date": "2026-10-10", "queue_source": "ordinary"}
@@ -391,14 +424,9 @@ def test_application_freezes_before_mutations_and_counts_own_outcome_after_remot
             return FollowerOutcome("ok", NOW, followers=1000)
     def push():
         if not pushed:
-            latest = read_json(seed / CHECKPOINT)
             newer = datetime(2026, 10, 9, 2, tzinfo=timezone.utc)
-            latest["official_results"] = {"123": observation(123, 6000, newer),
-                                           "888": observation(888, 7000, newer)}
-            write_json(seed / CHECKPOINT, latest)
-            git(seed, "add", CHECKPOINT)
-            git(seed, "commit", "-m", "another producer already measured more")
-            git(seed, "push", "origin", "main")
+            database.commit({CHECKPOINT: {**database.json(CHECKPOINT), "official_results": {
+                "123": observation(123, 6000, newer), "888": observation(888, 7000, newer)}}})
         publisher.persist()
         pushed.append(True)
         return True
@@ -425,67 +453,3 @@ def test_application_freezes_before_mutations_and_counts_own_outcome_after_remot
     assert report["remaining_queue"] == 0
     assert read_json(paths.checkpoint)["official_results"]["123"]["official_followers"] == 6000
     assert result.state_persisted is True
-
-
-# Without a Git projection (the backend's own source since 2026-12-09) a
-# publication is acknowledged by its database snapshot's manifest digest.
-
-DIGEST = "d" * 64
-
-
-def database_acknowledgement(runner, monkeypatch, files):
-    """The last acknowledgement as a database-only publication records it."""
-    from radar_backend.publication import official_checkpoint
-    receipt, batch = read_json(runner / RECEIPT), read_json(runner / PENDING)
-    receipt["published_revision"] = batch["acknowledged_revision"] = DIGEST
-    write_json(runner / RECEIPT, receipt)
-    write_json(runner / PENDING, batch)
-    calls = []
-
-    def read(root, revision, paths):
-        calls.append((Path(root), revision, tuple(paths)))
-        return files
-    monkeypatch.setattr(official_checkpoint, "_database_files", read)
-    return calls
-
-
-def test_acknowledged_baseline_reads_a_pushed_commit_from_git(tmp_path):
-    from radar_backend.publication.official_checkpoint import acknowledged_baseline
-    remote, seed, runner = delivery_repository(tmp_path)
-    head = git(runner, "rev-parse", "HEAD")
-    assert acknowledged_baseline(runner, head) == baseline_from_head(runner, revision=head, return_presence=True)
-    with pytest.raises(ValueError, match="database snapshot digest"):
-        acknowledged_baseline(runner, "not-a-revision")
-
-
-def test_database_only_acknowledgement_is_compared_with_its_database_snapshot(tmp_path, monkeypatch, capsys):
-    from radar_backend.jobs.persist_official_checkpoint import main
-    remote, seed, runner = delivery_repository(tmp_path)
-    publisher = persistence(runner)
-    save_result(runner, 123)
-    publisher.persist()
-    files = {CHECKPOINT: (runner / CHECKPOINT).read_bytes(), MASTER: (runner / MASTER).read_bytes()}
-    calls = database_acknowledgement(runner, monkeypatch, files)
-    pushed = git(remote, "rev-parse", "main")
-    monkeypatch.chdir(runner)
-    assert main(["--repo", str(runner)]) == 0
-    assert calls == [(runner.resolve(), DIGEST, (CHECKPOINT, MASTER))]
-    assert f"OFFICIAL_CHECKPOINT_ALREADY_ACKNOWLEDGED {DIGEST}" in capsys.readouterr().out
-    assert git(remote, "rev-parse", "main") == pushed
-
-
-def test_database_only_acknowledgement_still_replays_a_later_observation(tmp_path, monkeypatch, capsys):
-    from radar_backend.jobs.persist_official_checkpoint import main
-    remote, seed, runner = delivery_repository(tmp_path)
-    publisher = persistence(runner)
-    save_result(runner, 123)
-    publisher.persist()
-    files = {CHECKPOINT: (runner / CHECKPOINT).read_bytes(), MASTER: (runner / MASTER).read_bytes()}
-    database_acknowledgement(runner, monkeypatch, files)
-    expected = save_result(runner, 456)
-    monkeypatch.chdir(runner)
-    assert main(["--repo", str(runner)]) == 0
-    assert "OFFICIAL_CHECKPOINT_RECOVERED" in capsys.readouterr().out
-    assert json.loads(git(remote, "show", f"main:{CHECKPOINT}")) == expected
-    batch = read_json(runner / PENDING)
-    assert batch["recovery_eligible"] is False and batch["input_revision"] == DIGEST

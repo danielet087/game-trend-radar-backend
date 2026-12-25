@@ -1,4 +1,4 @@
-"""Freeze and deliver private daily progress without recollecting on Git races."""
+"""Freeze and deliver private daily progress without recollecting on concurrent writes."""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -8,9 +8,9 @@ import os
 import subprocess
 import sys
 
-from radar_core.publication import SubprocessGitRepository, publish_with_retry, snapshot_revision
+from radar_core.publication import publish_with_retry, snapshot_revision
 from radar_backend.domain.candidates import fresh_state
-from radar_backend.publication.steam import read_json, write_json
+from radar_backend.publication.steam import backend_workspace, read_json, write_json
 from radar_backend.state.official_merge import MergeConflict, merge_json_three_way, merge_master
 from radar_backend.domain.follower_prefilter import reset_prefilter
 from radar_backend.domain.daily_schedule import TAIPEI, daily_reset_required, daily_slot, schedule_decision
@@ -106,7 +106,7 @@ def capture_daily_baseline(root: Path, *, input_revision: str, now=None):
 
 
 def freeze_daily_state(root: Path, baseline: dict, *, now=None):
-    """Read observations once, before the first destructive Git refresh."""
+    """Read observations once, before the first refresh replaces the files."""
     base = deepcopy(_validate_baseline(baseline))
     clock = aware_clock(now)
     names = [STATE, CATALOG]
@@ -207,7 +207,7 @@ def publish_daily_reset(root: Path, *, input_revision: str, event_name="",
         write_json(latest_root / STATE, state)
         _dashboard(latest_root, clock)
 
-    return publish_with_retry(repository or SubprocessGitRepository(root, disposable_checkout=True),
+    return publish_with_retry(repository or backend_workspace(root),
                               apply, paths=RESET_PATHS,
                               message="data: persist daily Steam discovery reset before collection",
                               input_revision=input_revision, payload_revision=snapshot_revision(frozen),
@@ -245,7 +245,7 @@ def publish_daily_state(root: Path, frozen: dict, *, max_attempts=5, repository=
             write_json(latest_root / name, value)
         _dashboard(latest_root, clock)
 
-    return publish_with_retry(repository or SubprocessGitRepository(root, disposable_checkout=True),
+    return publish_with_retry(repository or backend_workspace(root),
                               apply, paths=paths,
                               message="data: advance private Steam two-stage initialization",
                               input_revision=payload["baseline"]["input_revision"],

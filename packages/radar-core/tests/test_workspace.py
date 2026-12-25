@@ -15,7 +15,7 @@ from radar_core.publication import (
 )
 from radar_core.storage import data_home, documents, primary, primary_store, workspace
 from radar_core.storage.sql import SqliteClient, StorageError
-from radar_core.storage.workspace import BASELINE, DatabaseWorkspace, hydrate_directory
+from radar_core.storage.workspace import BASELINE, DatabaseWorkspace, hydrate_directory, hydrated_head
 
 SOURCE = "example/radar@main"
 OFF = data_home.document(site="database", git_projection=False)
@@ -287,6 +287,18 @@ class WorkspaceTests(unittest.TestCase):
         self.assertFalse(receipt.changed)
         # Without a hydrated baseline the revision is the database's newest snapshot.
         self.assertEqual(self.workspace().head_revision(), head["manifest_digest"])
+
+    def test_the_loaded_snapshot_is_named_without_a_database(self):
+        self.assertIsNone(hydrated_head(self.work, SOURCE))
+        loaded = hydrate_directory(self.work, SOURCE)
+        repository = self.workspace()
+        with patch.object(primary, "client", side_effect=AssertionError("no database")):
+            self.assertEqual(hydrated_head(self.work, SOURCE), loaded)
+            with self.assertRaises(StorageError) as raised:
+                hydrated_head(self.work, "example/second")
+        self.assertEqual(raised.exception.code, "UNSAFE_WORKSPACE")
+        receipt = self.publish(update, repository)
+        self.assertEqual(hydrated_head(self.work, SOURCE)["manifest_digest"], receipt.published_revision)
 
     def test_hydration_refuses_symlinks_before_writing(self):
         hydrate_directory(self.work, SOURCE)

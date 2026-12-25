@@ -5,10 +5,11 @@ import argparse
 import json
 import os
 from pathlib import Path
-import subprocess
 
 from radar_backend.publication.checkpoint_delivery import CHECKPOINT, publish_growth_checkpoint, publish_queue_batch
-from radar_backend.publication.steam import FRONTEND, publish_catalog, publish_growth, read_json, write_json
+from radar_backend.publication.steam import (
+    FRONTEND, publish_catalog, publish_growth, read_json, state_revision, write_json,
+)
 
 
 def parser():
@@ -102,8 +103,7 @@ def main(argv=None):
     if args.command == "catalog" and args.skip_missing_batch and not args.skip_missing_batch.is_file():
         print("STEAM_PUBLICATION_SKIPPED discovery_only")
         return 0
-    revision = args.input_revision or subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], text=True).strip()
+    revision = args.input_revision or state_revision(Path.cwd())
     if args.command in {"catalog", "growth"}:
         # One commit to the frontend source in the database; nothing is cloned or pushed.
         common = dict(input_revision=revision, max_attempts=args.max_attempts)

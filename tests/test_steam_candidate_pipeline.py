@@ -1,14 +1,22 @@
 """Two-stage Steam candidate discovery must not query Followers until day 365."""
 import argparse
+from dataclasses import replace
 from datetime import date, datetime, timezone
-from unittest.mock import patch
+from unittest.mock import Mock
 
 import pytest
 
-from scripts.steam_candidate_pipeline import (
-    QUERY_URL, candidate_record, fresh_state, query_one_day,
-    run_discovery, run_follower_batch,
-)
+from radar_backend.adapters.candidate_sources import query_one_day
+from radar_backend.application import candidates as pipeline
+from radar_backend.domain.candidates import QUERY_URL, candidate_record, fresh_state
+from radar_backend.jobs.candidates import default_runtime
+
+
+def runtime(**ports):
+    """The production runtime with the named sources replaced."""
+    base = default_runtime()
+    return replace(base, sources=replace(base.sources, **ports))
+
 
 PHANTOM = {
     "appid": 4115450, "name": "Phantom Blade Zero",
@@ -92,7 +100,6 @@ def test_incomplete_pagination_does_not_mark_a_day_as_scanned():
 
 
 def test_stage_one_advances_calendar_days_without_followers(monkeypatch):
-    from scripts import steam_candidate_pipeline as pipeline
     state = fresh_state(date(2026, 9, 19), 2)
     catalog = {"games": []}
     row = candidate_record(PHANTOM, date(2026, 10, 29))
@@ -104,12 +111,12 @@ def test_stage_one_advances_calendar_days_without_followers(monkeypatch):
                          "candidates": 1, "unverified_rows": 0, "pages": 1}
     monkeypatch.setenv("STEAM_WEB_API_KEY", "test-only")
     args = argparse.Namespace(batch_days=1, search_interval=0)
-    with patch.object(pipeline, "query_one_day", side_effect=fake_query):
-        first = run_discovery(args, state, catalog)
-        assert first["phase"] == "discovery"
-        assert first["followers_queried"] == 0
-        assert state["days_scanned"] == 1
-        second = run_discovery(args, state, catalog)
+    ports = runtime(query_day=fake_query)
+    first = pipeline.run_discovery(args, state, catalog, ports)
+    assert first["phase"] == "discovery"
+    assert first["followers_queried"] == 0
+    assert state["days_scanned"] == 1
+    second = pipeline.run_discovery(args, state, catalog, ports)
     assert second["phase"] == "date_precision"
     assert second["followers_queried"] == 0
     assert state["days_scanned"] == 2
@@ -117,7 +124,6 @@ def test_stage_one_advances_calendar_days_without_followers(monkeypatch):
 
 
 def test_stage_three_refuses_xml_until_third_party_entire_catalog_complete(tmp_path):
-    from scripts import steam_candidate_pipeline as pipeline
     state = fresh_state(date(2026, 9, 19), 1)
     state["phase"] = "followers"
     catalog = {"games": [
@@ -132,11 +138,10 @@ def test_stage_three_refuses_xml_until_third_party_entire_catalog_complete(tmp_p
         follower_cache=str(tmp_path / "official.json"),
     )
     with pytest.raises(RuntimeError, match="Step 2 has not screened"):
-        pipeline.run_follower_batch(args, state, catalog, {"games": []})
+        pipeline.run_follower_batch(args, state, catalog, {"games": []}, runtime())
 
 
 def test_new_prefilter_is_separate_phase_before_official_queries(tmp_path, monkeypatch):
-    from scripts import steam_candidate_pipeline as pipeline
     monkeypatch.setenv("STEAM_WEB_API_KEY", "test-key")
     catalog = {"games": [
         {"appid": 101, "name": "Game 101", "release_raw": "2026-10-01",
@@ -159,11 +164,9 @@ def test_new_prefilter_is_separate_phase_before_official_queries(tmp_path, monke
             "third_party_followers": 4200, "priority": True}
         return {"start_index": 0, "next_index": 1,
                 "screened": 1, "priority": 1, "missing": 0}
-    with (
-        patch.object(pipeline, "scan_batch", side_effect=fake_scan),
-        patch.object(pipeline, "SteamUpcomingCollector") as official,
-    ):
-        result = pipeline.run_prefilter_phase(args, state, catalog)
+    official = Mock()
+    result = pipeline.run_prefilter_phase(
+        args, state, catalog, runtime(scan_batch=fake_scan, collector_factory=official))
     official.assert_not_called()
     assert result["phase"] == "prefilter"
     assert result["fresh_follower_requests"] == 0
@@ -172,7 +175,6 @@ def test_new_prefilter_is_separate_phase_before_official_queries(tmp_path, monke
     assert __import__("json").loads(pre_file.read_text())["games"]["101"]["priority"]
 
 def test_future_pipeline_verifies_public_display_before_ever_prefiltering(monkeypatch):
-    from scripts import steam_candidate_pipeline as pipeline
     state = fresh_state(date(2026, 9, 19), 365)
     state["phase"] = "date_precision"
     state["days_scanned"] = 365
@@ -184,7 +186,6 @@ def test_future_pipeline_verifies_public_display_before_ever_prefiltering(monkey
         {"appid": 3, "name": "Sex-focused", "release_precision": "day",
          "release_start": "2026-11-01"},
     ]}
-    from unittest.mock import patch
     meta = {
         1: {"release": {"coming_soon_display": "date_full"}},
         2: {"release": {"coming_soon_display": "date_year"}},
@@ -192,14 +193,11 @@ def test_future_pipeline_verifies_public_display_before_ever_prefiltering(monkey
             "content_descriptorids": [3]},
     }
     original = [dict(x) for x in catalog["games"]]
-    with (
-        patch.object(pipeline, "fetch_metadata", return_value=meta) as browse,
-        patch.object(pipeline, "fetch_store_tw_names",
-                     return_value={1: "正式繁體中文名稱"}) as tw_titles,
-        patch.object(pipeline, "scan_batch") as third_party,
-        patch.object(pipeline, "SteamUpcomingCollector") as steam_xml,
-    ):
-        result = pipeline.run_date_precision_phase(state, catalog)
+    browse, tw_titles = Mock(return_value=meta), Mock(return_value={1: "正式繁體中文名稱"})
+    third_party, steam_xml = Mock(), Mock()
+    ports = runtime(fetch_metadata=browse, fetch_store_tw_names=tw_titles,
+                    scan_batch=third_party, collector_factory=steam_xml)
+    result = pipeline.run_date_precision_phase(state, catalog, ports)
     browse.assert_called_once()
     tw_titles.assert_called_once()
     assert catalog["date_precision_eligible"][0]["name_zh_tw"] == "正式繁體中文名稱"
@@ -209,13 +207,12 @@ def test_future_pipeline_verifies_public_display_before_ever_prefiltering(monkey
     assert result["fresh_follower_requests"] == 0
     assert result["eligible_count"] == 1
     assert state["phase"] == "prefilter"
-    assert [g["appid"] for g in pipeline.active_candidate_rows(catalog, state)] == [1]
+    assert [g["appid"] for g in pipeline.active_candidate_rows(catalog, state, ports)] == [1]
     assert catalog["games"] == original
 
 
 def test_fresh_state_cannot_skip_public_release_date_gate():
-    from scripts import steam_candidate_pipeline as pipeline
     state = fresh_state(date(2026, 9, 19), 365)
     state["phase"] = "prefilter"
     with pytest.raises(RuntimeError, match="date gate incomplete"):
-        pipeline.active_candidate_rows({"games": [{"appid": 1}]}, state)
+        pipeline.active_candidate_rows({"games": [{"appid": 1}]}, state, runtime())

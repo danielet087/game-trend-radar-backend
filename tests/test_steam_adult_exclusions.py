@@ -2,7 +2,7 @@
 from datetime import date
 
 from scripts.steam_adult_exclusions import excluded_appids, is_disallowed
-from scripts.screen_steam_candidates_before_followers import build_snapshot
+from radar_backend.adapters.steam_store import build_snapshot
 from scripts.update_steam_daily import merge_partial_segment
 
 

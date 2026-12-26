@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from scripts.import_twitch_steam_discoveries import apply_batch, collect, stamp, follower_candidate
+from radar_backend.adapters.twitch_intake import apply_batch, collect, stamp, follower_candidate
 from tests.test_twitch_steam_admission import (
     NOW, SHA, extend_frontend_appids, fake_frontend, metadata_responses,
 )

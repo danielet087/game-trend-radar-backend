@@ -52,7 +52,7 @@ bf1d4bc64b361ec35cd4041d78c5016396d5d785
 
 上表路徑皆相對於 `radar_backend/`。純規則不讀檔、不查 HTTP、不觸發 Git。用例接受來源、狀態、時鐘與等待的依賴，離線測試可以使用記憶體狀態及假來源。
 
-既有 `scripts/steam_candidate_pipeline.py`、`experiment_official_daily_catchup_250.py`、`collect_public_growth.py`、`persist_growth_checkpoint.py` 保留原匯入及命令列介面。相容函式在呼叫時把舊公開依賴交給用例，維持既有呼叫端與測試的 monkeypatch 行為；沒有模組身分替換或第二份規則實作。可使用原 `python -m scripts.<入口>`，或新的 `python -m radar_backend.jobs.<工作>`。
+命令列入口是 `python -m radar_backend.jobs.<工作>`；`scripts/persist_growth_checkpoint.py` 保留原匯入及命令列介面。其他舊入口已刪除，見最後一節。
 
 `external_schedule.py` 的成長完整性判斷與發布回條改由 domain/publication 單一實作，保留原公開函式。日候選 CLI 回報收集進度，第四批以 daily publication 用例確認最終 Git 保存。
 
@@ -296,3 +296,21 @@ Steam 的離線測試補齊遺漏的 Store source fake，並加入外部 HTTP／
 正式候選、官方、日期／名稱、preview metadata／已發布名稱更新、公開目錄 projection／categories 保存、公開 shard builder、Twitch → Steam 匯入／官方佇列與 Steam 正式橋接已使用共用來源、規則與用例層。Twitch 收集／追蹤／映射／快照及 Content metadata／文字規則已於第十四至十六批完成；共用 Twitch 收錄純規則固定在 Core，四個相容入口匯出同一組十五個公開物件。
 
 歷史 prescreen、shortlist、stress 與公開 maintenance 工具的 Git/rebase 仍各自執行，資料所有權及格式不同，尚未全面遷移。Stage 2 prescreen、Stage 3 shortlist 與 preview 是手動／暫停的恢復入口，沒有正式自動排程；舊 `update-steam` 的 collector 入口已硬停止。後續整理需各自定義 cursor、公開資格或 recent-release 的保存契約，不因架構重構重新啟用退役入口。
+
+## 刪掉沒有人用的舊程式（2026-12-27）
+
+前面各批寫到的相容入口已經沒有 workflow 會執行，測試卻有很多在測它們，所以整批刪掉，測試改成直接測正式的那份。正式在跑的程式沒有改。前面章節提到這些檔案的地方是當時的紀錄。
+
+| 刪掉的 | 改用（相對於 `radar_backend/`） |
+| --- | --- |
+| `scripts/` 的 `import_twitch_steam_discoveries`、`twitch_official_queue`、`reconcile_twitch_official_queue` | `adapters/twitch_intake.py` |
+| `scripts/` 的 `build_public_steam_shards`、`public_catalog`、`export_scheduler_queue_status` | `adapters/public_shards.py`、`adapters/public_catalog.py`、`adapters/scheduler_status.py` |
+| `scripts/` 的 `steam_follower_prefilter`、`steam_localized_titles`、`steam_release_dates` | `adapters/follower_prefilter.py`、`adapters/steam_localized_titles.py`、`adapters/public_release_dates.py` |
+| `scripts/` 的 `steam_master_date_gate`、`steam_retry_policy`、`resolve_official_group_ids` | `adapters/steam_store.py` 和 `domain/store_release.py`、`domain/steam_retry.py`、`jobs/resolve_official_groups.py` |
+| `scripts/` 的 `experiment_official_daily_catchup_250`、`steam_official_followers` | `jobs/official_followers.py`、`adapters/queue_inputs.py`、`adapters/official_catalog.py`、`adapters/official_followers.py`、`state/official_followers.py` |
+| `scripts/` 的 `collect_public_growth`、`steam_candidate_pipeline` | `jobs/growth.py`、`jobs/candidates.py` |
+| `scripts/screen_steam_candidates_before_followers.py` | `adapters/steam_store.py`、`domain/candidate_screening.py` |
+| 各層的 `published_titles`、`preview_metadata`，`adapters/` 的 `steam_published_titles`、`steam_preview_metadata` | 無；功能已停用 |
+| `scripts/` 的 `repair_steam_master_store_dates`、`update_steam` | 無；一次性或早期的本機工具 |
+
+`scripts/storage_restore.py`（災難還原）和 `scripts/security_audit_history.py`（安全檢查）平常沒有 workflow 執行，但要留著。

@@ -4,13 +4,14 @@ from __future__ import annotations
 import argparse
 import json
 from datetime import date
-from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock
 
 import pytest
 
-from scripts import steam_candidate_pipeline as pipeline
-from scripts import steam_follower_prefilter as priority
+from radar_backend.application import candidates as pipeline
+from radar_backend.domain.candidates import fresh_state
+from tests.test_steam_candidate_pipeline import runtime
+from radar_backend.adapters import follower_prefilter as priority
 
 
 def games(*ids):
@@ -116,13 +117,14 @@ def test_incomplete_screen_cannot_run_steam_xml(tmp_path):
             "102": {"third_party_followers": 10, "priority": False},
         },
     }), encoding="utf-8")
-    state = pipeline.fresh_state(date(2026, 9, 19), 1)
+    state = fresh_state(date(2026, 9, 19), 1)
     state["phase"] = "followers"
     args = argparse.Namespace(prefilter_state=str(pre_file),
                               follower_cache=str(tmp_path / "cache.json"))
-    with patch.object(pipeline, "SteamUpcomingCollector") as collector:
-        with pytest.raises(RuntimeError, match="Step 2 has not screened"):
-            pipeline.run_follower_batch(args, state, {"games": catalog, "date_precision_complete": True, "date_precision_eligible": catalog}, {"games": []})
+    collector = Mock()
+    with pytest.raises(RuntimeError, match="Step 2 has not screened"):
+        pipeline.run_follower_batch(args, state, {"games": catalog, "date_precision_complete": True, "date_precision_eligible": catalog}, {"games": []},
+                                    runtime(collector_factory=collector))
     collector.assert_not_called()
 
 
@@ -142,7 +144,7 @@ def test_completed_screen_checks_only_measured_4000_or_more(tmp_path):
     cache_file.write_text(json.dumps({
         "games": {"101": {"followers": 5100, "checked_at": "2026-09-19T00:00:00Z"}}
     }), encoding="utf-8")
-    state = pipeline.fresh_state(date(2026, 9, 19), 1)
+    state = fresh_state(date(2026, 9, 19), 1)
     state["phase"] = "followers"
     args = argparse.Namespace(
         follower_cache=str(cache_file),
@@ -172,13 +174,11 @@ def test_completed_screen_checks_only_measured_4000_or_more(tmp_path):
             cache_file.write_text(json.dumps(rows), encoding="utf-8")
             return []
 
-    with (
-        patch.object(pipeline, "SteamUpcomingCollector", return_value=Collector()),
-        patch.object(pipeline, "fetch_store_release_details", return_value={}) as store_dates,
-    ):
-        result = pipeline.run_follower_batch(
-            args, state, {"games": catalog, "date_precision_complete": True, "date_precision_eligible": catalog}, {"games": []},
-        )
+    store_dates = Mock(return_value={})
+    result = pipeline.run_follower_batch(
+        args, state, {"games": catalog, "date_precision_complete": True, "date_precision_eligible": catalog}, {"games": []},
+        runtime(collector_factory=lambda *_args, **_kwargs: Collector(), fetch_store_release_details=store_dates),
+    )
     assert xml_calls == [[104]]
     # The fake XML collector returns no qualified rows; only the existing
     # measured cache entry reaches the separate Store date port.
@@ -198,7 +198,7 @@ def test_completed_screen_checks_only_measured_4000_or_more(tmp_path):
 
 def test_screen_two_batches_before_any_steam_xml(tmp_path, monkeypatch):
     catalog = games(101, 102, 103)
-    state = pipeline.fresh_state(date(2026, 9, 19), 1)
+    state = fresh_state(date(2026, 9, 19), 1)
     state["phase"] = "prefilter"
     state["days_scanned"] = 1
     args = argparse.Namespace(
@@ -215,15 +215,13 @@ def test_screen_two_batches_before_any_steam_xml(tmp_path, monkeypatch):
             **{k: v for k, v in kwargs.items() if k != "request_interval"},
         )
 
-    with (
-        patch.object(pipeline, "scan_batch", side_effect=fake_scan),
-        patch.object(pipeline, "SteamUpcomingCollector") as collector,
-    ):
-        first = pipeline.run_prefilter_phase(args, state, {"games": catalog, "date_precision_complete": True, "date_precision_eligible": catalog})
-        assert first["fresh_follower_requests"] == 0
-        assert state["phase"] == "prefilter"
-        assert state["prefilter_next_index"] == 2
-        second = pipeline.run_prefilter_phase(args, state, {"games": catalog, "date_precision_complete": True, "date_precision_eligible": catalog})
+    collector = Mock()
+    ports = runtime(scan_batch=fake_scan, collector_factory=collector)
+    first = pipeline.run_prefilter_phase(args, state, {"games": catalog, "date_precision_complete": True, "date_precision_eligible": catalog}, ports)
+    assert first["fresh_follower_requests"] == 0
+    assert state["phase"] == "prefilter"
+    assert state["prefilter_next_index"] == 2
+    second = pipeline.run_prefilter_phase(args, state, {"games": catalog, "date_precision_complete": True, "date_precision_eligible": catalog}, ports)
     collector.assert_not_called()
     assert second["fresh_follower_requests"] == 0
     assert state["phase"] == "followers"

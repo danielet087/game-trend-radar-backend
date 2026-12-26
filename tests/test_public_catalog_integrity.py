@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from scripts.build_public_steam_shards import build, valid_record
+from radar_backend.adapters.public_shards import build, valid_record
 
 
 class PublicationTests(unittest.TestCase):
@@ -34,7 +34,7 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(json.loads((frontend / 'data/games/123.json').read_text())['categories'], [])
 
     def test_untrusted_or_older_player_modes_cannot_erase_latest_official_categories(self):
-        from scripts.build_public_steam_shards import merge_game
+        from radar_backend.adapters.public_shards import merge_game
         current = {'appid': 123, 'categories': [{'id': 1, 'description': 'Multi-player'}],
                    'categories_source': 'Steam Store appdetails cc=TW categories',
                    'categories_checked_at': '2026-10-05T01:00:00Z'}
@@ -54,7 +54,7 @@ class PublicationTests(unittest.TestCase):
                 self.assertEqual(merged['followers'], 7000)
 
     def test_localized_taxonomy_survives_catalog_projection(self):
-        from scripts.public_catalog import write_catalog_projection
+        from radar_backend.adapters.public_catalog import write_catalog_projection
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp)
             row = {'appid':123, 'tags':['Capitalism'], 'genres':['RPG'],
@@ -81,7 +81,7 @@ class PublicationTests(unittest.TestCase):
         self.assertTrue(valid_record({'appid':123, 'followers':5000, 'release_start':'2027-02-28'}))
 
     def test_newer_public_date_audit_survives_older_master_snapshot(self):
-        from scripts.build_public_steam_shards import merge_game
+        from radar_backend.adapters.public_shards import merge_game
         current = {'appid': 123, 'followers': 6000, 'release_start': '2027-02-28',
                    'release_display_precision': 'date_full', 'release_date_verified_at': '2026-09-28T00:00:00Z'}
         incoming = {**current, 'followers': 7000, 'release_start': '2027-02-27',

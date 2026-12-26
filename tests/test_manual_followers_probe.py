@@ -6,6 +6,10 @@ from unittest.mock import Mock
 import pytest
 import requests
 
+from radar_backend.adapters import official_catalog
+from radar_backend.state import official_checkpoint
+from radar_backend.jobs import official_followers as job
+from radar_backend.domain.official_queue import group_to_gid
 from tests.test_unified_twitch_followers import (
     NOW, checkpoint, known_group, ordinary_candidate, run_worker,
     twitch_candidate, worker, xml_response,
@@ -49,13 +53,15 @@ def test_override_rejects_nonmanual_origins_before_inputs_network_or_save(monkey
         monkeypatch.setenv("SCHEDULE_TRIGGER_SOURCE", source)
     monkeypatch.setattr("sys.argv", ["followers", "--skip-cooldown"])
     forbidden = Mock(side_effect=AssertionError("Rejected probes cannot touch state or network"))
-    for name in ("read", "save", "git_push", "reverify_pending_store_dates",
-                 "retry_pending_content_dispatches"):
-        monkeypatch.setattr(worker, name, forbidden)
-    monkeypatch.setattr(worker.requests, "Session", forbidden)
+    for module, names in ((official_checkpoint, ("read", "save", "git_push")),
+                          (official_catalog, ("reverify_pending_store_dates",
+                                              "retry_pending_content_dispatches"))):
+        for name in names:
+            monkeypatch.setattr(module, name, forbidden)
+    monkeypatch.setattr(job.requests, "Session", forbidden)
 
     with pytest.raises(ValueError):
-        worker.main()
+        job.main()
 
     forbidden.assert_not_called()
 
@@ -182,7 +188,7 @@ def test_probe_failures_do_not_clear_existing_cooldowns_or_claim_followers(
     if failure == "network":
         result = requests.ConnectionError("Offline simulated failure")
     elif failure == "mismatch":
-        result = xml_response(5000, worker.group_to_gid(999))
+        result = xml_response(5000, group_to_gid(999))
     else:
         result = SimpleNamespace(status_code=failure, headers={}, content=b"<title>Refused</title>")
 

@@ -7,7 +7,7 @@ import pytest
 
 from radar_backend.application import store_release as application
 from radar_backend.domain import store_release as domain
-from scripts import steam_master_date_gate as legacy
+from radar_backend.adapters import steam_store as legacy
 
 TODAY = date(2026, 10, 9)
 NOW = datetime(2026, 10, 9, 1, 2, 3, tzinfo=timezone.utc)
@@ -322,39 +322,6 @@ def test_metadata_failure_propagates_without_parsing_partial_results():
             parse_store_release_detail=parser,
         )
     parser.assert_not_called()
-
-
-def test_legacy_fetch_resolves_metadata_and_parser_when_called(monkeypatch):
-    session = object()
-    fetch = Mock(return_value={10: {"raw": "Store row"}})
-    parser = Mock(return_value={"exact": True})
-    monkeypatch.setattr(legacy, "fetch_metadata", fetch)
-    monkeypatch.setattr(legacy, "parse_store_release_detail", parser)
-    assert legacy.fetch_store_release_details(session, [10, "10"], today=TODAY, interval=0) == {
-        10: {"exact": True},
-    }
-    fetch.assert_called_once_with(session, [10], interval=0)
-    parser.assert_called_once_with({"raw": "Store row"}, today=TODAY)
-
-
-def test_legacy_date_constants_and_datetime_ports_remain_late_bound(monkeypatch):
-    instant = datetime(2026, 10, 10, 16, 30, tzinfo=timezone.utc)
-    conversion = Mock(return_value=instant)
-    now = Mock(return_value=NOW)
-    fake_datetime = type("Clock", (), {"fromtimestamp": conversion, "now": now})
-    monkeypatch.setattr(legacy, "datetime", fake_datetime)
-    monkeypatch.setattr(legacy, "TAIPEI", timezone.utc)
-    monkeypatch.setattr(legacy, "STORE_DATE_PROVIDER", "Patched Store provider")
-    detail = legacy.parse_store_release_detail(store(), today=TODAY)
-    assert detail["release_start"] == "2026-10-10"
-    assert detail["release_display_provider"] == "Patched Store provider"
-    conversion.assert_called_once_with(int(instant.timestamp()), tz=timezone.utc)
-    authority = Mock(return_value=True)
-    monkeypatch.setattr(legacy, "has_taiwan_store_date_authority", authority)
-    updated = legacy.apply_store_release_detail(game(day="2026-10-10"), detail)
-    authority.assert_called_once()
-    now.assert_called_once_with(timezone.utc)
-    assert updated["post_followers_store_verified_at"] == NOW.isoformat()
 
 
 def test_legacy_filter_resolves_ledger_adult_and_twitch_ports_when_called(monkeypatch):

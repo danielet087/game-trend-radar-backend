@@ -3,15 +3,13 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import Mock
 import json
-import xml.etree.ElementTree as ET
 
 import pytest
 import requests
 
-from scripts.steam_official_followers import (
-    GROUP_BASE, CooldownStore, OfficialFollowerCache, OfficialFollowerClient,
-    OfficialObservation, parse_official_xml, read_state, steam_429_cooldown,
-)
+from radar_backend.adapters.official_followers import OfficialFollowerClient, parse_official_xml
+from radar_backend.domain.official_queue import GROUP_BASE, OfficialObservation
+from radar_backend.state.official_followers import CooldownStore, OfficialFollowerCache, read_state
 
 NOW = datetime(2026, 10, 8, 11, 0, tzinfo=timezone.utc)
 GID = str(GROUP_BASE + 123)

@@ -4,7 +4,7 @@ from email.utils import format_datetime
 
 import pytest
 
-from scripts.steam_retry_policy import (
+from radar_backend.domain.steam_retry import (
     rate_limit_policy,
     transient_retry_policy,
 )

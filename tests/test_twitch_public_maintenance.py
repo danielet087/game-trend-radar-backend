@@ -1,6 +1,6 @@
 from datetime import date
 
-from scripts.collect_public_growth import eligible
+from radar_backend.domain.growth import eligible
 
 
 def admitted_game():

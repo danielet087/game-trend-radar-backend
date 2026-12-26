@@ -9,10 +9,10 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRIES = (
-    ("steam_candidate_pipeline", "candidates", "--batch-days"),
-    ("experiment_official_daily_catchup_250", "official_followers", "--max-requests"),
-    ("collect_public_growth", "growth", "--interval"),
-    ("persist_growth_checkpoint", "growth_checkpoint", "merge"),
+    ("jobs.candidates", "--batch-days"),
+    ("jobs.official_followers", "--max-requests"),
+    ("jobs.growth", "--interval"),
+    ("jobs.growth_checkpoint", "merge"),
 )
 
 
@@ -30,14 +30,13 @@ def offline_environment(tmp_path):
     return {**os.environ, "PYTHONPATH": str(tmp_path) + os.pathsep + str(ROOT)}
 
 
-@pytest.mark.parametrize("script,job,flag", ENTRIES)
-@pytest.mark.parametrize("invocation", ("direct", "module", "job"))
-def test_deployed_help_keeps_cli_contract(script, job, flag, invocation, offline_environment):
-    if invocation == "direct":
-        arguments = [str(ROOT / "scripts" / (script + ".py"))]
-    else:
-        module = "scripts." + script if invocation == "module" else "radar_backend.jobs." + job
-        arguments = ["-m", module]
+@pytest.mark.parametrize("arguments,flag", [
+    *((["-m", "radar_backend." + module], flag) for module, flag in ENTRIES),
+    # The kept growth-checkpoint script, started as a file and as a module.
+    ([str(ROOT / "scripts/persist_growth_checkpoint.py")], "merge"),
+    (["-m", "scripts.persist_growth_checkpoint"], "merge"),
+])
+def test_deployed_help_keeps_cli_contract(arguments, flag, offline_environment):
     result = subprocess.run(
         [sys.executable, *arguments, "--help"], cwd=ROOT,
         env=offline_environment, capture_output=True, text=True, timeout=20,

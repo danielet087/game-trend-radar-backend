@@ -4,8 +4,9 @@ from pathlib import Path
 import tempfile
 import unittest
 from radar_core.storage import primary
-from scripts.collect_public_growth import eligible, parse_count, collect as collect_growth
-from scripts.steam_official_followers import GROUP_BASE
+from radar_backend.domain.growth import eligible
+from radar_backend.domain.official_queue import GROUP_BASE
+from radar_backend.jobs.growth import collect as collect_growth
 from tests.backend_database import holding_checkpoint
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -27,7 +28,6 @@ class GrowthTests(unittest.TestCase):
         self.assertFalse(eligible(row, date(2026, 9, 2)))
         self.assertFalse(eligible({**row, "release_precision": "month"}, date(2026, 9, 28)))
         self.assertFalse(eligible({**row, "followers": 3000}, date(2026, 9, 28)))
-        self.assertEqual(parse_count('<memberList><memberCount>6,521</memberCount></memberList>'), 6521)
 
     def test_a_day_steam_has_moved_away_from_is_not_tracked(self):
         # Never Be Alone, 11-26: the list still said 12-08, Steam's time was 2027-03-31.

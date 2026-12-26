@@ -219,7 +219,7 @@ def test_production_workflows_use_primary_entries():
     commands = '\n'.join(step.get('run', '') for step in job['steps'])
     assert 'python -u -m radar_backend.jobs.official_followers' in commands
     assert 'python -u -m radar_backend.jobs.reconcile_twitch_official_queue' in commands
-    assert 'scripts.reconcile_twitch_official_queue' not in commands
+    assert 'radar_backend.adapters.twitch_intake' not in commands
     # Loading the state again replaces every document, so the run keeps the code it tested.
     assert commands.count('python -m radar_core.storage.workspace hydrate') == 3
 

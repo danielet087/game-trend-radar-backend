@@ -6,8 +6,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from scripts.import_twitch_steam_discoveries import collect, dispatch
-from scripts.reconcile_twitch_official_queue import apply_queue_batch
+from radar_backend.adapters.twitch_intake import collect, dispatch
+from radar_backend.adapters.twitch_intake import apply_queue_batch
 from scripts.twitch_steam_admission import is_twitch_qualified
 from tests.test_twitch_steam_admission import (
     NOW, SHA, extend_frontend_appids, fake_frontend, metadata_responses,

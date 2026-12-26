@@ -1,11 +1,8 @@
 """No Followers calls in the full-year Store display/sexual eligibility gate."""
 import copy
 
-import pytest
-
-from scripts.screen_steam_candidates_before_followers import (
-    build_snapshot, classify, is_explicit_sex_game,
-)
+from radar_backend.adapters.steam_store import build_snapshot
+from radar_backend.domain.candidate_screening import classify, is_explicit_sex_game
 
 
 def candidate(appid=1, day="2026-12-31"):

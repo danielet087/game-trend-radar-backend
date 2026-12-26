@@ -272,7 +272,6 @@ def test_tw_titles_wait_out_an_outage_when_asked():
 
 
 def test_only_the_daily_candidate_ports_wait_out_maintenance(monkeypatch):
-    from scripts import steam_candidate_pipeline as pipeline
     from radar_backend.adapters import steam_store
 
     metadata = Mock(return_value={})
@@ -289,5 +288,3 @@ def test_only_the_daily_candidate_ports_wait_out_maintenance(monkeypatch):
     defaults = candidate_sources.CandidateSources()
     assert defaults.fetch_metadata is candidate_sources.fetch_metadata
     assert defaults.fetch_store_tw_names is candidate_sources.fetch_store_tw_names
-    assert pipeline.fetch_metadata is candidate_sources.fetch_metadata
-    assert pipeline.fetch_store_tw_names is candidate_sources.fetch_store_tw_names

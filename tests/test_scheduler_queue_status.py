@@ -4,13 +4,17 @@ from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+import requests
 
-from scripts import experiment_official_daily_catchup_250 as worker
-from scripts import export_scheduler_queue_status as exporter
+from radar_backend.adapters import queue_inputs as worker
+from radar_backend.adapters import scheduler_status as exporter
+from radar_backend.domain.official_queue import group_to_gid
+from radar_backend.state import official_checkpoint
 from tests.test_twitch_steam_admission import NOW
 from tests.test_unified_twitch_followers import (
     checkpoint, current_daily, known_group, ordinary_candidate, queue_inputs, run_worker, twitch_candidate,
@@ -75,7 +79,7 @@ def test_a_game_refused_on_two_days_is_listed_with_what_steam_said_until_it_answ
     status = exporter.build_status(*source, now=NOW)
 
     [game] = status["refused_games"]
-    assert (game["appid"], game["name"], game["group_id64"]) == (123, "Daily candidate", worker.group_to_gid(123))
+    assert (game["appid"], game["name"], game["group_id64"]) == (123, "Daily candidate", group_to_gid(123))
     assert game["refused_days"] == ["2026-09-29", "2026-10-02"]
     assert (game["http"], game["content_type"], game["message"]) == (403, "text/html", "Sorry! / Private group")
     assert (status["cooldown"]["active"], status["cooldown"]["reason"]) == (True, "steam_http_403")
@@ -141,7 +145,7 @@ def test_parked_rows_reenter_after_group_repair_and_resolved_or_expired_rows_dis
     assert [row["appid"] for row in before["parked"]] == [999]
     assert before["summary"]["total_pending"] == 1
 
-    cp["pending_candidates"]["999"]["group_id64"] = worker.group_to_gid(999)
+    cp["pending_candidates"]["999"]["group_id64"] = group_to_gid(999)
     repaired = exporter.build_status(*source, now=after_twitch_window)
     assert [row["appid"] for row in repaired["queue"]] == [999]
     assert repaired["parked"] == []
@@ -189,11 +193,11 @@ def test_export_writes_only_destination_without_requests_or_git(monkeypatch, tmp
         path.write_text(json.dumps(value), encoding="utf-8")
     before = {path: sha256(path.read_bytes()).digest() for path in documents}
     forbidden = Mock(side_effect=AssertionError("Snapshot export must be read-only"))
-    monkeypatch.setattr(worker.requests, "get", forbidden)
-    monkeypatch.setattr(worker.requests, "post", forbidden)
-    monkeypatch.setattr(worker.requests, "Session", forbidden)
-    monkeypatch.setattr(worker.subprocess, "run", forbidden)
-    monkeypatch.setattr(worker, "git_push", forbidden)
+    monkeypatch.setattr(requests, "get", forbidden)
+    monkeypatch.setattr(requests, "post", forbidden)
+    monkeypatch.setattr(requests, "Session", forbidden)
+    monkeypatch.setattr(subprocess, "run", forbidden)
+    monkeypatch.setattr(official_checkpoint, "git_push", forbidden)
     destination = tmp_path / "snapshot.json"
 
     result = exporter.export_status(output=destination, now=NOW)
@@ -212,7 +216,6 @@ def test_export_writes_only_destination_without_requests_or_git(monkeypatch, tmp
 @pytest.mark.parametrize("manual_probe", [False, True])
 def test_batch_reports_last_actual_attempt_without_claiming_current_processing(monkeypatch, tmp_path, manual_probe):
     first, later = known_group(twitch_candidate()), known_group(ordinary_candidate())
-    make_queue = worker.make_queue
     monkeypatch.setenv("GITHUB_RUN_ID", "123456")
     monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
     monkeypatch.setenv("SCHEDULE_TRIGGER_SOURCE", "manual")
@@ -229,7 +232,6 @@ def test_batch_reports_last_actual_attempt_without_claiming_current_processing(m
     assert "current_appid" not in cp["scheduler_batch"]
     assert "current_name" not in cp["scheduler_batch"]
 
-    monkeypatch.setattr(worker, "make_queue", make_queue)
     status = exporter.build_status(*inputs(cp), now=NOW)
     assert status["batch"]["last_appid"] == first["appid"]
     assert status["batch"]["last_name"] == first["name"]

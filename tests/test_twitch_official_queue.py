@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from scripts.twitch_official_queue import (
+from radar_backend.adapters.twitch_intake import (
     is_twitch_queue_candidate, sync_twitch_queue,
 )
 from tests.test_twitch_steam_admission import NOW, proof, row

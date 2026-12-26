@@ -86,18 +86,7 @@
 
 ### 本機執行
 
-```bash
-python -m pip install -r requirements.txt
-python -m scripts.update_steam
-```
-
-預設輸出：`output/steam_upcoming.json`
-
-可調整條件：
-
-```bash
-python -m scripts.update_steam --country TW --days 365 --min-followers 5000
-```
+早期的本機工具 `update_steam.py` 已在 2026-12-27 刪除；現在的每日候選是 `python -m radar_backend.jobs.candidates`。
 
 ### 測試
 

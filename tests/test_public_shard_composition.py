@@ -9,9 +9,6 @@ import pytest
 
 from radar_backend.adapters import public_shards as shards
 from radar_backend.publication import steam as publication
-from scripts import build_public_steam_shards as legacy
-from scripts import steam_adult_exclusions as legacy_adults
-from scripts import twitch_steam_admission as legacy_twitch
 
 
 NOW = datetime(2026, 10, 9, tzinfo=timezone.utc)
@@ -28,17 +25,7 @@ def save(path: Path, value):
     path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
 
 
-def forbid_legacy(monkeypatch):
-    for name in ("load_json", "write_if_changed", "valid_record", "merge_game", "build"):
-        monkeypatch.setattr(legacy, name, Mock(side_effect=AssertionError("Legacy builder forbidden")))
-    for module, names in ((legacy_adults, ("excluded_appids", "is_disallowed")),
-                          (legacy_twitch, ("is_twitch_qualified", "preserve_twitch_admission"))):
-        for name in names:
-            monkeypatch.setattr(module, name, Mock(side_effect=AssertionError("Legacy source shim forbidden")))
-
-
 def test_direct_shards_preserve_history_twitch_and_newer_metadata_with_legacy_forbidden(tmp_path, monkeypatch):
-    forbid_legacy(monkeypatch)
     monkeypatch.setattr(shards, "excluded_appids", lambda: {90})
     frontend, source = tmp_path / "frontend", tmp_path / "source.json"
     data = frontend / "data"
@@ -92,7 +79,6 @@ def test_direct_shards_preserve_history_twitch_and_newer_metadata_with_legacy_fo
 
 @pytest.mark.parametrize("payload", ["broken-json", "{}", '{"games":[]}', "[]"])
 def test_direct_authoritative_validation_finishes_before_any_existing_file_change(tmp_path, monkeypatch, payload):
-    forbid_legacy(monkeypatch)
     frontend, source = tmp_path / "frontend", tmp_path / "source.json"
     retained = frontend / "data/games/7.json"
     save(retained, row(7, "2027-01-01"))
@@ -104,85 +90,7 @@ def test_direct_authoritative_validation_finishes_before_any_existing_file_chang
     assert not (frontend / "data/index.json").exists()
 
 
-def test_legacy_timestamp_skip_uses_current_load_callback_before_json_encoding(tmp_path, monkeypatch):
-    path = tmp_path / "shard.json"
-    path.write_text('{"generated_at":"old","count":1}\n')
-    before = path.read_bytes()
-    calls = []
-    class Loader:
-        def __bool__(self):
-            return False
-        def __call__(self, target, default):
-            calls.append((target, default))
-            return {"generated_at": "old", "count": 1}
-    encoder = Mock(side_effect=AssertionError("Unchanged content must not encode"))
-    monkeypatch.setattr(legacy, "load_json", Loader())
-    monkeypatch.setattr(legacy, "json", SimpleNamespace(dumps=encoder))
-    assert legacy.write_if_changed(path, {"generated_at": "new", "count": 1}) is False
-    assert calls == [(path, {})] and path.read_bytes() == before
-    encoder.assert_not_called()
-
-
-def test_legacy_validity_and_merge_use_current_rules_callbacks_and_field_sets(monkeypatch):
-    parse = Mock(return_value=SimpleNamespace(isoformat=lambda: "2026-11-11"))
-    qualified = Mock(return_value=True)
-    monkeypatch.setattr(legacy, "date", SimpleNamespace(fromisoformat=parse))
-    monkeypatch.setattr(legacy, "is_twitch_qualified", qualified)
-    record = row(7, "2026-11-11", 1)
-    assert legacy.valid_record(record)
-    parse.assert_called_once_with("2026-11-11")
-    qualified.assert_called_once_with(record)
-    events = []
-    for name, label in (("keep_newer_release", "date"), ("preserve_twitch_admission", "twitch"),
-                        ("preserve_player_categories", "categories")):
-        monkeypatch.setattr(legacy, name, lambda old, new, label=label:
-                            (events.append(label), new)[1])
-    def display(game):
-        events.append("display")
-        game["display_name"] = "patched"
-    monkeypatch.setattr(legacy, "add_traditional_display_names", display)
-    monkeypatch.setattr(legacy, "CORE_FIELDS", {"followers", "custom"})
-    monkeypatch.setattr(legacy, "PLAYER_CATEGORY_FIELDS", ("mode",))
-    old = {"appid": 7, "followers": 5000, "custom": "old", "mode": [1], "unknown": {"kept": True}}
-    new = {"appid": "7", "followers": 6000, "custom": "new", "unknown": "ignored"}
-    merged = legacy.merge_game(old, new)
-    assert events == ["date", "twitch", "categories", "display"]
-    assert merged["custom"] == "new" and merged["unknown"] is old["unknown"]
-    assert merged["appid"] == 7 and merged["storage_version"] == 2 and "mode" not in merged
-    assert old["mode"] == [1] and new["appid"] == "7"
-
-
-def test_legacy_build_resolves_runtime_state_qualification_projection_and_clock(tmp_path, monkeypatch):
-    frontend, source = tmp_path / "frontend", tmp_path / "source.json"
-    save(source, {"games": [row(7, "2026-11-11", 1)]})
-    events = []
-    original_read, original_write = legacy.load_json, legacy.write_if_changed
-    monkeypatch.setattr(legacy, "load_json", lambda path, default:
-                        (events.append(("read", path.name)), original_read(path, default))[1])
-    monkeypatch.setattr(legacy, "write_if_changed", lambda path, value:
-                        (events.append(("write", path.name)), original_write(path, value))[1])
-    monkeypatch.setattr(legacy, "excluded_appids", lambda: set())
-    monkeypatch.setattr(legacy, "is_disallowed", lambda row, blocked: False)
-    monkeypatch.setattr(legacy, "is_twitch_qualified", lambda row: True)
-    monkeypatch.setattr(legacy, "valid_record", lambda row: True)
-    monkeypatch.setattr(legacy, "merge_game", lambda old, new: {**new, "unknown": "patched merge"})
-    monkeypatch.setattr(legacy, "add_traditional_display_names", lambda game: game.update(display_name="patched name"))
-    monkeypatch.setattr(legacy, "write_catalog_projection", lambda path, rows, at:
-                        (events.append(("projection", at)), {"catalog_revision": "patched revision"})[1])
-    clock = Mock(return_value=NOW)
-    monkeypatch.setattr(legacy, "datetime", SimpleNamespace(now=clock))
-    result = legacy.build(source, frontend, authoritative_future=True)
-    assert result["games"] == result["upcoming"] == 1
-    clock.assert_called_once_with(legacy.timezone.utc)
-    detail = json.loads((frontend / "data/games/7.json").read_text())
-    assert detail["unknown"] == "patched merge" and detail["display_name"] == "patched name"
-    assert ("projection", NOW.isoformat()) in events
-    assert [event for event in events if event[0] == "write"][-1] == ("write", "index.json")
-    assert json.loads((frontend / "data/index.json").read_text())["catalog_revision"] == "patched revision"
-
-
 def test_direct_build_replays_frozen_taiwan_day_without_reading_a_new_clock(tmp_path, monkeypatch):
-    forbid_legacy(monkeypatch)
     monkeypatch.setattr(shards, "excluded_appids", lambda: set())
     clock = Mock(side_effect=AssertionError("Frozen publication must reuse its clock"))
     monkeypatch.setattr(shards, "datetime", SimpleNamespace(now=clock))

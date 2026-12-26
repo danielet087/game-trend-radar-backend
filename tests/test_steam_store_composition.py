@@ -9,9 +9,6 @@ from radar_backend.adapters import official_catalog, steam_metadata, steam_store
 from radar_backend.adapters.candidate_sources import CandidateSources
 from radar_backend.domain.store_release import parse_store_release_detail
 from radar_backend.state import adult_exclusions
-from scripts import screen_steam_candidates_before_followers as legacy_screen
-from scripts import steam_adult_exclusions as legacy_adult
-from scripts import steam_master_date_gate as legacy_release
 
 
 NOW = datetime(2026, 10, 9, 5, 0, tzinfo=timezone.utc)
@@ -29,20 +26,8 @@ def store_item():
             "content_descriptorids": [1], "basic_info": {"short_description": "Adventure"}}
 
 
-def forbid_legacy(monkeypatch):
-    for module, names in (
-        (legacy_screen, ("fetch_metadata", "build_snapshot", "classify", "is_explicit_sex_game")),
-        (legacy_release, ("parse_store_release_detail", "fetch_store_release_details",
-                          "apply_store_release_detail", "filter_confirmed_master_games")),
-        (legacy_adult, ("excluded_appids", "is_disallowed")),
-    ):
-        for name in names:
-            monkeypatch.setattr(module, name, Mock(side_effect=AssertionError("No legacy Store port")))
-
-
 def test_candidate_default_ports_use_shared_layers_when_legacy_helpers_are_forbidden(monkeypatch):
     sources = CandidateSources()
-    forbid_legacy(monkeypatch)
     items = {101: store_item()}
     fetch = Mock(return_value=items)
     monkeypatch.setattr(steam_metadata, "fetch_metadata", fetch)
@@ -70,7 +55,6 @@ def test_candidate_default_ports_use_shared_layers_when_legacy_helpers_are_forbi
 
 
 def test_official_ports_share_direct_metadata_and_ledger_owners(monkeypatch):
-    forbid_legacy(monkeypatch)
     fetch = Mock(return_value={101: store_item()})
     ledger = Mock(return_value=set())
     monkeypatch.setattr(steam_metadata, "fetch_metadata", fetch)

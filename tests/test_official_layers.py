@@ -19,17 +19,8 @@ from radar_backend.domain import official_queue as domain
 from radar_backend.jobs import official_followers as job
 from radar_backend.state import official_followers as state
 from radar_backend.state import official_checkpoint as checkpoint_state
-from scripts import steam_official_followers as compatibility
 
 NOW = datetime(2026, 10, 8, 11, tzinfo=timezone.utc)
-
-
-def test_hourly_and_growth_compatibility_exports_are_single_class_objects():
-    assert compatibility.OfficialFollowerClient is adapter.OfficialFollowerClient
-    assert compatibility.OfficialFollowerCache is state.OfficialFollowerCache
-    assert compatibility.CooldownStore is state.CooldownStore
-    assert compatibility.OfficialObservation is domain.OfficialObservation
-    assert compatibility.FollowerOutcome is domain.FollowerOutcome
 
 
 def test_domain_queue_rotates_injected_twitch_admissions_without_io():
@@ -178,15 +169,10 @@ def test_hourly_cli_defaults_reserve_a_bounded_45_minute_collection(monkeypatch)
     assert (args.max_requests, args.interval, args.max_seconds) == (90, 30.0, 2700)
 
 
-@pytest.mark.parametrize("entry", [
-    ["scripts/experiment_official_daily_catchup_250.py"],
-    ["-m", "scripts.experiment_official_daily_catchup_250"],
-    ["-m", "radar_backend.jobs.official_followers"],
-])
-def test_historical_cli_help_keeps_both_entry_forms(entry):
+def test_job_cli_help_starts_without_collecting():
     repository = Path(__file__).resolve().parents[1]
     result = subprocess.run(
-        [sys.executable, *entry, "--help"], cwd=repository,
+        [sys.executable, "-m", "radar_backend.jobs.official_followers", "--help"], cwd=repository,
         capture_output=True, text=True, timeout=15,
     )
     assert result.returncode == 0, result.stderr

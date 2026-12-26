@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from scripts.import_twitch_steam_discoveries import (
+from radar_backend.adapters.twitch_intake import (
     APPDETAILS, STORE_BROWSE, RateLimited, apply_batch, collect, request,
 )
 from tests.test_twitch_steam_admission import (

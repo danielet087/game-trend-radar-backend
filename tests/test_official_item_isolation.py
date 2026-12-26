@@ -3,8 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from radar_backend.domain.official_queue import group_to_gid
 from tests.test_unified_twitch_followers import (
-    known_group, ordinary_candidate, run_worker, worker, xml_response,
+    known_group, ordinary_candidate, run_worker, xml_response,
 )
 
 
@@ -12,11 +13,11 @@ from tests.test_unified_twitch_followers import (
 def test_individual_group_failure_keeps_evidence_and_collects_next_game(
         monkeypatch, tmp_path, failure):
     queue = [known_group(ordinary_candidate(aid)) for aid in (124, 125)]
-    failed = (xml_response(6000, worker.group_to_gid(999)) if failure == "mismatch"
+    failed = (xml_response(6000, group_to_gid(999)) if failure == "mismatch"
               else SimpleNamespace(status_code=failure, headers={}))
     cp, report, client, *_ = run_worker(
         monkeypatch, tmp_path, queue,
-        [failed, xml_response(0, worker.group_to_gid(125))],
+        [failed, xml_response(0, group_to_gid(125))],
     )
     assert client.get.call_count == 2
     assert "124" not in cp["official_results"]
@@ -79,7 +80,7 @@ def test_pacing_cannot_start_another_request_after_collection_budget(monkeypatch
     monkeypatch.setattr("radar_backend.jobs.official_followers.run_official_batch", bounded)
     queue = [known_group(ordinary_candidate(aid)) for aid in (124, 125)]
     cp, report, client, *_ = run_worker(
-        monkeypatch, tmp_path, queue, [xml_response(0, worker.group_to_gid(124))],
+        monkeypatch, tmp_path, queue, [xml_response(0, group_to_gid(124))],
     )
     assert client.get.call_count == 1
     assert report["stop_reason"] == "hour_time_budget"

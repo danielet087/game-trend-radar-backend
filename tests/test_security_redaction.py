@@ -2,7 +2,7 @@
 from datetime import date
 import pytest
 import requests
-from scripts.steam_candidate_pipeline import query_one_day
+from radar_backend.adapters.candidate_sources import query_one_day
 
 
 def test_steam_query_sanitizes_http_error_containing_api_key():
@@ -29,9 +29,8 @@ def test_steam_query_sanitizes_http_error_containing_api_key():
     assert "key=" not in str(error.value)
 
 
-def test_steam_query_sanitizes_transport_exception_containing_api_key(monkeypatch):
+def test_steam_query_sanitizes_transport_exception_containing_api_key():
     secret = "steam-api-key-test-value"
-    monkeypatch.setattr("time.sleep", lambda _seconds: None)
 
     class Session:
         calls = 0
@@ -42,7 +41,7 @@ def test_steam_query_sanitizes_transport_exception_containing_api_key(monkeypatc
 
     session = Session()
     with pytest.raises(RuntimeError) as error:
-        query_one_day(session, secret, date(2026, 9, 22))
+        query_one_day(session, secret, date(2026, 9, 22), sleep=lambda _seconds: None)
     # Network errors are retried (and waited out as a possible outage) first.
     assert session.calls > 1
     assert "temporary network failure" in str(error.value)

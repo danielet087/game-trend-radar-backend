@@ -2,7 +2,6 @@
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
-import re
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -12,7 +11,6 @@ import requests
 from radar_backend.adapters import steam_metadata as transport
 from radar_backend.application import candidate_screening as application
 from radar_backend.domain import candidate_screening as domain
-from scripts import screen_steam_candidates_before_followers as legacy
 
 
 NOW = datetime(2026, 10, 9, 5, 0, tzinfo=timezone.utc)
@@ -377,61 +375,6 @@ def test_zero_batch_size_keeps_range_value_error():
     with pytest.raises(ValueError, match="range.*must not be zero"):
         transport.fetch_metadata(session, [], batch_size=0, sleep=Mock(), monotonic=Mock())
     session.get.assert_not_called()
-
-
-def test_legacy_fetch_uses_current_time_log_requests_and_url(monkeypatch):
-    class CustomRequestError(Exception):
-        pass
-
-    session, sleep, logger = Mock(), Mock(), Mock()
-    session.get.side_effect = [CustomRequestError("legacy exception port"), response({})]
-    monkeypatch.setattr(legacy, "time", SimpleNamespace(sleep=sleep, monotonic=lambda: 0))
-    monkeypatch.setattr(legacy, "LOG", logger)
-    monkeypatch.setattr(legacy, "requests", SimpleNamespace(RequestException=CustomRequestError))
-    monkeypatch.setattr(legacy, "STORE_BROWSE_URL", "https://offline.invalid/store")
-    assert legacy.fetch_metadata(session, [1]) == {}
-    assert session.get.call_count == 2
-    assert session.get.call_args.args == ("https://offline.invalid/store",)
-    assert [call.args[0] for call in sleep.call_args_list] == [1.5, 5, 1.5]
-    assert logger.warning.call_count == 1
-
-
-def test_legacy_classifier_and_snapshot_use_current_predicate_ledger_classifier_and_datetime(monkeypatch):
-    observed = []
-    predicate = Mock(return_value=True)
-    monkeypatch.setattr(legacy, "is_explicit_sex_game", predicate)
-    assert legacy.classify(game(), metadata()) == (None, "sexual_content")
-    predicate.assert_called_once()
-
-    def classify(existing, item):
-        observed.append("patched classifier")
-        return {"appid": existing["appid"], "custom": True}, "custom"
-
-    def exclusions():
-        observed.append("patched ledger")
-        return set()
-
-    def now(tz):
-        observed.append(("patched clock", tz))
-        return NOW
-
-    monkeypatch.setattr(legacy, "classify", classify)
-    monkeypatch.setattr(legacy, "excluded_appids", exclusions)
-    monkeypatch.setattr(legacy, "datetime", SimpleNamespace(now=now))
-    snapshot = legacy.build_snapshot({"games": [game()]}, {})
-    assert observed == ["patched ledger", "patched classifier", ("patched clock", timezone.utc)]
-    assert snapshot["games"] == [{"appid": 1, "custom": True}]
-    assert snapshot["reasons"] == {"custom": 1}
-    assert snapshot["screened_at"] == NOW.isoformat()
-
-
-def test_legacy_explicit_predicate_reads_current_public_constants(monkeypatch):
-    monkeypatch.setattr(legacy, "SEXUAL_CONTENT_IDS", frozenset({99}))
-    assert legacy.is_explicit_sex_game(metadata(ids=[99])) is True
-    assert legacy.is_explicit_sex_game(metadata(ids=[3])) is False
-    monkeypatch.setattr(legacy, "EXPLICIT_DESC", re.compile("patched phrase"))
-    assert legacy.is_explicit_sex_game(metadata(tags=[12095, 6650], description="patched phrase")) is True
-    assert legacy.is_explicit_sex_game(metadata(tags=[12095, 6650], description="NSFW")) is False
 
 
 def test_contextual_descriptor_gets_current_official_purpose_before_screening():

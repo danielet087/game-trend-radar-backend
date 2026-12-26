@@ -13,7 +13,6 @@ from radar_backend.application.growth_daily import collect_daily_observations
 from radar_backend.domain.official_queue import GROUP_BASE, TAIPEI
 from radar_backend.jobs.growth import main, collect
 from radar_backend.state.official_followers import CooldownStore, OfficialFollowerCache
-from scripts import collect_public_growth as scripts_growth
 from tests.backend_database import holding_checkpoint
 
 
@@ -217,18 +216,14 @@ def test_deadline_expiring_between_two_clock_reads_resumes_collection():
     assert client.calls[0][1] >= deadline
 
 
-@pytest.mark.parametrize('entry', [['-m', 'scripts.collect_public_growth'],
-                                  ['scripts/collect_public_growth.py'],
-                                  ['-m', 'radar_backend.jobs.growth']])
-def test_every_entry_point_starts(entry):
-    done = subprocess.run([sys.executable, *entry, '--help'], cwd=Path(__file__).resolve().parents[1],
+def test_job_entry_point_starts():
+    done = subprocess.run([sys.executable, '-m', 'radar_backend.jobs.growth', '--help'], cwd=Path(__file__).resolve().parents[1],
                           capture_output=True, text=True, timeout=30)
     assert done.returncode == 0, done.stderr
     assert '--wait-for-cooldown' in done.stdout
 
 
-@pytest.mark.parametrize('entry', [scripts_growth.main, main])
-def test_actual_workflow_cli_forwards_new_budgets_and_reuses_real_cached_points(tmp_path, monkeypatch, entry):
+def test_actual_workflow_cli_forwards_new_budgets_and_reuses_real_cached_points(tmp_path, monkeypatch):
     clock = Clock(datetime.now(timezone.utc))
     rows, checkpoint = inputs(clock, count=138, cached=138)
     for row in rows:
@@ -246,7 +241,7 @@ def test_actual_workflow_cli_forwards_new_budgets_and_reuses_real_cached_points(
                '--legacy-checkpoint', absent, '--group-state', absent,
                '--original-checkpoint', absent, '--max-requests', '250',
                '--max-seconds', '9000', '--wait-for-cooldown', '--max-cooldown-wait', '3600'])
-    entry()
+    main()
     report = json.loads(output.read_text())
     assert report['reused'] == 138 and report['requests'] == 0
     assert report['collection_complete'] and report['max_seconds'] == 9000

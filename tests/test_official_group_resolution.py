@@ -8,7 +8,7 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from scripts import resolve_official_group_ids as resolver
+from radar_backend.adapters import official_groups as resolver
 
 
 NOW = datetime(2026, 10, 3, 10, 40, tzinfo=timezone.utc)
@@ -459,6 +459,7 @@ def test_apply_cli_keeps_new_daily_rows_from_fresh_projection(monkeypatch, tmp_p
     from tests.test_unified_twitch_followers import (
         checkpoint as formal_checkpoint, current_daily, queue_inputs,
     )
+    from radar_backend.jobs import resolve_official_groups
     worker = resolver.worker
     cp = formal_checkpoint()
     frozen, legacy, groups = queue_inputs()
@@ -488,7 +489,7 @@ def test_apply_cli_keeps_new_daily_rows_from_fresh_projection(monkeypatch, tmp_p
     monkeypatch.setattr(worker, "save", lambda path, value: written.update({path: deepcopy(value)}))
     monkeypatch.setattr(sys, "argv", ["resolve", "--phase", "apply", "--batch", str(batch_path)])
 
-    resolver.main()
+    resolve_official_groups.main()
 
     assert set(written) == {worker.CHECKPOINT}
     merged = written[worker.CHECKPOINT]

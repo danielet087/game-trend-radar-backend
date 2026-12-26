@@ -10,12 +10,12 @@ import sys
 import pytest
 
 from radar_backend.application.growth import collect_observations
-from radar_backend.domain.growth import eligible, growth_collection_complete, latest_measurement
+from radar_backend.domain.growth import growth_collection_complete, latest_measurement
 from radar_backend.domain.official_queue import GROUP_BASE
 from radar_backend.publication.growth import stamp_growth_publication
 from radar_backend.state.growth import GrowthProgressWriter
 from radar_backend.state.official_followers import CooldownStore, OfficialFollowerCache
-from scripts import collect_public_growth as legacy
+from radar_backend.jobs.growth import collect
 from tests.backend_database import holding_checkpoint
 
 NOW = datetime(2026, 10, 8, 12, tzinfo=timezone.utc)
@@ -115,16 +115,16 @@ def test_progress_writer_saves_checkpoint_before_public_report(tmp_path, monkeyp
                      "checkpoint.json", "growth-database-pending.json"]
 
 
-def test_legacy_collect_forwards_the_old_client_patch_point(tmp_path, monkeypatch):
+def test_job_collects_with_an_injected_client(tmp_path, monkeypatch):
     import json
     (tmp_path / "catalog.json").write_text(json.dumps({"count": 1, "games": [row(1)]}))
     checkpoint = tmp_path / "checkpoint.json"
     checkpoint.write_text(json.dumps(context(1)[0]))
     holding_checkpoint(checkpoint).install(monkeypatch)
     source = Source()
-    monkeypatch.setattr(legacy, "OfficialFollowerClient", lambda **kwargs: source)
-    result = legacy.collect(tmp_path, tmp_path / "report.json", checkpoint_path=checkpoint,
-                            now=NOW, session=SimpleNamespace(headers={}))
+    result = collect(tmp_path, tmp_path / "report.json", checkpoint_path=checkpoint,
+                     client_factory=lambda **kwargs: source,
+                     now=NOW, session=SimpleNamespace(headers={}))
     assert source.groups == [str(GROUP_BASE + 1)]
     assert result["collection_complete"]
     assert not result["job_result"]["successful"]
@@ -136,7 +136,6 @@ def test_growth_policies_reject_other_sources_and_future_evidence():
     other = {"at": "2026-10-08T11:00:00Z", "followers": 7000, "source": "SteamDB"}
     future = {"at": "2026-10-08T13:00:00Z", "followers": 9000}
     assert latest_measurement(row(1), {"history": [other, future]}, None, NOW) is None
-    assert legacy.eligible is eligible
 
 
 def test_new_layers_have_no_reverse_imports_from_scripts():
@@ -155,8 +154,6 @@ def test_new_layers_have_no_reverse_imports_from_scripts():
 
 
 @pytest.mark.parametrize("args", [
-    ["scripts/collect_public_growth.py", "--help"],
-    ["-m", "scripts.collect_public_growth", "--help"],
     ["scripts/persist_growth_checkpoint.py", "--help"],
     ["-m", "scripts.persist_growth_checkpoint", "--help"],
     ["-m", "radar_backend.jobs.growth", "--help"],

@@ -1,7 +1,7 @@
 """Offline tests: never manufacture Chinese names, never change candidate criteria."""
 from copy import deepcopy
 
-from scripts.steam_localized_titles import actual_zh_tw_title, enrich_tw_names
+from radar_backend.adapters.steam_localized_titles import actual_zh_tw_title, enrich_tw_names
 
 
 def test_real_store_tw_title_and_bilingual_title():
@@ -49,7 +49,7 @@ def test_keep_previous_reviewed_chinese_title_if_store_falls_back_to_english():
 
 
 def test_official_simplified_marketing_title_has_separate_traditional_display():
-    from scripts.steam_localized_titles import add_traditional_display_names
+    from radar_backend.adapters.steam_localized_titles import add_traditional_display_names
     game = {
         "appid": 4019220,
         "name_en": "Dressmaker",
@@ -67,7 +67,7 @@ def test_official_simplified_marketing_title_has_separate_traditional_display():
 
 
 def test_display_name_prefers_tw_then_converted_cn_then_en():
-    from scripts.steam_localized_titles import add_traditional_display_names
+    from radar_backend.adapters.steam_localized_titles import add_traditional_display_names
     both = {
         "appid": 1, "name_en": "English", "name_zh_tw": "繁體正式名稱",
         "name_zh_cn": "简体备用名称",

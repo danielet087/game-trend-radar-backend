@@ -6,7 +6,7 @@ import pytest
 
 from radar_backend.domain.official_queue import make_queue
 from radar_backend.jobs import official_followers as job
-from scripts.twitch_official_queue import is_twitch_queue_candidate, sync_twitch_queue
+from radar_backend.adapters.twitch_intake import is_twitch_queue_candidate, sync_twitch_queue
 from tests.test_twitch_steam_admission import NOW, row
 
 

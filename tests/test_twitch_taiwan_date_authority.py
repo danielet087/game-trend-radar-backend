@@ -11,12 +11,13 @@ import json
 
 import pytest
 
-from scripts.build_public_steam_shards import build, merge_game, valid_record
-from scripts.import_twitch_steam_discoveries import build_candidate, follower_candidate
-from scripts.steam_master_date_gate import (
-    apply_store_release_detail, filter_confirmed_master_games, parse_store_release_detail,
+from radar_backend.adapters.public_shards import build, merge_game, valid_record
+from radar_backend.adapters.twitch_intake import build_candidate, follower_candidate
+from radar_backend.adapters.steam_store import (
+    apply_store_release_detail, filter_confirmed_master_games,
 )
-from scripts.twitch_official_queue import is_twitch_queue_candidate
+from radar_backend.adapters.twitch_intake import is_twitch_queue_candidate
+from radar_backend.domain.store_release import parse_store_release_detail
 from radar_backend.publication.activity_origins import catalog_activity_origins
 from radar_core.domain.twitch_admission import STEAM_RELEASE_TIME_TAIPEI, taipei_release_day
 from scripts.twitch_steam_admission import (

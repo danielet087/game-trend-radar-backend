@@ -1,13 +1,16 @@
 """Behavior checks for Twitch priority in the existing official-count worker."""
 from copy import deepcopy
+from dataclasses import replace
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
-from scripts import experiment_official_daily_catchup_250 as worker
-from scripts.twitch_official_queue import is_twitch_queue_candidate
+from radar_backend.adapters import official_catalog, queue_inputs as worker, steam_store
+from radar_backend.adapters.twitch_intake import is_twitch_queue_candidate
+from radar_backend.domain.official_queue import GROUP_BASE, group_to_gid
+from radar_backend.jobs import official_followers as job
 from tests.test_twitch_steam_admission import NOW, row
 
 
@@ -42,7 +45,7 @@ def ordinary_candidate(appid=124):
 
 
 def checkpoint(pending=()):
-    return {"version": 1, "cohort": worker.COHORT,
+    return {"version": 1, "cohort": job.default_paths().cohort,
             "pending_candidates": {str(item["appid"]): deepcopy(item) for item in pending},
             "official_results": {}, "attempt_events": [],
             "next_request_after_taipei": None, "rate_limit_count": 0}
@@ -144,7 +147,7 @@ def xml_response(count, gid="103582791429521531"):
 
 def known_group(candidate):
     candidate = deepcopy(candidate)
-    candidate["group_id64"] = worker.group_to_gid(candidate["appid"])
+    candidate["group_id64"] = group_to_gid(candidate["appid"])
     return candidate
 
 
@@ -165,8 +168,7 @@ def run_worker(monkeypatch, tmp_path, queue, responses, *, cooldown=None, max_re
     master_path = tmp_path / "master.json"
     cp_path.touch()
     master_path.touch()
-    monkeypatch.setattr(worker, "CHECKPOINT", cp_path)
-    monkeypatch.setattr(worker, "MASTER", master_path)
+    paths = replace(job.default_paths(), checkpoint=cp_path, master=master_path)
     master = {"games": []}
     documents = {
         worker.FROZEN / "source_queue.json": [],
@@ -181,33 +183,32 @@ def run_worker(monkeypatch, tmp_path, queue, responses, *, cooldown=None, max_re
     monkeypatch.setattr(worker, "read", lambda path: deepcopy(saved[path] if path in saved else documents[path]))
     monkeypatch.setattr(worker, "save", lambda path, data: saved.__setitem__(path, deepcopy(data)))
     slept = [0.0]
-    monkeypatch.setattr(worker, "clock", lambda: (NOW + timedelta(seconds=slept[0])).astimezone(worker.TZ))
-    monkeypatch.setattr(worker.time, "monotonic", lambda: 100.0)
+    clock = lambda: (NOW + timedelta(seconds=slept[0])).astimezone(worker.TZ)
     # Optionally let sleeping move the wall clock, as a real wait would.
     sleep = Mock(side_effect=(lambda seconds: slept.__setitem__(0, slept[0] + seconds)) if advancing_clock else None)
-    monkeypatch.setattr(worker.time, "sleep", sleep)
-    monkeypatch.setattr(worker, "git_push", Mock(return_value=True))
-    monkeypatch.setattr(worker, "begin_persistence", Mock())
-    monkeypatch.setattr(worker, "make_queue", lambda *args: (deepcopy(queue), {
-        "status": "current_day_prefilter_complete", "added_from_daily": 0,
-        "twitch_priority_pending": sum(item["queue_source"] == "twitch_steam_discovery"
-                                       for item in queue),
-    }))
-    monkeypatch.setattr(worker, "reverify_pending_store_dates", Mock(return_value=0))
-    monkeypatch.setattr(worker, "retry_pending_content_dispatches", Mock(return_value=0))
     verify = Mock(return_value=True)
     upsert = Mock()
     dispatch = Mock(return_value="dispatched")
-    monkeypatch.setattr(worker, "verify_store_date_for_result", verify)
-    monkeypatch.setattr(worker, "upsert_qualified_master", upsert)
-    monkeypatch.setattr(worker, "dispatch_content_event", dispatch)
     client = SimpleNamespace(headers={}, get=Mock(side_effect=responses))
-    monkeypatch.setattr(worker.requests, "Session", lambda: client)
-    monkeypatch.setattr("sys.argv", ["followers", "--max-requests", str(max_requests), *extra_args])
+    # The production services, with every outside port replaced.
+    services = replace(
+        job.default_services(paths), read=worker.read, save=worker.save, clock=clock,
+        monotonic=lambda: 100.0, sleep=sleep, session_factory=lambda: client,
+        make_queue=lambda *args: (deepcopy(queue), {
+            "status": "current_day_prefilter_complete", "added_from_daily": 0,
+            "twitch_priority_pending": sum(item["queue_source"] == "twitch_steam_discovery"
+                                           for item in queue),
+        }),
+        git_push=Mock(return_value=True), begin_persistence=Mock(),
+        reverify_pending_store_dates=Mock(return_value=0),
+        retry_pending_content_dispatches=Mock(return_value=0),
+        verify_store_date_for_result=verify, upsert_qualified_master=upsert,
+        dispatch_content_event=dispatch,
+    )
+    job.run_job(paths=paths, services=services,
+                argv=["--max-requests", str(max_requests), *extra_args])
 
-    worker.main()
-
-    return saved[cp_path], saved[worker.OUT / "report.json"], client, verify, upsert, dispatch, sleep
+    return saved[cp_path], saved[paths.output / "report.json"], client, verify, upsert, dispatch, sleep
 
 
 @pytest.mark.parametrize("followers", [0, 120, 5000])
@@ -233,7 +234,7 @@ def test_twitch_official_success_keeps_evidence_for_shared_importer_at_any_count
 def test_ordinary_qualified_game_keeps_existing_store_gate_and_dispatch(monkeypatch, tmp_path):
     cp, report, client, verify, upsert, dispatch, _ = run_worker(
         monkeypatch, tmp_path, [known_group(ordinary_candidate())],
-        [xml_response(6000, worker.group_to_gid(124))])
+        [xml_response(6000, group_to_gid(124))])
 
     assert cp["official_results"]["124"]["official_followers"] == 6000
     assert report["official_new_this_run"] == 1
@@ -274,13 +275,13 @@ def test_next_run_leaves_saved_high_follower_twitch_results_to_shared_importer(m
     network = Mock(side_effect=AssertionError("Twitch results use the shared importer"))
     upsert = Mock()
     dispatch = Mock()
-    monkeypatch.setattr(worker.requests, "Session", network)
-    monkeypatch.setattr(worker, "fetch_store_release_details", network)
-    monkeypatch.setattr(worker, "upsert_qualified_master", upsert)
-    monkeypatch.setattr(worker, "dispatch_content_event", dispatch)
+    monkeypatch.setattr(official_catalog.requests, "Session", network)
+    monkeypatch.setattr(steam_store, "fetch_store_release_details", network)
+    monkeypatch.setattr(official_catalog, "upsert_qualified_master", upsert)
+    monkeypatch.setattr(official_catalog, "dispatch_content_event", dispatch)
 
-    assert worker.reverify_pending_store_dates(cp, {"games": []}) == 0
-    assert worker.retry_pending_content_dispatches(cp) == 0
+    assert official_catalog.reverify_pending_store_dates(cp, {"games": []}) == 0
+    assert official_catalog.retry_pending_content_dispatches(cp) == 0
     assert cp == original
     network.assert_not_called()
     upsert.assert_not_called()
@@ -294,7 +295,7 @@ def test_shared_loop_stops_after_first_429_and_preserves_all_pending_work(monkey
         monkeypatch, tmp_path, [first, later], [response])
 
     assert client.get.call_count == 1
-    assert f"gid/{worker.group_to_gid(123)}/" in client.get.call_args.args[0]
+    assert f"gid/{group_to_gid(123)}/" in client.get.call_args.args[0]
     assert cp["official_results"] == {}
     assert set(cp["pending_candidates"]) == {"123", "124"}
     assert cp["next_request_after_taipei"] == "2026-10-03T03:00:00+08:00"
@@ -340,10 +341,10 @@ def test_a_cooldown_ending_within_three_minutes_is_waited_out(monkeypatch, tmp_p
 def test_priority_and_normal_share_request_budget_and_pacing(monkeypatch, tmp_path):
     cp, report, client, _, _, _, sleep = run_worker(
         monkeypatch, tmp_path, [known_group(twitch_candidate()), known_group(ordinary_candidate()), known_group(ordinary_candidate(125))],
-        [xml_response(30), xml_response(100, worker.group_to_gid(124))], max_requests=2)
+        [xml_response(30), xml_response(100, group_to_gid(124))], max_requests=2)
 
     assert [call.args[0].split("/gid/")[1].split("/")[0]
-            for call in client.get.call_args_list] == [worker.group_to_gid(123), worker.group_to_gid(124)]
+            for call in client.get.call_args_list] == [group_to_gid(123), group_to_gid(124)]
     assert set(cp["official_results"]) == {"123", "124"}
     assert report["requests_this_run"] == 2
     assert report["remaining_queue"] == 1
@@ -353,7 +354,7 @@ def test_priority_and_normal_share_request_budget_and_pacing(monkeypatch, tmp_pa
 def test_unknown_priority_id_waits_for_resolution_without_blocking_known_normal(monkeypatch, tmp_path):
     unknown, ready = twitch_candidate(), known_group(ordinary_candidate())
     cp, report, client, *_ = run_worker(
-        monkeypatch, tmp_path, [unknown, ready], [xml_response(20, worker.group_to_gid(124))])
+        monkeypatch, tmp_path, [unknown, ready], [xml_response(20, group_to_gid(124))])
     assert client.get.call_count == 1
     assert f"/gid/{ready['group_id64']}/" in client.get.call_args.args[0]
     assert cp["pending_candidates"]["123"]["group_id64"] is None
@@ -362,7 +363,7 @@ def test_unknown_priority_id_waits_for_resolution_without_blocking_known_normal(
     assert [event["appid"] for event in cp["attempt_events"]] == [124]
 
 
-@pytest.mark.parametrize("gid", [None, True, "76561198000000001", worker.GROUP_BASE])
+@pytest.mark.parametrize("gid", [None, True, "76561198000000001", GROUP_BASE])
 def test_unknown_or_invalid_group_never_uses_community_fallback(monkeypatch, tmp_path, gid):
     candidate = twitch_candidate()
     candidate["group_id64"] = gid

@@ -50,7 +50,7 @@ Community 一回 429，官方 worker 和成長追蹤都停到隔天 03:00（`Ret
 
 ### 排程與佇列狀態快照
 
-`python -m scripts.export_scheduler_queue_status` 只讀正式來源並產生 `data/scheduler_queue_status.json`，不發任何查詢、不消耗佇列、不改 checkpoint 或快取。剩餘數量與排序沿用官方 collector 的 `make_queue()`：已有新鮮數值者剔除，到期回查者重新列入，Twitch 保留優先輪替，缺少群組 ID 且 XML 回傳 HTML 者另列暫停。JSON 同時保留官方請求時間軸、來源更新時間、今日官方佇列成功／429 次數、冷卻與下一個可嘗試的排程時段；時段只代表機會，不保證觸發或查詢成功。昨日初篩不能標成今日完成。
+發布流程（`jobs/publish_steam.py`）會呼叫 `adapters/scheduler_status.py`，只讀正式來源並產生 `data/scheduler_queue_status.json`，不發任何查詢、不消耗佇列、不改 checkpoint 或快取。剩餘數量與排序沿用官方 collector 的 `make_queue()`：已有新鮮數值者剔除，到期回查者重新列入，Twitch 保留優先輪替，缺少群組 ID 且 XML 回傳 HTML 者另列暫停。JSON 同時保留官方請求時間軸、來源更新時間、今日官方佇列成功／429 次數、冷卻與下一個可嘗試的排程時段；時段只代表機會，不保證觸發或查詢成功。昨日初篩不能標成今日完成。
 
 狀態隨既有 hourly 工作的 Twitch 準備／收錄、每 10 筆成功或中斷 checkpoint，以及每日 discovery 重建／結束儲存；沒有新增 Cron 或 Steam 查詢。新的 batch／attempt 會記錄執行 ID，舊資料沒有 ID 時不臆造連結。`generated_at` 是狀態快照產生時間，來源各自的時間列於 `source`。前端須搭配 GitHub Actions 真實狀態判斷被取消或強制中斷的執行，不能將舊 `active` 快照當成仍在查詢。若每日與 hourly 同時寫快照，僅快照衝突可從合併後來源重新產生；checkpoint／主清單衝突仍停下，不能為了顯示狀態覆蓋進度。
 
@@ -67,7 +67,7 @@ Community 一回 429，官方 worker 和成長追蹤都停到隔天 03:00（`Ret
 | 公開 `catalog.json`、月份檔、清單檔、舊格式檔 | 同次發布產生 | 同一份資料的各種讀取格式 |
 | 公開 `content_refresh_status.json` | 內容後端 | 補齊完成數、待補欄位、失敗與重試時間 |
 
-主後端的 `scripts/public_catalog.py` 與內容後端的同名模組定義相同前端投影。新增前端欄位時需同步兩份投影契約，避免其中一個發布器漏欄位。
+主後端的 `radar_backend/adapters/public_catalog.py` 與內容後端的同名模組定義相同前端投影。新增前端欄位時需同步兩份投影契約，避免其中一個發布器漏欄位。
 
 ## 發布保護
 

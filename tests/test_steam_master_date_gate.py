@@ -4,11 +4,11 @@ from unittest.mock import patch
 
 import pytest
 
-from scripts.steam_master_date_gate import (
+from radar_backend.adapters.steam_store import (
     apply_store_release_detail,
     filter_confirmed_master_games,
-    parse_store_release_detail,
 )
+from radar_backend.domain.store_release import parse_store_release_detail
 
 TODAY = date(2026, 9, 25)
 
@@ -70,7 +70,7 @@ def test_released_store_confirmed_history_stays_without_rolling_candidate():
 
 def test_blocked_adult_and_subthreshold_titles_are_not_qualified():
     rows = [game(1, "2026-10-14"), game(2, "2026-10-15", followers=4000)]
-    with patch("scripts.steam_master_date_gate.excluded_appids", return_value={1}):
+    with patch("radar_backend.adapters.steam_store.excluded_appids", return_value={1}):
         assert filter_confirmed_master_games(
             rows, [eligible(1, "2026-10-14"), eligible(2, "2026-10-15")],
             today=TODAY,

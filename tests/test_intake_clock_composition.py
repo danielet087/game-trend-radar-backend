@@ -9,7 +9,7 @@ import pytest
 
 from radar_backend.adapters import twitch_intake as canonical
 from radar_backend.application import twitch_intake as application
-from scripts import import_twitch_steam_discoveries as legacy
+from radar_backend.adapters import twitch_intake as legacy
 
 
 NOW = datetime(2026, 10, 9, 15, 59, 59, tzinfo=timezone.utc)

@@ -7,10 +7,10 @@ from unittest.mock import Mock
 import pytest
 
 from radar_backend.adapters import official_groups, queue_inputs as canonical_queue
-from radar_backend.domain.official_queue import latest_official_observations
+from radar_backend.domain.official_queue import group_to_gid, latest_official_observations
 from tests.test_unified_twitch_followers import (
     NOW, checkpoint, current_daily, known_group, ordinary_candidate,
-    queue_inputs, run_worker, worker, xml_response, zh_tw_active,
+    queue_inputs, run_worker, xml_response, zh_tw_active,
 )
 
 
@@ -152,14 +152,14 @@ def test_first_verification_keeps_priority_over_periodic_rechecks():
 
 def test_known_official_group_survives_missing_current_prefilter_mapping():
     queue, _, _ = projected(amend=lambda cp, eligible, pre: pre["games"]["124"].update(group_short_id=None))
-    assert queue[0]["group_id64"] == worker.group_to_gid(124)
+    assert queue[0]["group_id64"] == group_to_gid(124)
 
 
 def test_new_group_identity_does_not_reuse_recent_count_for_old_group():
     queue, _, _ = projected(result=observation(age=0),
         amend=lambda cp, eligible, pre: pre["games"]["124"].update(group_short_id=999))
     assert [row["appid"] for row in queue] == [124]
-    assert queue[0]["group_id64"] == worker.group_to_gid(999)
+    assert queue[0]["group_id64"] == group_to_gid(999)
 
 
 def test_due_recheck_with_missing_group_can_still_resolve_despite_old_count():
@@ -169,19 +169,19 @@ def test_due_recheck_with_missing_group_can_still_resolve_despite_old_count():
         amend=lambda cp, eligible, pre: pre["games"]["124"].update(group_short_id=None))
     assert official_groups.completed(cp, "124") is False
     client = SimpleNamespace(headers={}, get=Mock(return_value=SimpleNamespace(
-        status_code=200, json=lambda: {"response": {"success": 1, "steamid": worker.group_to_gid(124)}})))
+        status_code=200, json=lambda: {"response": {"success": 1, "steamid": group_to_gid(124)}})))
     batch = official_groups.collect(cp, queue, api_key="test-key", now=NOW,
         session=client, monotonic=lambda: 100, sleep=lambda seconds: None)
     assert batch["requests_this_run"] == 1
     merged = official_groups.apply_batch(cp, batch, eligible_appids=[124])
-    assert merged["pending_candidates"]["124"]["group_id64"] == worker.group_to_gid(124)
+    assert merged["pending_candidates"]["124"]["group_id64"] == group_to_gid(124)
     assert merged["official_results"] == cp["official_results"]
 
 
 def test_successful_recheck_crosses_threshold_and_runs_existing_publication_gates(monkeypatch, tmp_path):
     queue, _, cp = projected()
     saved, report, client, verify, upsert, dispatch, _ = run_worker(
-        monkeypatch, tmp_path, queue, [xml_response(5200, worker.group_to_gid(124))],
+        monkeypatch, tmp_path, queue, [xml_response(5200, group_to_gid(124))],
         initial_checkpoint=cp)
     assert client.get.call_count == 1
     assert report["remaining_queue"] == 0

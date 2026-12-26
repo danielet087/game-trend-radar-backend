@@ -1,7 +1,6 @@
 """Direct date/title composition and historical call-time compatibility."""
 from copy import deepcopy
 from datetime import date
-import re
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -11,8 +10,6 @@ from radar_backend.adapters import steam_localized_titles as titles
 from radar_backend.adapters import steam_release_timestamps as timestamps
 from radar_backend.adapters.candidate_sources import CandidateSources
 from radar_backend.domain.release_window import ReleaseWindow
-from scripts import steam_localized_titles as legacy_titles
-from scripts import steam_release_dates as legacy_dates
 
 
 STAMP = 1790096100
@@ -32,8 +29,6 @@ class Session:
 
 
 def test_canonical_scheduled_dates_work_when_legacy_helpers_are_forbidden(monkeypatch):
-    for name in ("fetch_store_browse_releases", "resolve_release_date", "resolved_store_date", "corrected_games"):
-        monkeypatch.setattr(legacy_dates, name, Mock(side_effect=AssertionError("No legacy date helper")))
     monkeypatch.setattr(collector, "parse_release_window", Mock(side_effect=AssertionError("No collector parser")))
     session = Session([{"appid": 123, "release": {"steam_release_date": STAMP}}])
     monkeypatch.setattr(timestamps.time, "sleep", lambda value: None)
@@ -66,9 +61,6 @@ def test_official_and_scheduled_dates_agree_on_taiwans_day_when_the_announcement
 
 def test_candidate_default_title_ports_use_direct_layers_and_preserve_raw_evidence(monkeypatch):
     sources = CandidateSources()
-    for name in ("display_in_traditional", "add_traditional_display_names", "actual_zh_tw_title",
-                 "fetch_store_tw_names", "enrich_tw_names"):
-        monkeypatch.setattr(legacy_titles, name, Mock(side_effect=AssertionError("No legacy title helper")))
     monkeypatch.setattr(titles.time, "sleep", lambda value: None)
     session = Session([{"appid": 123, "name": "针影裁梦"}])
     names = sources.fetch_store_tw_names(session, [123], interval=0)
@@ -93,52 +85,3 @@ def test_collector_parser_preserves_late_month_and_recursive_callback_ports(monk
     result = original_parser("1790096100")
     replacement.assert_called_once_with(1790096100)
     assert result.raw == "1790096100" and result.start == date(2026, 10, 1)
-
-
-def test_legacy_date_wrappers_resolve_current_parser_map_and_bulk_callback(monkeypatch):
-    parsed = ReleaseWindow("source", date(2026, 9, 21), date(2026, 9, 21), "day")
-    parser = Mock(return_value=parsed)
-    monkeypatch.setattr(legacy_dates, "parse_release_window", parser)
-    monkeypatch.setattr(legacy_dates, "TAIWAN_STOREFRONT_DATES", {
-        7: {"store_date": "2026-09-21", "taiwan_date": "2026-09-22", "basis": "custom_review"},
-    })
-    resolved = legacy_dates.resolve_release_date(7, "source")
-    assert resolved["release_start"] == "2026-09-22" and resolved["release_time_utc"] is None
-    parser.assert_called_once_with("source")
-    resolve = Mock(return_value={"release_start": "2026-10-01"})
-    monkeypatch.setattr(legacy_dates, "resolved_store_date", resolve)
-    source = {"appid": 7, "release_raw": "source", "followers": 7000}
-    assert legacy_dates.corrected_games([source])[0]["followers"] == 7000
-    resolve.assert_called_once_with(7, "source", None, fallback_detail=None)
-
-
-def test_legacy_title_wrappers_resolve_current_converter_han_and_enrichment_callbacks(monkeypatch):
-    convert = Mock(return_value="converted")
-    monkeypatch.setattr(legacy_titles, "_CONVERT_TO_TRADITIONAL", SimpleNamespace(convert=convert))
-    assert legacy_titles.display_in_traditional(" raw ") == "converted"
-    convert.assert_called_once_with("raw")
-    monkeypatch.setattr(legacy_titles, "HAN", re.compile("A"))
-    assert legacy_titles.actual_zh_tw_title("ASCII") == "ASCII"
-    select, display = Mock(return_value="custom title"), Mock()
-    monkeypatch.setattr(legacy_titles, "actual_zh_tw_title", select)
-    monkeypatch.setattr(legacy_titles, "add_traditional_display_names", display)
-    row = {"appid": 123, "name": "English"}
-    assert legacy_titles.enrich_tw_names([row], {123: "raw"})["official_zh_tw"] == 1
-    select.assert_called_once_with("raw")
-    display.assert_called_once_with(row)
-
-
-def test_legacy_title_transport_passes_current_runtime_ports(monkeypatch):
-    transport = Mock(return_value={123: "name"})
-    sleep, monotonic, logger = Mock(), Mock(), Mock()
-    monkeypatch.setattr(titles, "fetch_store_tw_names", transport)
-    monkeypatch.setattr(legacy_titles.time, "sleep", sleep)
-    monkeypatch.setattr(legacy_titles.time, "monotonic", monotonic)
-    monkeypatch.setattr(legacy_titles, "LOG", logger)
-    monkeypatch.setattr(legacy_titles, "STORE_URL", "https://offline.example/titles")
-    session = object()
-    assert legacy_titles.fetch_store_tw_names(session, [123], batch_size=2, interval=0.3) == {123: "name"}
-    transport.assert_called_once_with(
-        session, [123], batch_size=2, interval=0.3, sleep=sleep, monotonic=monotonic,
-        logger=logger, requests_module=legacy_titles.requests, url="https://offline.example/titles",
-    )

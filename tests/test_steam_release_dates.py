@@ -1,6 +1,4 @@
-from datetime import date
-
-from scripts.steam_release_dates import (
+from radar_backend.adapters.public_release_dates import (
     STORE_BROWSE_URL, corrected_games, fetch_store_browse_releases,
     resolve_release_date, resolved_store_date,
 )

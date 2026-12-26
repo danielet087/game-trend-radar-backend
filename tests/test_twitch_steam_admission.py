@@ -3,13 +3,13 @@ from datetime import date, datetime, timezone, timedelta
 import json
 from pathlib import Path
 import tempfile
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from scripts.import_twitch_steam_discoveries import (
-    APPDETAILS, STORE_BROWSE, apply_batch, build_candidate, cached_follower,
+from radar_backend.adapters.twitch_intake import (
+    APPDETAILS, apply_batch, build_candidate, cached_follower,
     collect, dispatch, validate_snapshot,
 )
 from scripts.twitch_steam_admission import (
@@ -113,7 +113,7 @@ def test_low_followers_is_independent_admission_not_changed_steam_threshold():
     good = row(17)
     assert is_twitch_qualified(good)
     assert good["official_ge5000"] is False
-    from scripts.build_public_steam_shards import valid_record
+    from radar_backend.adapters.public_shards import valid_record
     assert valid_record(good)
     ordinary = deepcopy(good); ordinary.pop("twitch_admission")
     assert not valid_record(ordinary)
@@ -171,7 +171,7 @@ def test_apply_respects_concurrent_adult_or_date_conflict():
 
 def test_normal_refresh_and_master_gate_keep_independent_source():
     from scripts.update_steam_daily import merge_partial_segment, merge_segment
-    from scripts.steam_master_date_gate import filter_confirmed_master_games
+    from radar_backend.adapters.steam_store import filter_confirmed_master_games
     original = row(); refreshed = deepcopy(original); refreshed.pop("twitch_admission")
     refreshed["followers"] = 200
     assert merge_partial_segment([original], [refreshed], today=date(2026, 10, 2))[0]["twitch_admission"] == proof()
@@ -182,7 +182,7 @@ def test_normal_refresh_and_master_gate_keep_independent_source():
 
 
 def test_projection_and_authoritative_rebuild_keep_twitch_source():
-    from scripts.build_public_steam_shards import build
+    from radar_backend.adapters.public_shards import build
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp); frontend = root / "frontend"; source = root / "master.json"
         game = row()
@@ -418,7 +418,7 @@ def test_stale_cooldown_batch_cannot_shorten_a_concurrent_retry_deadline():
 
 
 def test_explicit_long_retry_after_is_never_shortened():
-    from scripts.import_twitch_steam_discoveries import RateLimited, request
+    from radar_backend.adapters.twitch_intake import RateLimited, request
     session = Mock(); session.get.return_value = Mock(status_code=429, headers={"Retry-After": "86400"})
     with pytest.raises(RateLimited) as caught:
         request(session, APPDETAILS, params={"appids": 123})
@@ -430,7 +430,7 @@ def test_explicit_long_retry_after_is_never_shortened():
     "https://WWW.STEAMCOMMUNITY.COM:443/games/123/",
 ])
 def test_community_request_is_rejected_before_network_access(url):
-    from scripts.import_twitch_steam_discoveries import request
+    from radar_backend.adapters.twitch_intake import request
     session = Mock()
     with pytest.raises(RuntimeError, match="Community requests belong to the official Followers queue"):
         request(session, url)
@@ -464,31 +464,3 @@ def test_failed_dispatch_is_pending_and_does_not_erase_enrollment():
     assert saved["games"]["123"]["content_dispatch"]["status"] == "pending"
     assert saved["games"]["123"]["twitch_admission"] == proof()
     assert "token" not in json.dumps(output)
-
-
-@pytest.mark.parametrize("unavailable", [False, True])
-def test_maintenance_date_repair_retains_low_follower_source(unavailable):
-    from scripts import repair_steam_master_store_dates as repair
-    from scripts.steam_master_date_gate import parse_store_release_detail
-    import sys
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp); master = root / "master.json"; eligible = root / "eligible.json"; report = root / "report.json"
-        original = row(12)
-        original.update(release_start="2026-11-02", release_end="2026-11-02",
-                        release_timestamp_taipei_date="2026-11-02", release_time_utc="2026-11-02T07:00:00Z")
-        # Preserve the legacy repair's mass-deletion guard while isolating the
-        # newly accepted source from the existing >=5000 history.
-        regular = [{"appid": 1000+i, "followers": 6000, "release_start": "2026-09-01"} for i in range(80)]
-        master.write_text(json.dumps({"games": [original, *regular]})); eligible.write_text(json.dumps({"games": []}))
-        item, _ = steam()
-        item["release"]["steam_release_date"] = int(datetime(2026, 11, 2, 7, tzinfo=timezone.utc).timestamp())
-        detail = {"exact": False, "status": "unavailable"} if unavailable else parse_store_release_detail(item, today=NOW.date())
-        with patch.object(sys, "argv", ["repair", "--master", str(master), "--eligible", str(eligible), "--report", str(report)]), \
-             patch.object(repair, "taiwan_today", return_value=NOW.date()), \
-             patch.object(repair, "fetch_store_release_details", return_value={123: detail}):
-            repair.main()
-        result = json.loads(master.read_text())
-        saved = next(x for x in result["games"] if x["appid"] == 123)
-        assert is_twitch_qualified(saved) and saved["twitch_admission"] == proof()
-        assert saved["followers"] == 12 and saved["follower_checked_at"] == original["follower_checked_at"]
-        assert len(result["games"]) == 81

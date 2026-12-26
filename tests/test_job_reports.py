@@ -1,15 +1,18 @@
 """A durable checkpoint, coverage completion and public delivery are distinct."""
 
 from copy import deepcopy
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
 from radar_core.jobs import JobResult, JobStatus
-from scripts import experiment_official_daily_catchup_250 as worker
+from radar_backend.adapters import queue_inputs as worker
+from radar_backend.application.official_followers import official_job_result
+from radar_backend.domain.candidates import candidate_job_result
+from radar_backend.jobs import official_followers as job
 from scripts.external_schedule import growth_collection_complete, stamp_growth_publication
-from scripts.steam_candidate_pipeline import candidate_job_result
 from tests.test_unified_twitch_followers import (
     NOW, checkpoint, known_group, ordinary_candidate, xml_response,
 )
@@ -58,7 +61,7 @@ def test_invalid_typed_result_cannot_fall_back_to_a_legacy_completed_reason(inva
     ("git_checkpoint_failure", 0, "current_day_prefilter_complete", JobStatus.FAILED, False),
 ])
 def test_saved_hourly_checkpoint_does_not_imply_current_day_completion(reason, pending, source, status, successful):
-    result = worker.official_job_result({
+    result = official_job_result({
         "stop_reason": reason, "remaining_queue": pending,
         "source_status": {"status": source},
     }, state_persisted=True)
@@ -79,14 +82,14 @@ def test_empty_active_queue_with_unresolved_official_mapping_is_partial(pending_
         "awaiting_group_resolution": 0,
         **pending_evidence,
     }
-    result = worker.official_job_result(report, state_persisted=True)
+    result = official_job_result(report, state_persisted=True)
     assert result.status is JobStatus.PARTIAL
     assert result.collection_complete is result.successful is False
     assert result.state_persisted is True
 
 
 def test_resolved_mapping_allows_an_empty_queue_to_complete():
-    result = worker.official_job_result({
+    result = official_job_result({
         "stop_reason": "nothing_pending", "remaining_queue": 0,
         "source_status": {"status": "current_day_prefilter_complete", "parked_group_xml_appids": []},
         "awaiting_group_resolution": 0, "unresolved_candidates": {},
@@ -95,15 +98,14 @@ def test_resolved_mapping_allows_an_empty_queue_to_complete():
     assert result.successful is True
 
 
-def prepare_main(monkeypatch, tmp_path, *, push_outcomes, one_request):
+def prepare_main(tmp_path, *, push_outcomes, one_request):
     candidate = known_group(ordinary_candidate())
     queue = [candidate] if one_request else []
     cp_path = tmp_path / "checkpoint.json"
     master_path = tmp_path / "master.json"
     cp_path.touch()
     master_path.touch()
-    monkeypatch.setattr(worker, "CHECKPOINT", cp_path)
-    monkeypatch.setattr(worker, "MASTER", master_path)
+    paths = replace(job.default_paths(), checkpoint=cp_path, master=master_path)
     cp = checkpoint(queue)
     documents = {
         worker.FROZEN / "source_queue.json": [],
@@ -114,62 +116,44 @@ def prepare_main(monkeypatch, tmp_path, *, push_outcomes, one_request):
         cp_path: cp, master_path: {"games": []},
     }
     saved = {}
-    monkeypatch.setattr(worker, "read", lambda path: deepcopy(saved.get(path, documents.get(path))))
-    monkeypatch.setattr(worker, "save", lambda path, data: saved.__setitem__(path, deepcopy(data)))
-    monkeypatch.setattr(worker, "clock", lambda: NOW.astimezone(worker.TZ))
-    monkeypatch.setattr(worker.time, "monotonic", lambda: 100.0)
-    monkeypatch.setattr(worker.time, "sleep", Mock())
     push = Mock(side_effect=push_outcomes)
-    monkeypatch.setattr(worker, "git_push", push)
-    monkeypatch.setattr(worker, "begin_persistence", Mock())
-    monkeypatch.setattr(worker, "make_queue", lambda *args: (deepcopy(queue), {
-        "status": "current_day_prefilter_complete", "twitch_priority_pending": 0,
-    }))
-    for name in ("reverify_pending_store_dates", "retry_pending_content_dispatches"):
-        monkeypatch.setattr(worker, name, Mock(return_value=0))
-    monkeypatch.setattr(worker, "verify_store_date_for_result", Mock(return_value=True))
-    monkeypatch.setattr(worker, "upsert_qualified_master", Mock())
-    monkeypatch.setattr(worker, "dispatch_content_event", Mock(return_value="dispatched"))
     client = SimpleNamespace(headers={}, get=Mock(return_value=xml_response(10, candidate["group_id64"])))
-    monkeypatch.setattr(worker.requests, "Session", lambda: client)
-    monkeypatch.setattr("sys.argv", ["followers", "--save-every", "1"])
-    return saved, push, client
+    services = replace(
+        job.default_services(paths),
+        read=lambda path: deepcopy(saved.get(path, documents.get(path))),
+        save=lambda path, data: saved.__setitem__(path, deepcopy(data)),
+        clock=lambda: NOW.astimezone(worker.TZ), monotonic=lambda: 100.0, sleep=Mock(),
+        session_factory=lambda: client, git_push=push, begin_persistence=Mock(),
+        make_queue=lambda *args: (deepcopy(queue), {
+            "status": "current_day_prefilter_complete", "twitch_priority_pending": 0,
+        }),
+        reverify_pending_store_dates=Mock(return_value=0),
+        retry_pending_content_dispatches=Mock(return_value=0),
+        verify_store_date_for_result=Mock(return_value=True),
+        upsert_qualified_master=Mock(), dispatch_content_event=Mock(return_value="dispatched"),
+    )
+    run = lambda: job.run_job(paths=paths, services=services, argv=["--save-every", "1"])
+    return saved, push, client, run, paths
 
 
 @pytest.mark.parametrize("push_outcomes,one_request,reason,persisted", [
     ([False], False, "final_git_checkpoint_failure", False),
     ([False, True], True, "git_checkpoint_failure", True),
 ])
-def test_main_exits_nonzero_when_checkpoint_push_fails(monkeypatch, tmp_path, push_outcomes, one_request, reason, persisted):
-    saved, push, client = prepare_main(
-        monkeypatch, tmp_path, push_outcomes=push_outcomes, one_request=one_request,
+def test_main_exits_nonzero_when_checkpoint_push_fails(tmp_path, push_outcomes, one_request, reason, persisted):
+    saved, push, client, run, paths = prepare_main(
+        tmp_path, push_outcomes=push_outcomes, one_request=one_request,
     )
     with pytest.raises(SystemExit) as raised:
-        worker.main()
+        run()
     assert raised.value.code == 1
-    report = saved[worker.OUT / "report.json"]
+    report = saved[paths.output / "report.json"]
     assert report["stop_reason"] == reason
     assert report["job_result"]["status"] == "failed"
     assert report["job_result"]["state_persisted"] is persisted
     assert report["job_result"]["successful"] is False
     assert push.call_count == len(push_outcomes)
     assert client.get.call_count == int(one_request)
-
-
-def test_worker_facade_commits_the_saved_checkpoint(monkeypatch, tmp_path):
-    from tests.test_official_checkpoint_publication import delivery, persistence, save_result
-    from radar_backend.publication.official_checkpoint import CHECKPOINT, MASTER
-    from radar_backend.publication.steam import read_json
-
-    database, runner = delivery(tmp_path, monkeypatch)
-    publisher = persistence(runner)
-    expected = save_result(runner)
-    monkeypatch.setattr(worker, "CHECKPOINT", runner / CHECKPOINT)
-    monkeypatch.setattr(worker, "MASTER", runner / MASTER)
-    monkeypatch.setattr(worker, "_PERSISTENCE", publisher)
-    assert worker.git_push() is True
-    assert database.json(CHECKPOINT) == expected
-    assert read_json(runner / CHECKPOINT) == expected
 
 
 def test_candidate_pipeline_reports_collection_and_persistence_separately():

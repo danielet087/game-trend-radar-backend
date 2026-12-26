@@ -238,14 +238,9 @@ def test_json_store_keeps_legacy_fallback_and_atomic_replace(tmp_path):
     assert load_json(public_path, {}) == payload
 
 
-@pytest.mark.parametrize("command", [
-    ["scripts/steam_candidate_pipeline.py"],
-    ["-m", "scripts.steam_candidate_pipeline"],
-    ["-m", "radar_backend.jobs.candidates"],
-])
-def test_compatible_cli_help_does_not_collect(command):
+def test_cli_help_does_not_collect():
     result = subprocess.run(
-        [sys.executable, *command, "--help"], cwd=REPO,
+        [sys.executable, "-m", "radar_backend.jobs.candidates", "--help"], cwd=REPO,
         capture_output=True, text=True, timeout=15,
     )
     assert result.returncode == 0, result.stderr

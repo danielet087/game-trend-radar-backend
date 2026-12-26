@@ -32,8 +32,6 @@ def _replace(target, value):
 def persist_dispatch_state(publisher, checkpoint, master, *, primary=None):
     if primary is None:
         from radar_core.storage import primary
-    if not primary.enabled():
-        return None
     if publisher is None or publisher.baseline is None:
         raise ValueError("A loaded official baseline is required before dispatch")
     frozen = deepcopy({"checkpoint": checkpoint, "master": master})

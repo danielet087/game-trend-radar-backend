@@ -3,10 +3,20 @@ from datetime import datetime, timezone
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from radar_backend.domain.official_queue import GROUP_BASE
 from radar_backend.jobs.growth import collect
+from tests.backend_database import holding_checkpoint
 
 NOW = datetime(2026, 10, 11, 4, tzinfo=timezone.utc)
+
+
+@pytest.fixture
+def checkpoint(tmp_path, monkeypatch):
+    path = inputs(tmp_path)
+    holding_checkpoint(path).install(monkeypatch)
+    return path
 
 
 def inputs(root):
@@ -38,8 +48,7 @@ class Session:
             "<memberCount>18200</memberCount></memberList>").encode())
 
 
-def test_real_composition_recovers_identity_for_already_measured_legacy_game(tmp_path):
-    checkpoint = inputs(tmp_path)
+def test_real_composition_recovers_identity_for_already_measured_legacy_game(tmp_path, checkpoint):
     session = Session({"success": 1, "steamid": str(GROUP_BASE + 4739040)})
     result = collect(tmp_path, tmp_path / "report.json", checkpoint_path=checkpoint,
                      now=NOW, session=session, sleep=lambda _: None, api_key="offline-key")
@@ -56,8 +65,7 @@ def test_real_composition_recovers_identity_for_already_measured_legacy_game(tmp
     assert saved["unrelated"] == {"preserved": True}
 
 
-def test_not_found_is_recorded_without_fabricating_or_replacing_followers(tmp_path):
-    checkpoint = inputs(tmp_path)
+def test_not_found_is_recorded_without_fabricating_or_replacing_followers(tmp_path, checkpoint):
     session = Session({"success": 42})
     result = collect(tmp_path, tmp_path / "report.json", checkpoint_path=checkpoint,
                      now=NOW, session=session, sleep=lambda _: None, api_key="offline-key")
@@ -71,8 +79,7 @@ def test_not_found_is_recorded_without_fabricating_or_replacing_followers(tmp_pa
     assert saved["official_growth_group_resolutions"]["4739040"]["group_resolution"]["api_result"] == 42
 
 
-def test_missing_key_performs_no_api_or_xml_request_and_remains_retryable(tmp_path):
-    checkpoint = inputs(tmp_path)
+def test_missing_key_performs_no_api_or_xml_request_and_remains_retryable(tmp_path, checkpoint):
     session = Session({"success": 42})
     result = collect(tmp_path, tmp_path / "report.json", checkpoint_path=checkpoint,
                      now=NOW, session=session, sleep=lambda _: None, api_key="")

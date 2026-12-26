@@ -96,7 +96,7 @@ def test_offset_timestamp_converts_to_taiwan_without_guessing_hour() -> None:
     assert parse_release_window("2026-09-18").start == date(2026, 9, 18)
 
 
-def test_first_segment_finds_games_missing_from_released_asc(tmp_path) -> None:
+def test_first_segment_finds_games_missing_from_released_asc(tmp_path, follower_database) -> None:
     """Steam Price_DESC page 1 may contain first-segment titles absent in Released_ASC."""
     from collectors.steam_upcoming import SteamUpcomingCollector
 

@@ -40,7 +40,6 @@ def db(tmp_path, monkeypatch):
     documents.publish_snapshot(database, SOURCE, 'a' * 40,
         {CHECKPOINT: raw(cp), MASTER: raw(master), 'data/other.json': b'{ "keep": 42 }\n'}, NOW.isoformat())
     primary_store.activate_primary(database, SOURCE)
-    monkeypatch.setenv('RADAR_DATABASE_PRIMARY', '1')
     monkeypatch.setattr(primary, 'client', lambda: database)
     write_json(tmp_path / CHECKPOINT, cp)
     write_json(tmp_path / MASTER, master)
@@ -219,15 +218,19 @@ def test_production_workflows_use_primary_entries():
     # Since 2026-12-04 neither repository variable is read: the database is the
     # only mode, and a pause means stopping the Worker or disabling the workflow.
     assert 'if' not in job
-    assert job['env']['RADAR_DATABASE_PRIMARY'] == '1'
     commands = '\n'.join(step.get('run', '') for step in job['steps'])
     assert 'python -u -m radar_backend.jobs.official_followers' in commands
     assert 'python -u -m radar_backend.jobs.reconcile_twitch_official_queue' in commands
     assert 'scripts.reconcile_twitch_official_queue' not in commands
     # Loading the state again replaces every document, so the run keeps the code it tested.
     assert commands.count('python -m radar_core.storage.workspace hydrate') == 3
-    tests = next(step for step in job['steps'] if 'pytest' in step.get('run', ''))
-    assert tests['env']['RADAR_DATABASE_PRIMARY'] == '0'
+
+
+def test_a_merge_starts_only_the_tests():
+    """Production jobs run on their schedule, after another job, or by hand (YAML reads the key ``on`` as True)."""
+    root = Path(__file__).resolve().parents[1] / '.github/workflows'
+    started = {path.name for path in root.glob('*.yml') if 'push' in yaml.safe_load(path.read_text())[True]}
+    assert started == {'test-radar-core.yml', 'test-scheduled-failure-notice.yml'}
 
 
 STEAM_WORKFLOWS = ('steam-two-phase.yml', 'steam-official-daily-catchup-250.yml', 'steam-public-growth.yml')
@@ -238,11 +241,16 @@ def test_steam_workflows_reach_the_frontend_only_through_the_database(name):
     """No Git command, no long-lived token, no steam-state branch, no repository variables."""
     text = (Path(__file__).resolve().parents[1] / '.github/workflows' / name).read_text()
     for gone in ('FRONTEND_REPO_TOKEN', 'STEAM_CHECKPOINT_TOKEN', 'vars.',
-                 '--frontend-path', '--auth-script', 'RADAR_DATABASE_MIGRATION_PAUSE'):
+                 '--frontend-path', '--auth-script', 'RADAR_DATABASE_MIGRATION_PAUSE', 'RADAR_DATABASE_PRIMARY'):
         assert gone not in text, gone
-    for job in yaml.safe_load(text)['jobs'].values():
+    workflow = yaml.safe_load(text)
+    # Nothing is pushed: only the notification job may write (its state branch).
+    assert workflow['permissions'] == {'contents': 'read'}
+    for job in workflow['jobs'].values():
         for step in job.get('steps', []):
             assert not re.search(r'\bgit\s', step.get('run', '')), step.get('name')
+            if step.get('uses', '').startswith('actions/checkout@'):
+                assert step['with']['persist-credentials'] is False
 
 
 @pytest.mark.parametrize('name', STEAM_WORKFLOWS)

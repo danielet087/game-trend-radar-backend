@@ -156,7 +156,7 @@ def test_main_exits_nonzero_when_checkpoint_push_fails(monkeypatch, tmp_path, pu
     assert client.get.call_count == int(one_request)
 
 
-def test_worker_facade_commits_the_saved_checkpoint_without_the_legacy_git_retry(monkeypatch, tmp_path):
+def test_worker_facade_commits_the_saved_checkpoint(monkeypatch, tmp_path):
     from tests.test_official_checkpoint_publication import delivery, persistence, save_result
     from radar_backend.publication.official_checkpoint import CHECKPOINT, MASTER
     from radar_backend.publication.steam import read_json
@@ -167,7 +167,6 @@ def test_worker_facade_commits_the_saved_checkpoint_without_the_legacy_git_retry
     monkeypatch.setattr(worker, "CHECKPOINT", runner / CHECKPOINT)
     monkeypatch.setattr(worker, "MASTER", runner / MASTER)
     monkeypatch.setattr(worker, "_PERSISTENCE", publisher)
-    monkeypatch.setattr(worker, "rebase_checkpoint", Mock(side_effect=AssertionError("No legacy Git retry")))
     assert worker.git_push() is True
     assert database.json(CHECKPOINT) == expected
     assert read_json(runner / CHECKPOINT) == expected

@@ -123,17 +123,9 @@ def retry_pending_content_dispatches(cp, limit=25):
     )
 
 
-def rebase_checkpoint():
-    from scripts.export_scheduler_queue_status import OUTPUT, export_status
-    return _checkpoint_state.rebase_checkpoint(output=OUTPUT, export_status=export_status)
-
-
 def git_push():
-    from scripts.export_scheduler_queue_status import OUTPUT, export_status
     return _checkpoint_state.git_push(
-        checkpoint=CHECKPOINT, master=MASTER, output=OUTPUT,
-        export_status=export_status, rebase=rebase_checkpoint,
-        publisher=_PERSISTENCE,
+        checkpoint=CHECKPOINT, master=MASTER, publisher=_PERSISTENCE,
     )
 
 

@@ -1,8 +1,6 @@
-"""The follower checkpoint outside the database mode, and the rules both modes share.
+"""The follower checkpoint's local file and merge rules.
 
-The GitHub Contents transport to the ``steam-state`` branch went away on
-2026-12-04 (tests/test_primary_follower_checkpoint.py covers the database
-checkpoint). Without the database the collector keeps only its local file.
+tests/test_primary_follower_checkpoint.py covers the database checkpoint itself.
 """
 from __future__ import annotations
 
@@ -32,8 +30,7 @@ def envelope(games, **extra):
 
 
 @pytest.fixture
-def collector(tmp_path, monkeypatch):
-    monkeypatch.setenv("RADAR_DATABASE_PRIMARY", "0")
+def collector(tmp_path, monkeypatch, follower_database):
     monkeypatch.setenv("GITHUB_REPOSITORY", "fixture/offline-only")
     def no_remote(*args, **kwargs):
         pytest.fail("The follower checkpoint has no remote outside the database")
@@ -55,19 +52,11 @@ def test_the_collector_has_no_branch_transport_or_token():
         assert not hasattr(legacy.SteamUpcomingCollector, name)
 
 
-@pytest.mark.parametrize("force", [False, True])
-def test_outside_the_database_the_checkpoint_stays_local_and_pending(collector, force):
-    assert collector.database_primary is False
-    assert collector._load_remote_checkpoint() == {}
-    collector._persist_checkpoint_remote(reason="segment-end", force=force)
-    assert load_checkpoint_file(collector.checkpoint_path) == {"1": record(10)}
-    assert collector._checkpoint_dirty_count == 5
-
-
 @pytest.mark.parametrize("kind", ["source", "temporary", "ancestor"])
 def test_symlinks_never_receive_local_observations(collector, tmp_path, kind):
     outside = tmp_path / "outside.json"
     outside.write_text("outside must remain unchanged")
+    collector.checkpoint_path.unlink()
     if kind == "source":
         collector.checkpoint_path.symlink_to(outside)
     elif kind == "temporary":
@@ -96,7 +85,7 @@ def test_atomic_local_save_keeps_previous_file_when_serialization_fails(tmp_path
     assert not path.with_suffix(".tmp").exists()
 
 
-def test_payload_and_local_save_are_resolved_at_call_time(collector, monkeypatch):
+def test_payload_and_local_save_are_resolved_at_call_time(collector, follower_database, monkeypatch):
     calls = []
     frozen = envelope({"42": record(420)})
     monkeypatch.setattr(collector, "_checkpoint_payload", lambda: calls.append("payload") or frozen)
@@ -104,6 +93,7 @@ def test_payload_and_local_save_are_resolved_at_call_time(collector, monkeypatch
     monkeypatch.setattr(collector, "_save_checkpoint_local", lambda: calls.append("save") or original_save())
     collector._persist_checkpoint_remote(reason="periodic")
     assert calls == ["payload", "save"]
+    assert follower_database.games == {"42": record(420)}
     assert load_checkpoint_file(collector.checkpoint_path) == {"42": record(420)}
     timestamps = []
     monkeypatch.setattr(legacy, "_parse_iso_datetime", lambda value: timestamps.append(value) or None)

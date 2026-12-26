@@ -8,6 +8,7 @@ import pytest
 
 from radar_backend.adapters import official_catalog as catalog, steam_store
 from radar_backend.jobs import official_followers as job
+from radar_backend.publication import database_intents
 from scripts import experiment_official_daily_catchup_250 as legacy
 
 NOW = datetime(2026, 10, 9, 11, tzinfo=timezone(timedelta(hours=8)))
@@ -45,6 +46,9 @@ def test_canonical_services_do_not_call_historical_worker_ports(monkeypatch):
     monkeypatch.setenv("CONTENT_BACKEND_REPOSITORY", "example/content")
     monkeypatch.setenv("CONTENT_BACKEND_TOKEN", "offline-token")
     monkeypatch.setenv("GITHUB_REPOSITORY", "example/steam")
+    # Every dispatch saves its intent first (tests/test_primary_steam_flow.py runs the real store).
+    persist = Mock(side_effect=lambda *_: post.call_count)
+    monkeypatch.setattr(database_intents, "persist_dispatch_state", persist)
     row, master = result(), {"games": []}
     assert services.verify_store_date_for_result(row, session) is True
     # The announced day is one day off the release time: Taiwan's day, with the announced day kept.
@@ -58,6 +62,8 @@ def test_canonical_services_do_not_call_historical_worker_ports(monkeypatch):
     assert services.reverify_pending_store_dates(checkpoint, master) == 1
     assert [row["appid"] for row in master["games"]] == [123, 456]
     assert post.call_count == 2
+    # Saved once before and once after each request.
+    assert persist.call_count == 4
     assert fetch.call_args.kwargs == {"today": NOW.date(), "interval": 0.5}
     payload = post.call_args.kwargs["json"]
     assert payload["event_type"] == "steam_game_qualified"

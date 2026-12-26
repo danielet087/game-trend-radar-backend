@@ -72,13 +72,3 @@ def is_twitch_queue_candidate(row, *, now):
 def cached_follower(appid, sources, now):
     from radar_backend.adapters.twitch_intake import cached_follower as implementation
     return implementation(appid, sources, now)
-
-
-def dashboard_output():
-    from radar_backend.adapters.scheduler_status import OUTPUT
-    return OUTPUT
-
-
-def export_status():
-    from radar_backend.adapters.scheduler_status import export_status as implementation
-    return implementation()

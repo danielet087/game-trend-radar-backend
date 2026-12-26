@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from collectors.steam_upcoming import SteamUpcomingCollector, UpcomingGame
 
 
-def test_initialization_reuses_saved_follower_even_when_ttl_expired(tmp_path):
+def test_initialization_reuses_saved_follower_even_when_ttl_expired(tmp_path, follower_database):
     checked_at = "2026-01-01T00:00:00Z"
     collector = SteamUpcomingCollector(
         follower_cache_path=tmp_path / "cache.json",
@@ -23,7 +23,7 @@ def test_initialization_reuses_saved_follower_even_when_ttl_expired(tmp_path):
     assert collector._cached_follower_entry(123, now) == (6000, checked_at)
 
 
-def test_maintenance_still_respects_follower_ttl(tmp_path):
+def test_maintenance_still_respects_follower_ttl(tmp_path, follower_database):
     collector = SteamUpcomingCollector(
         follower_cache_path=tmp_path / "cache.json",
         checkpoint_path=tmp_path / "checkpoint.json",
@@ -42,7 +42,7 @@ def test_maintenance_still_respects_follower_ttl(tmp_path):
     assert collector._cached_follower_entry(123, now) is None
 
 
-def test_fresh_request_budget_stops_cleanly_and_saves_checkpoint(tmp_path):
+def test_fresh_request_budget_stops_cleanly_and_saves_checkpoint(tmp_path, follower_database):
     collector = SteamUpcomingCollector(
         min_followers=0,
         follower_cache_path=tmp_path / "cache.json",

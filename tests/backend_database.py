@@ -6,10 +6,13 @@ same folder. ``BackendDatabase`` stands behind ``primary.client()`` like
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from radar_core.storage import primary_store
 from radar_core.storage.sql import StorageError
 from radar_core.storage.workspace import hydrate_directory
 
+from radar_backend.publication.official_checkpoint import CHECKPOINT
 from radar_backend.publication.steam import BACKEND
 from tests.frontend_database import FrontendDatabase, HookedWorkspace
 
@@ -26,6 +29,11 @@ class BackendDatabase(FrontendDatabase):
     def load(self, root):
         hydrate_directory(root, BACKEND)
         return root
+
+
+def holding_checkpoint(path):
+    """A database holding the checkpoint a job was given, as right after the hydrate step."""
+    return BackendDatabase({CHECKPOINT: Path(path).read_bytes()})
 
 
 def hooked_workspace(root, before_commit):

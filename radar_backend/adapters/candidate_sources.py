@@ -199,8 +199,6 @@ def read_store_facts():
     unreadable file never stops the daily refresh."""
     from radar_core.storage import primary
     from radar_core.storage.sql import StorageError
-    if not primary.enabled():
-        return None
     try:
         return primary.read_json(STORE_FACTS_SOURCE, STORE_FACTS_PATH)
     except (StorageError, ValueError, TypeError, OSError) as error:

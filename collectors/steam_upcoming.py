@@ -251,7 +251,6 @@ class SteamUpcomingCollector:
         self.cache_flush_every = max(1, cache_flush_every)
         self.github_repository = os.environ.get("GITHUB_REPOSITORY", "").strip()
         self._checkpoint_dirty_count = 0
-        self.database_primary = checkpoint_transport.database_primary_enabled()
 
         self.session = requests.Session()
         self.session.headers.update({
@@ -260,27 +259,20 @@ class SteamUpcomingCollector:
             "Accept-Language": "en-US,en;q=0.8",
         })
 
-        if self.database_primary:
-            # Local files remain resumable cache artifacts. Only acknowledged
-            # database sources supply the initial authoritative observations.
-            checkpoint_state.validate_checkpoint_locations(self.follower_cache_path)
-            checkpoint_state.validate_checkpoint_locations(self.checkpoint_path)
-            main_cache = checkpoint_transport.load_database_follower_cache(
-                repository=self.github_repository, path=self.follower_cache_path,
-            )
-            local_checkpoint = {}
-        else:
-            main_cache = self._load_follower_cache()
-            local_checkpoint = self._load_checkpoint_file()
-        remote_checkpoint = self._load_remote_checkpoint()
-        self.follower_cache = merge_follower_records(
-            main_cache,
-            local_checkpoint,
-            remote_checkpoint,
+        # Local files remain resumable cache artifacts. Only acknowledged
+        # database sources supply the initial authoritative observations.
+        checkpoint_state.validate_checkpoint_locations(self.follower_cache_path)
+        checkpoint_state.validate_checkpoint_locations(self.checkpoint_path)
+        main_cache = checkpoint_transport.load_database_follower_cache(
+            repository=self.github_repository, path=self.follower_cache_path,
         )
-        if self.database_primary:
-            self._save_follower_cache()
-            self._save_checkpoint_local()
+        remote_checkpoint = checkpoint_transport.load_database_follower_checkpoint(
+            repository=self.github_repository, path=self.checkpoint_path,
+            branch=self.checkpoint_branch,
+        )
+        self.follower_cache = merge_follower_records(main_cache, remote_checkpoint)
+        self._save_follower_cache()
+        self._save_checkpoint_local()
         if remote_checkpoint:
             LOGGER.info(
                 "Loaded %d follower records from the database checkpoint (%s@%s)",
@@ -301,34 +293,6 @@ class SteamUpcomingCollector:
         self.remaining_unchecked_candidates = 0
         self.processed_candidate_count = 0
 
-    def _load_follower_cache(self) -> dict[str, dict[str, Any]]:
-        if not self.follower_cache_path.exists():
-            return {}
-        try:
-            payload = json.loads(self.follower_cache_path.read_text(encoding="utf-8"))
-            games = payload.get("games", payload)
-            if isinstance(games, dict):
-                return {str(k): v for k, v in games.items() if isinstance(v, dict)}
-        except (OSError, ValueError, TypeError):
-            LOGGER.warning("Could not read follower cache; starting with an empty cache")
-        return {}
-
-    def _load_checkpoint_file(self) -> dict[str, dict[str, Any]]:
-        try:
-            return checkpoint_state.load_checkpoint_file(self.checkpoint_path)
-        except (OSError, ValueError, TypeError):
-            LOGGER.warning("Could not read local follower checkpoint")
-        return {}
-
-    def _load_remote_checkpoint(self) -> dict[str, dict[str, Any]]:
-        """The database checkpoint; outside the database mode only the local file counts."""
-        if not self.database_primary:
-            return {}
-        return checkpoint_transport.load_database_follower_checkpoint(
-            repository=self.github_repository, path=self.checkpoint_path,
-            branch=self.checkpoint_branch,
-        )
-
     def _checkpoint_payload(self) -> dict[str, Any]:
         return checkpoint_state.checkpoint_payload(self.follower_cache, _utc_now())
 
@@ -348,10 +312,6 @@ class SteamUpcomingCollector:
         finally:
             del self._checkpoint_frozen_payload
 
-        # Outside the database mode the local file is the only checkpoint, and
-        # its observations stay pending.
-        if not self.database_primary:
-            return
         if not force and self._checkpoint_dirty_count < self.checkpoint_every:
             return
         if self._checkpoint_dirty_count <= 0 and not force:
@@ -456,13 +416,11 @@ class SteamUpcomingCollector:
                         try:
                             self._persist_checkpoint_remote(reason="steam-429", force=True)
                         except Exception:
-                            if self.database_primary:
-                                # qualify() treats normal Steam request errors
-                                # as per-game failures; durability is a run gate.
-                                raise checkpoint_transport.DatabaseCheckpointError(
-                                    "Authoritative follower checkpoint was not acknowledged."
-                                ) from None
-                            raise
+                            # qualify() treats normal Steam request errors
+                            # as per-game failures; durability is a run gate.
+                            raise checkpoint_transport.DatabaseCheckpointError(
+                                "Authoritative follower checkpoint was not acknowledged."
+                            ) from None
                     time.sleep(delay)
                     continue
 

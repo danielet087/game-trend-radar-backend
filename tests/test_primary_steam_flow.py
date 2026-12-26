@@ -96,7 +96,6 @@ def test_dispatch_intents_wait_for_no_git_projection_so_gc_frees_old_checkpoints
         persist=lambda state: persist_dispatch_state(owner, state, master)) == 'dispatched'
     rows = db.execute('SELECT generation,manifest_digest,delivery_target FROM radar_operations ORDER BY generation')
     assert [row['delivery_target'] for row in rows] == ['database_only', 'database_only']
-    assert primary_store.projection_pending(db, SOURCE) == []
     # Once replicated, only the newest snapshot is still a root.
     with primary_store.maintenance(db, 'replicate'):
         documents._ack(db, SOURCE, rows[-1]['generation'])
@@ -176,7 +175,6 @@ def test_growth_observation_is_durable_before_return_and_db_failure_stops(db, tm
     # head once instead of acknowledging every measurement's save.
     progress = db.execute("SELECT delivery_target FROM radar_operations WHERE source_id=? AND operation_id LIKE 'steam-growth-%'", (SOURCE,))
     assert [row['delivery_target'] for row in progress] == ['database_only']
-    assert primary_store.projection_pending(db, SOURCE) == []
     cp['official_growth_observations']['123']['official_followers'] = 7000
     cp['official_growth_observations']['123']['official_checked_at_taipei'] = '2026-10-15T11:00:00+00:00'
     def fail(*a, **k):

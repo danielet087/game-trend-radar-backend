@@ -423,12 +423,17 @@ def _receipt(row):
 
 
 def publish_patch(client, source_id, *, base_generation, changed, deleted=(), operation_id,
-                  captured_at=None, payload_revision=None, projection_required=True):
+                  captured_at=None, payload_revision=None, projection_required=False):
+    """Commit changed documents on top of ``base_generation``.
+
+    ``projection_required`` is left from when snapshots were also pushed to Git;
+    only ``False`` is accepted, because nothing would ever acknowledge a push.
+    """
     d = _docs()
     d._identifier(operation_id, "operation ID")
     payload_revision = payload_revision or operation_id
     d._identifier(payload_revision, "payload revision")
-    if type(base_generation) is not int or base_generation < 1 or not isinstance(changed, dict) or type(projection_required) is not bool:
+    if type(base_generation) is not int or base_generation < 1 or not isinstance(changed, dict) or projection_required is not False:
         raise StorageError("INVALID_PATCH", "A positive base generation and changed byte mapping are required.")
     deleted = tuple(sorted(set(deleted)))
     for path in (*changed, *deleted):
@@ -440,11 +445,7 @@ def publish_patch(client, source_id, *, base_generation, changed, deleted=(), op
             raise StorageError("SOURCE_NOT_PRIMARY", "This namespace has not been activated for primary writes.")
         prior = client.execute("SELECT * FROM radar_operations WHERE source_id=? AND operation_id=?", (source_id, operation_id))
         if prior:
-            # A database-only replay is satisfied by the same payload committed
-            # earlier for Git too, e.g. a retry after the Git projection was
-            # switched off between attempts. The reverse still needs a projection.
-            if (prior[0]["payload_revision"] != payload_revision or
-                    (projection_required and prior[0]["delivery_target"] != "git")):
+            if prior[0]["payload_revision"] != payload_revision:
                 raise StorageError("OPERATION_CONFLICT", "An operation ID was reused for a different frozen payload.")
             return _receipt(prior[0])
         head, manifest = _load_manifest(client, source_id)
@@ -467,7 +468,7 @@ def publish_patch(client, source_id, *, base_generation, changed, deleted=(), op
         root = d._sha(root_raw)
         op = {"operation_id": operation_id, "payload_revision": payload_revision,
               "change_manifest_json": d._json(changes), "deleted_json": d._json(deleted),
-              "delivery_target": "git" if projection_required else "database_only"}
+              "delivery_target": "database_only"}
         if root != head["manifest_digest"]:
             incoming[root] = root_raw
             d._ensure_raw_objects(client, incoming)
@@ -493,48 +494,6 @@ def publish_patch(client, source_id, *, base_generation, changed, deleted=(), op
                 op["deleted_json"], op["delivery_target"], owner, fence, nonce))
         return _receipt(client.execute("SELECT * FROM radar_operations WHERE source_id=? AND operation_id=?",
                                        (source_id, operation_id))[0])
-
-
-def projection_pending(client, source_id):
-    return [_receipt(row) for row in client.execute("SELECT * FROM radar_operations WHERE source_id=? "
-            "AND delivery_target='git' AND projection_git_revision IS NULL ORDER BY generation,operation_id", (source_id,))]
-
-
-def acknowledge_projection(client, source_id, operation_id, git_revision, *, generation=None, manifest_digest=None):
-    d = _docs()
-    if not isinstance(git_revision, str) or len(git_revision) not in (40, 64) or any(c not in "0123456789abcdef" for c in git_revision):
-        raise StorageError("INVALID_GIT_REVISION", "A real Git commit hash is required for publication acknowledgement.")
-    with maintenance(client, "write"):
-        rows = client.execute("SELECT * FROM radar_operations WHERE source_id=? AND operation_id=?", (source_id, operation_id))
-        if not rows:
-            raise StorageError("OPERATION_NOT_FOUND", "Only a committed operation can acknowledge publication.")
-        row = rows[0]
-        head = d._head(client, source_id)
-        generation = head["generation"] if generation is None else generation
-        manifest_digest = head["manifest_digest"] if manifest_digest is None else manifest_digest
-        event = client.execute("SELECT source_id,generation,revision,manifest_digest,captured_at FROM radar_outbox "
-                               "WHERE source_id=? AND generation=? AND manifest_digest=?", (source_id, generation, manifest_digest))
-        if not event:
-            event = client.execute("SELECT source_id,generation,revision,manifest_digest,captured_at FROM radar_operations "
-                                   "WHERE source_id=? AND generation=? AND manifest_digest=? LIMIT 1", (source_id, generation, manifest_digest))
-        if not event or generation < row["generation"]:
-            raise StorageError("PROJECTION_MISMATCH", "The Git projection must identify a committed database generation.")
-        projected = event[0]
-        old = client.execute("SELECT manifest_digest,generation FROM radar_projections WHERE source_id=? AND git_revision=?",
-                             (source_id, git_revision))
-        if old and (old[0]["manifest_digest"], old[0]["generation"]) != (manifest_digest, generation):
-            raise StorageError("PROJECTION_CONFLICT", "A Git revision already identifies a different database snapshot.")
-        owner, fence, nonce = proof(client)
-        client.execute("""INSERT OR IGNORE INTO radar_projections
-            (source_id,git_revision,generation,revision,manifest_digest,captured_at,writer_owner,writer_fence,writer_nonce)
-            VALUES (?,?,?,?,?,?,?,?,?)""", (source_id, git_revision, generation, projected["revision"],
-            manifest_digest, projected["captured_at"], owner, fence, nonce))
-        client.execute("""UPDATE radar_operations SET projection_git_revision=?,projection_generation=?,
-            projection_manifest_digest=?,writer_owner=?,writer_fence=?,writer_nonce=?
-            WHERE source_id=? AND operation_id=?""", (git_revision, generation, manifest_digest,
-            owner, fence, nonce, source_id, operation_id))
-        return {"source_id": source_id, "operation_id": operation_id, "git_revision": git_revision,
-                "generation": generation, "manifest_digest": manifest_digest, "projection_pending": False}
 
 
 def pin_evidence(client, source_id, *, revision, paths, evidence_id):
@@ -635,6 +594,7 @@ def import_legacy_evidence(client, source_id, *, git_revision, files, captured_a
         return {"evidence_id": evidence_id, "source_id": source_id, "git_revision": git_revision,
                 "revision": git_revision, "generation": 0, "manifest_digest": digest,
                 "origin_manifest_digest": digest, "captured_at": when}
+
 
 
 def release_evidence(client, evidence_id):

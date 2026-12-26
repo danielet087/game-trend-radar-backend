@@ -8,7 +8,6 @@ push race did. The backend's own queue commits to the backend source the same wa
 """
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
-import itertools
 import json
 from pathlib import Path
 import shutil
@@ -16,23 +15,18 @@ import subprocess
 
 import pytest
 
-from radar_core.publication import PublicationError, SubprocessGitRepository, snapshot_revision
-from radar_core.storage import primary, primary_store
+from radar_core.publication import PublicationError, snapshot_revision
+from radar_core.storage import primary_store
 from radar_core.storage.sql import StorageError
 from radar_backend.jobs.publish_steam import main, parser
 from radar_backend.publication.checkpoint_delivery import CHECKPOINT, publish_queue_batch
 from radar_backend.publication.activity_origins import ACTIVITY_ORIGINS_PATH, freeze_activity_context
 from radar_backend.publication.steam import CATALOG_PATHS, publish_catalog, publish_growth, read_json
 from tests.backend_database import BackendDatabase, hooked_workspace
-from tests.frontend_database import SOURCE, FrontendDatabase, HookedWorkspace, race_once
+from tests.frontend_database import FrontendDatabase, HookedWorkspace, race_once
 from tests.test_unified_twitch_followers import current_daily, queue_inputs
 
 ADULT_EXCLUSION_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "steam_adult_exclusion.json"
-
-
-def git(root, *args):
-    return subprocess.run(["git", "-C", str(root), *args], check=True,
-                          capture_output=True, text=True).stdout.strip()
 
 
 def seed_files():
@@ -326,85 +320,6 @@ def test_growth_requires_the_frontend_code_checkout(tmp_path, monkeypatch):
         publish_growth(root, {"reason": "completed", "measurements": []}, input_revision="catalog",
                        code=tmp_path / "missing-code")
     assert database.head() == before
-
-
-def compare_publishers(tmp_path, monkeypatch, files, steps):
-    """Run the same publications through the old publisher and the new one.
-
-    Until 2026-12-04 the Steam publications went through a fresh clone of the
-    frontend repository (code only since 11-25) bridged to the database; now
-    through a DatabaseWorkspace in a fresh folder. Each step receives the
-    job's folder and the repository to use (None: the default workspace).
-    Two identically seeded databases must end with the same commits. Returns
-    the receipts each publisher gave, as dictionaries.
-    """
-    remote, code = tmp_path / "remote.git", tmp_path / "code"
-    subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(remote)], check=True, capture_output=True)
-    subprocess.run(["git", "init", "--initial-branch=main", str(code)], check=True, capture_output=True)
-    (code / "README.md").write_text("application code only\n")
-    git(code, "add", ".")
-    git(code, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-m", "initial")
-    git(code, "push", str(remote), "HEAD:main")
-    through_git, through_workspace = FrontendDatabase(files), FrontendDatabase(files)
-    current, folders = {}, itertools.count(1)
-    monkeypatch.setattr(primary, "client", lambda *args, **kwargs: current["database"].client)
-
-    def bridged_clone():
-        checkout = tmp_path / f"checkout-{next(folders)}"
-        subprocess.run(["git", "clone", str(remote), str(checkout)], check=True, capture_output=True)
-        return checkout, SubprocessGitRepository(checkout, disposable_checkout=True,
-                                                 primary=primary.GitPrimary(SOURCE, through_git.client))
-
-    current["database"] = through_git
-    old = [step(*bridged_clone()).to_dict() for step in steps]
-    current["database"] = through_workspace
-    new = [step(tmp_path / f"workspace-{next(folders)}", None).to_dict() for step in steps]
-    assert through_git.commits() == through_workspace.commits()
-    generation = through_workspace.head()["generation"]
-    through_git.close()
-    through_workspace.close()
-    return old, new, generation
-
-
-def test_the_database_workspace_writes_the_catalog_the_git_publisher_wrote(tmp_path, monkeypatch):
-    """The same frozen catalogs leave the same commits either way, run after run."""
-    files, source = seed_files()
-    later = deepcopy(source)
-    later["games"][0].update(followers=5600, follower_checked_at="2026-10-04T01:00:00Z")
-    first_clock = datetime(2026, 10, 3, tzinfo=timezone.utc)
-    later_clock = datetime(2026, 10, 4, 2, tzinfo=timezone.utc)
-    runs = [(source, "backend-1", first_clock, "steam_daily_search"),
-            (later, "backend-2", later_clock, "steam_official_verification"),
-            (later, "backend-2", later_clock, "steam_official_verification")]
-    old, new, generation = compare_publishers(tmp_path, monkeypatch, files, [
-        lambda root, repository, run=run: publish_catalog(
-            root, run[0], input_revision=run[1], now=run[2], activity_source=run[3], repository=repository)
-        for run in runs])
-    assert old[:2] == new[:2] and all(receipt["changed"] for receipt in new[:2])
-    # The third run repeats the second and writes nothing. The bridge reported
-    # whether its checkout received files; the workspace reports whether the
-    # source changed. Everything else in the receipt is the same.
-    assert new[2]["changed"] is False
-    assert {**old[2], "changed": False} == new[2]
-    assert generation == 3  # two commits after the seed
-
-
-def test_the_database_workspace_writes_the_growth_report_the_git_publisher_wrote(tmp_path, monkeypatch):
-    files, source = seed_files()
-    row = {**source["games"][0], "release_start": "2026-10-09", "release_end": "2026-10-09"}
-    files["data/catalog.json"] = {"count": 1, "games": [row]}
-    code = frontend_code(tmp_path)
-    clock = datetime(2026, 10, 8, 15, tzinfo=timezone.utc)
-    reports = [{"reason": "completed", "generated_at": "2026-10-08T14:00:00+00:00", "measurements": [
-                   {"appid": row["appid"], "followers": followers, "at": at, "source": "steam_community"}]}
-               for followers, at in ((5600, "2026-10-08T13:00:00Z"), (5700, "2026-10-08T14:00:00Z"))]
-    old, new, generation = compare_publishers(tmp_path, monkeypatch, files, [
-        lambda root, repository, report=report, n=n: publish_growth(
-            root, report, input_revision=f"catalog-{n}", code=code, now=clock, repository=repository)
-        for n, report in enumerate(reports)])
-    assert old == new and all(receipt["changed"] for receipt in new)
-    assert generation == 3
-    assert not list(code.rglob("*.pyc"))
 
 
 def test_frontend_input_writes_the_newest_snapshot_and_its_revision(tmp_path, monkeypatch):

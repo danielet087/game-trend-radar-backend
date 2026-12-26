@@ -3,9 +3,8 @@
 The complete source-document ingestion, D1 replication, and daily portable SQL
 backup workflow is implemented in `source-storage-sync.yml`. See
 [database-storage.md](database-storage.md) for current coverage, recovery and
-operating instructions. Direct collector-primary support is implemented behind
-the explicit `RADAR_DATABASE_PRIMARY` flag. Deployment started in `prepare` mode,
-and the reviewed cutover completed on 2026-10-16. Its control workflow,
+operating instructions. Collectors read and write the primary database directly;
+the reviewed cutover completed on 2026-10-16. Its control workflow,
 `config/database-rollout.json` and `scripts/database_primary_control.py` were
 removed on 2026-11-27; see that document.
 

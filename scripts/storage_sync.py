@@ -1,7 +1,6 @@
-"""Ingest immutable Git datasets into Turso, replicate D1, and export backups.
+"""Replicate the primary database to D1, clean up old snapshots and export backups.
 
 All mutations must run under the storage workflow's exclusive concurrency key.
-Collectors continue to use their existing Git ingestion and publication path.
 """
 from __future__ import annotations
 
@@ -18,9 +17,9 @@ from zoneinfo import ZoneInfo
 
 from radar_backend.adapters.standby_status import full_check_due, record_pass
 from radar_backend.storage.sql import D1Client, SqliteClient, StorageError, TursoClient
-from radar_backend.storage.sources import SOURCES, checkout_name, clone_source, git_backed, remote_revision, snapshot_from_checkout, source_id
+from radar_backend.storage.sources import SOURCES, source_id
 from radar_backend.storage.documents import (
-    audit_replica, export_sqlite, garbage_collect, initialize, publish_snapshot, read_snapshot, sync_replica,
+    audit_replica, export_sqlite, garbage_collect, initialize, read_snapshot, sync_replica,
 )
 from radar_core.storage import usage
 from radar_core.storage.primary_store import index_waiting_projections, primary_status
@@ -37,32 +36,16 @@ def _heads(client):
     return {row["source_id"]: row for row in client.execute("SELECT * FROM radar_sources ORDER BY source_id")}
 
 
-def ingest(primary, *, local_root=None):
+def source_heads(primary):
+    """Every configured source's newest snapshot; each must be an active primary."""
     results, errors = [], []
     existing = _heads(primary)
-    with tempfile.TemporaryDirectory(prefix="radar-storage-sources-") as directory:
-        for spec in SOURCES:
-            identity = source_id(spec)
-            previous = existing.get(identity)
-            if not git_backed(spec):
-                # Written only through the database; there is no Git to import.
-                results.append({**(previous or {"source_id": identity}), "import_status": "database_only"})
-                continue
-            try:
-                if primary_status(primary, identity).get("active"):
-                    results.append({**previous, "import_status": "database_primary"})
-                    continue
-                if local_root is None and previous and remote_revision(spec) == previous["revision"]:
-                    results.append({**previous, "import_status": "unchanged"})
-                    continue
-                root = Path(local_root) / checkout_name(spec) if local_root else clone_source(spec, directory)
-                snapshot = snapshot_from_checkout(spec, root)
-                metadata = publish_snapshot(primary, identity, snapshot["revision"], snapshot["files"],
-                                            snapshot["captured_at"], expected_generation=previous["generation"] if previous else 0)
-                results.append({**metadata, "import_status": "passed", "files": len(snapshot["files"]), "raw_bytes": snapshot["raw_bytes"]})
-                print(json.dumps({"stage": "source_saved", "source_id": identity, "files": len(snapshot["files"])}, ensure_ascii=False), flush=True)
-            except Exception as error:
-                errors.append({"stage": identity, "code": error.code if isinstance(error, StorageError) else "SOURCE_UNAVAILABLE"})
+    for spec in SOURCES:
+        identity = source_id(spec)
+        if identity in existing and primary_status(primary, identity).get("active"):
+            results.append(existing[identity])
+        else:
+            errors.append({"stage": identity, "code": "PRIMARY_NOT_ACTIVE"})
     return results, errors
 
 
@@ -209,7 +192,7 @@ def standby_changes(report, full, now):
 
 def run(args):
     report = {"started_at": datetime.now(timezone.utc).isoformat(), "mode": args.mode,
-              "storage_stage": "git_ingestion_to_turso_with_d1_replica", "errors": [], "warnings": []}
+              "storage_stage": "turso_primary_with_d1_replica", "errors": [], "warnings": []}
     primary = SqliteClient(args.primary_sqlite) if args.primary_sqlite else TursoClient.from_env(budget_seconds=1500)
     replica = None
     full_replica_check = getattr(args, "full_replica_check", False)
@@ -223,7 +206,7 @@ def run(args):
         index_waiting_projections(primary)
         usage.prepare(primary)
         if args.mode == "sync":
-            report["sources"], errors = ingest(primary, local_root=args.local_sources_root)
+            report["sources"], errors = source_heads(primary)
             report["errors"].extend(errors)
         if args.mode == "export" or args.daily_backup:
             from radar_backend.storage.backup_release import (
@@ -314,7 +297,6 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("sync", "replicate", "verify", "export"), default="sync")
     parser.add_argument("--report-path", type=Path, required=True)
-    parser.add_argument("--local-sources-root", type=Path)
     parser.add_argument("--primary-sqlite", type=Path)
     parser.add_argument("--replica-sqlite", type=Path)
     parser.add_argument("--backup-dir", type=Path, default=Path("output/storage-backup"))

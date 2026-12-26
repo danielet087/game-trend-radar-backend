@@ -2,13 +2,12 @@
 
 ## 目前整合邊界
 
-主庫模式的資料流是 **收集器 → Turso 讀寫 → Git 公開投影與 D1 非同步備援**。
-2026-10-16 已切換完成（見「正式切換」）；是否為主庫模式，以七個來源的 primary policy 與各 runtime 的
-`RADAR_DATABASE_PRIMARY=1` 為準。尚未切換的來源仍按原本 Git 匯入流程運作。
+資料流是 **收集器 → Turso 讀寫 → D1 非同步備援**；網站部署時直接從資料庫組出公開 JSON。
+2026-10-16 切換完成（見「正式切換」），2026-12-10 起所有來源都不再寫進 Git，之後移除了切換用的開關。
 瀏覽器只讀靜態 JSON，資料庫 Token 僅注入 Actions 後端工作。
 D1 不會自動升為另一個寫入來源；主庫故障時保留最後成功的公開資料。
 
-這個邊界保留既有 Followers / growth 的三方合併、較新量測優先及 Git 發布回執。
+這個邊界保留既有 Followers / growth 的三方合併、較新量測優先及發布回執。
 資料庫操作使用跨 repository 的短期租約與 fencing，外部收集與 D1 網路等待不占用主庫租約。
 
 ```mermaid
@@ -17,14 +16,13 @@ flowchart TD
   B --> C[D1 備援]
   B --> D[每日 SQL 備份]
   D --> E[GitHub Releases]
-  B --> F[Git 公開 JSON]
+  B --> F[部署時組出公開 JSON]
   F --> G[前端唯讀]
 ```
 
 ## 完整來源
 
-來源選取規則在 `radar_core/storage/sources.py`，初始匯入固定 Git commit 並保存完整 bytes。
-啟用主庫後不再從 Git 覆蓋該來源。來源包含 JSON、JSONL、NDJSON。
+來源清單在 `radar_core/storage/sources.py`。來源包含 JSON、JSONL、NDJSON，保存完整 bytes。
 
 | Repository / branch | 範圍 |
 | --- | --- |
@@ -47,14 +45,13 @@ gzip/base64 去重 chunks 約 39.4 MB，另外加上索引、來源清單與同�
 - 同一來源的所有檔案先保存、讀回驗證，最後才以單一 CAS SQL 更新來源清單。
   SQLite trigger 在同一個交易中產生待同步事件，避免只有主資料而沒有同步紀錄。
 - D1 讀回並驗證新物件後才推進來源版本。同一來源上次已驗證的內容沿用；新證據與待發布資料也會先驗證再登記。失敗事件保留供重試。
-- 來源下載、JSON 驗證或 Git 讀取失敗時，保留上一份快照，不將失敗解讀為刪除。
-- 清理只回收不被現行來源、待同步、待發布或保留證據引用的資料；完整歷史檔仍在來源中。
+- 來源下載或 JSON 驗證失敗時，保留上一份快照，不將失敗解讀為刪除。
+- 清理只回收不被現行來源、待同步或保留證據引用的資料；完整歷史檔仍在來源中。
 - schema v2 的遠端租約與 DB trigger 阻擋過期 writer、舊版 Git 匯入及不合法清理。
   workflow concurrency 僅負責單一排程，跨 repo 安全性由資料庫保證。
 - CAS 衝突重新讀取主庫並重播固定觀測；API 不重查、觀測時間不改寫。
-- DB 保存成功與 Git push 成功分開記錄。Git 失敗保留 pending，維運工作補發布；
-  `published_revision` 是真 Git SHA；來源用 `data/publication/data_home.json` 關掉 Git 投影時，
-  發布只寫資料庫，回條改記資料庫 manifest 摘要（見 radar-core README）。IGDB 的 `persisted` 回條僅表示 DB 已保存。
+- 資料庫提交就是發布，回條的 `published_revision` 是資料庫 manifest 摘要（見 radar-core README）。
+  2026-12-10 以前的回條可能是 Git SHA。IGDB 的 `persisted` 回條僅表示 DB 已保存。
 
 資料表是可攜式 SQLite 文件儲存：`radar_sources` 為來源版本，`radar_objects` /
 `radar_chunks` 保存內容，`radar_outbox` 保存待同步事件，`radar_revisions` 防止同一
@@ -81,8 +78,7 @@ Actions workflow：**Sync radar data to Turso and D1**。
 - 每輪把 D1 大小、上次通過完整校驗的時間寫到 `radar-notification-state` 分支的 `storage/standby.json`（只有數字和時間）。
   下一輪靠它決定要不要做完整校驗，讀不到就做。
 - 收集器必須確認 Turso 已保存才宣告保存成功，主庫錯誤會中止該工作，不以 Git 舊資料代替。
-- D1 失敗不回滾 Turso；待同步事件保留。Git 補發布每輪最多 8 分鐘、每來源 3 次，
-  未成功 push 不確認 ACK；失敗不使後續排程無限等待。
+- D1 失敗不回滾 Turso；待同步事件保留，失敗不使後續排程無限等待。
 
 報告包含每個來源 commit / generation、同步 pending 數、主備一致性、容量與備份結果。
 D1 API 有回傳用量時，`replica_usage` 顯示該輪讀寫列數與最近回傳的資料庫大小。
@@ -104,8 +100,8 @@ D1 API 有回傳用量時，`replica_usage` 顯示該輪讀寫列數與最近回
 
 | mode | 用途 |
 | --- | --- |
-| `sync` | 匯入尚未啟用主庫的來源、補同步 D1、清理孤兒資料 |
-| `replicate` | 不重新收集 Git，重試已有的 D1 待同步事件 |
+| `sync` | 補同步 D1、清理孤兒資料 |
+| `replicate` | 只重試已有的 D1 待同步事件 |
 | `verify` | 要求完整 7 個來源，逐來源還原主備資料並比對原始 bytes |
 | `export` | 匯出現在的 Turso 快照並驗證還原，另存一份草稿 release；有風險的資料庫工作動手前先跑 |
 
@@ -192,8 +188,7 @@ SHA-256 與 `phase: cutover` 後，控制工作驗證部署、暫停 writer、�
 這支控制工作、`config/database-rollout.json`、`scripts/database_primary_control.py` 與它的測試只在切換時用
 （2026-10-16 之後沒有再執行），2026-11-27 移除；要看當時的做法，查 Git 歷史。
 
-不要手動將已啟用的 runtime 改回 0；還原為 Git 權威來源需要獨立的資料遷移。
-人工設定檔仍可由 Git 維護；舊版人工資料 writer 在主庫模式下停用。
+還原為 Git 權威來源需要獨立的資料遷移。人工設定檔仍由 Git 維護。
 
 切換時為了分發 Secrets 與切換開關建立的 backend Secret `DATABASE_ROLLOUT_TOKEN` 已沒有工作使用，
 可以撤銷；日常收集不依賴它。不要將 Token 貼到對話或公開檔案。

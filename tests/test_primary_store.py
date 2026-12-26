@@ -28,6 +28,15 @@ class PrimaryStoreTests(unittest.TestCase):
                                changed={"data/a.json": b'{"updated":true}'},
                                deleted=("data/delete.json",), operation_id=operation, **kwargs)
 
+    def published_to_git(self, git_revision):
+        """The mapping publications saved for each Git commit while they still pushed."""
+        head = d._head(self.c, self.source)
+        with p.maintenance(self.c, "write"):
+            self.c.execute("""INSERT INTO radar_projections
+                (source_id,git_revision,generation,revision,manifest_digest,captured_at,writer_owner,writer_fence,writer_nonce)
+                VALUES (?,?,?,?,?,?,?,?,?)""", (self.source, git_revision, head["generation"], head["revision"],
+                head["manifest_digest"], head["captured_at"], *p.proof(self.c)))
+
     def code(self, expected, fn):
         with self.assertRaises(StorageError) as error:
             fn()
@@ -71,7 +80,6 @@ class PrimaryStoreTests(unittest.TestCase):
         self.assertEqual(head["manifest"]["data/b.json"]["digest"], d._sha(self.files["data/b.json"]))
         self.code("OPERATION_CONFLICT", lambda: self.write(payload_revision="different-input"))
         self.code("STALE_GENERATION", lambda: self.write(operation="two"))
-        self.assertEqual(len(p.projection_pending(self.c, self.source)), 1)
 
     def test_selective_read_reuses_verified_cache_and_preserves_manifest_coverage(self):
         self.activate()
@@ -84,23 +92,12 @@ class PrimaryStoreTests(unittest.TestCase):
         _, missing = p.read_files(self.c, self.source, ["data/absent.json"])
         self.assertEqual(missing, {})
 
-    def test_database_only_receipt_has_no_fabricated_git_ack(self):
+    def test_no_commit_waits_for_a_push_to_git(self):
         self.activate()
-        receipt = self.write(projection_required=False)
-        self.assertEqual(receipt["delivery_target"], "database_only")
-        self.assertFalse(receipt["projection_pending"])
-        self.assertEqual(p.projection_pending(self.c, self.source), [])
+        receipt = self.write()
+        self.assertEqual((receipt["delivery_target"], receipt["projection_pending"]), ("database_only", False))
         self.assertIsNone(self.c.execute("SELECT projection_git_revision FROM radar_operations")[0]["projection_git_revision"])
-
-    def test_database_only_replay_reuses_git_commit_but_not_the_reverse(self):
-        self.activate()
-        committed = self.write(payload_revision="frozen-input")
-        # A retry after the Git projection was switched off needs no second write.
-        self.assertEqual(self.write(payload_revision="frozen-input", projection_required=False), committed)
-        self.code("OPERATION_CONFLICT", lambda: self.write(payload_revision="other", projection_required=False))
-        self.write(operation="db-only", generation=2, projection_required=False)
-        self.code("OPERATION_CONFLICT", lambda: self.write(operation="db-only", generation=2))
-        self.assertEqual(len(p.projection_pending(self.c, self.source)), 1)
+        self.code("INVALID_PATCH", lambda: self.write(operation="two", generation=2, projection_required=True))
 
     def test_atomic_operation_failure_rolls_back_head_and_outbox(self):
         self.activate()
@@ -157,9 +154,8 @@ class PrimaryStoreTests(unittest.TestCase):
         evidence = p.pin_evidence(self.c, self.source, revision=self.initial["manifest_digest"],
                                   paths=["data/a.json"], evidence_id="proof-one")
         self.assertNotEqual(evidence["manifest_digest"], self.initial["manifest_digest"])
-        receipt = self.write()
-        p.acknowledge_projection(self.c, self.source, "one", "b" * 40,
-                                 generation=receipt["generation"], manifest_digest=receipt["manifest_digest"])
+        self.write()
+        self.published_to_git("b" * 40)
         replica = SqliteClient()
         self.addCleanup(replica.close)
         d.initialize(replica)

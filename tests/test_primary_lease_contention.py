@@ -91,35 +91,6 @@ class LeaseContentionTests(unittest.TestCase):
         self.assertTrue(clock.sleeps)
         self.assertTrue(all(0 < delay <= 5 for delay in clock.sleeps))
 
-    def test_git_ack_waits_for_maintenance_without_replaying_committed_publication(self):
-        receipt = p.publish_patch(self.first, "source", base_generation=1,
-            changed={"data/a.json": b'{"value":2}'}, operation_id="already-published")
-        git_revision = "b" * 40
-        clock = self.controlled_waiter(budget=60)
-        released = []
-        with p.maintenance(self.first, "gc") as owner:
-            def finish_maintenance_after_wait(delay):
-                clock.sleep(delay)
-                if clock.now >= 9 and not released:
-                    owner.release()
-                    released.append(clock.now)
-
-            self.second.sleep = finish_maintenance_after_wait
-            # The external Git publication has already returned its real SHA.
-            # Retrying acquisition for ACK must not re-run the database patch
-            # (or require the caller to replay the external publication).
-            with patch.object(p, "publish_patch", side_effect=AssertionError("Do not replay publication")):
-                acknowledged = p.acknowledge_projection(self.second, "source", "already-published", git_revision,
-                    generation=receipt["generation"], manifest_digest=receipt["manifest_digest"])
-        self.assertGreaterEqual(clock.now, 9)
-        self.assertFalse(acknowledged["projection_pending"])
-        self.assertEqual(p.projection_pending(self.second, "source"), [])
-        self.assertEqual(self.second.execute("SELECT projection_git_revision FROM radar_operations"),
-                         [{"projection_git_revision": git_revision}])
-        self.assertEqual(p.resolve_git_revision(self.second, "source", git_revision)["generation"], 2)
-        self.assertEqual(d._head(self.second, "source")["generation"], 2)
-        self.assertEqual(self.second.execute("SELECT COUNT(*) AS n FROM radar_operations")[0]["n"], 1)
-
     def test_busy_lease_still_has_independent_finite_wait_limit(self):
         clock = self.controlled_waiter(budget=600)
         with p.maintenance(self.first, "gc"), patch.object(p, "LEASE_WAIT_SECONDS", 180):

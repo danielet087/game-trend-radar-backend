@@ -142,6 +142,13 @@ def test_projection_deepcopies_queue_mutations_parked_groups_and_cooldown_withou
     assert cp == before
 
 
+def test_queue_rows_tell_a_due_recheck_from_a_first_check():
+    cp = checkpoint(row(123, follower_recheck=True), row(124), row(125, follower_recheck='true'))
+    # A first check that failed once is still a first check.
+    cp['attempt_events'] = [{'appid': 124, 'when_taipei': UTC(NOW - timedelta(days=1)), 'status': 'error', 'http': 500}]
+    assert {item['appid']: item['recheck'] for item in project(cp)['queue']} == {123: True, 124: False, 125: False}
+
+
 def test_future_invalid_and_non_dict_events_are_omitted_today_counts_use_taipei_day_and_latest_attempt():
     cp = checkpoint(row())
     cp['attempt_events'] = [

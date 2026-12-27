@@ -107,6 +107,8 @@ def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
             "group_resolution": deepcopy_fn(row.get("group_resolution")) if isinstance(row.get("group_resolution"), dict) else None,
             "last_attempt_at": utc(attempt.get("when_taipei")),
             "last_attempt_status": attempt.get("status"),
+            # Has an official count already and is due again; False is a first check.
+            "recheck": row.get("follower_recheck") is True,
         }
         return result
 

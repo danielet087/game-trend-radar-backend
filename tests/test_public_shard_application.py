@@ -293,6 +293,27 @@ def test_blocked_and_precision_excluded_files_removed_but_full_date_retained():
     assert state.files[DATA / "lists/upcoming.json"]["appids"] == [2, 3]
 
 
+def test_a_listed_game_on_the_audit_list_follows_a_vaguer_date_and_an_unlisted_one_stays_out():
+    # PRISON OF HUSKS: no exact date in the September audit, listed in November once it
+    # had one. Steam moved it to just 2027 in December, and the site kept its old day.
+    vague = {"release_display_precision": None, "release_time_utc": "2027-12-31T08:00:00Z"}
+    listed = game(2, "2027-01-28", release_time_utc="2027-01-27T18:00:00Z",
+                  release_date_verified_at="2026-11-10T09:37:38Z")
+    incoming = [game(2, "2027-12-31", **vague), game(3, "2027-12-31", **vague),
+                game(4, "2026-10-01", release_display_precision=None)]
+    published = {}
+    for name, audited in (("audited", [2, 3, 4]), ("not audited", [4])):
+        state = MemoryPublication({"games": incoming}, files={
+            DATA / "games/2.json": listed, DATA / "excluded_date_appids.json": {"appids": audited}})
+        assert state.publish(authoritative_future=True)["games"] == 1
+        published[name] = state.files[DATA / "games/2.json"]
+        assert DATA / "games/3.json" not in state.files and DATA / "games/4.json" not in state.files
+    # Steam's new time beside the old day is how the site knows a delayed game.
+    assert published["audited"] == published["not audited"]
+    assert (published["audited"]["release_start"], published["audited"]["release_time_utc"]) == (
+        "2027-01-28", "2027-12-31T08:00:00Z")
+
+
 @pytest.mark.parametrize("authoritative", [False, True])
 def test_authoritative_removal_preserves_history_twitch_and_current_ids(authoritative):
     files = {

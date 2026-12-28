@@ -55,8 +55,6 @@ def build(
     blocked = excluded_appids()
     index = load_json(frontend / "data" / "index.json", {})
     audit_active = index.get("release_date_audited") is True or authoritative_future
-    precision_exclusions = load_json(frontend / "data" / "excluded_date_appids.json", {})
-    unconfirmed_ids = {int(x) for x in precision_exclusions.get("appids", [])}
     today_s = observed.astimezone(timezone_type(timedelta_type(hours=8))).date().isoformat()
 
     def publishable(game: dict[str, Any]) -> bool:
@@ -64,7 +62,6 @@ def build(
             game,
             today_s=today_s,
             blocked=blocked,
-            unconfirmed_ids=unconfirmed_ids,
             audit_active=audit_active,
             valid_record=valid_record,
             is_disallowed=is_disallowed,
@@ -93,10 +90,7 @@ def build(
                 incoming_ids=incoming_ids,
                 is_twitch_qualified=is_twitch_qualified,
             )
-            if appid in blocked or (
-                appid in unconfirmed_ids
-                and row.get("release_display_precision") != "date_full"
-            ) or stale_future:
+            if appid in blocked or stale_future:
                 existing.pop(appid, None)
                 unlink(path)
                 if stale_future:

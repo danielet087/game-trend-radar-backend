@@ -47,8 +47,8 @@ def test_direct_shards_preserve_history_twitch_and_newer_metadata_with_legacy_fo
                categories=categories, categories_source="Steam Store appdetails cc=TW categories",
                categories_checked_at="2026-10-08T00:00:00Z")
     existing = [row(1, "2026-11-01"), row(2, "2026-09-20"), twitch, rich,
-                row(5, "2026-10-08", 3001, recent_source="direct_release"),
-                row(6, "2026-10-08", 3000, recent_source="direct_release"),
+                row(5, "2026-10-08", 5000),
+                row(6, "2026-10-08", 4999),
                 row(90, "2026-11-01")]
     for game in existing:
         save(data / "games" / f"{game['appid']}.json", game)

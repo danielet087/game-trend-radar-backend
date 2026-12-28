@@ -135,7 +135,7 @@ def publish_catalog(frontend: Path, source: dict, *, input_revision: str,
         source_path = Path(scratch) / "master.json"
         write_json(source_path, frozen)
         def apply(root):
-            validate_json_paths(root, (*CATALOG_PATHS, "data/excluded_date_appids.json"))
+            validate_json_paths(root, CATALOG_PATHS)
             require_current_followers(root, frozen)
             previous_catalog = read_json(root / "data/catalog.json", optional=True)
             previous_origins = read_json(root / ACTIVITY_ORIGINS_PATH, optional=True)

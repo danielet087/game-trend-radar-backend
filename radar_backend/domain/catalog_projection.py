@@ -15,7 +15,7 @@ FIELDS = (
     'name_zh_tw_traditional', 'name_zh_cn_traditional', 'name_en_traditional',
     'language_support', 'release_start', 'release_end', 'release_precision',
     'release_display_precision', 'release_date_timezone', 'followers',
-    'follower_checked_at', 'recent_source', 'first_week_qualified_at',
+    'follower_checked_at',
     'header_image', 'header_image_2x', 'main_capsule_image', 'main_capsule_image_2x',
     'tags', 'genres', 'tag_labels_zh_tw', 'genre_labels_zh_tw',
     *PLAYER_CATEGORY_FIELDS,

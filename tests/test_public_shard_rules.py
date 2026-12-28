@@ -37,10 +37,9 @@ def merge(existing, incoming, **ports):
     )
 
 
-def eligible(row, *, blocked=None, unconfirmed_ids=None, audit_active=False, **ports):
+def eligible(row, *, blocked=None, audit_active=False, **ports):
     return rules.publishable(
         row, today_s=TODAY, blocked=blocked if blocked is not None else set(),
-        unconfirmed_ids=unconfirmed_ids if unconfirmed_ids is not None else set(),
         audit_active=audit_active,
         valid_record=ports.get("valid_record", valid),
         is_disallowed=ports.get("is_disallowed", lambda row, ids: int(row["appid"]) in ids),
@@ -124,9 +123,12 @@ def test_adequate_followers_never_consult_twitch_proof():
 
 
 @pytest.mark.parametrize("day,followers,proof,audited,full,expected", [
-    ("2026-10-08", 3000, False, True, False, True),
+    ("2026-10-08", 3000, False, False, False, True),
+    ("2026-10-08", 3000, False, True, False, False),
+    ("2026-10-08", 3000, False, True, True, True),
     ("2026-10-08", 2999, False, False, True, False),
-    ("2026-10-08", 2999, True, True, False, True),
+    ("2026-10-08", 2999, True, True, False, False),
+    ("2026-10-08", 2999, True, True, True, True),
     (TODAY, 3000, False, False, True, False),
     (TODAY, 4999, False, False, True, False),
     (TODAY, 5000, False, False, False, True),
@@ -138,20 +140,13 @@ def test_adequate_followers_never_consult_twitch_proof():
     ("2026-10-10", 5000, False, True, True, True),
     ("2026-10-10", 5000, False, True, False, False),
 ])
-def test_publication_gate_uses_today_as_future_and_separate_display_date_proof(
+def test_publication_gate_asks_every_day_for_display_date_proof_and_followers_only_until_release(
     day, followers, proof, audited, full, expected,
 ):
     row = game(release_start=day, followers=followers, qualified=proof)
     if full:
         row["release_display_precision"] = "date_full"
     assert eligible(row, audit_active=audited) is expected
-
-
-@pytest.mark.parametrize("day", ["2026-10-08", TODAY, "2026-10-10"])
-def test_unconfirmed_dates_need_full_proof_even_for_released_games(day):
-    row = game(release_start=day)
-    assert eligible(row, unconfirmed_ids={7}) is False
-    assert eligible({**row, "release_display_precision": "date_full"}, unconfirmed_ids={7}) is True
 
 
 def test_publication_gate_checks_record_then_adult_and_passes_blocked_object():
@@ -175,11 +170,11 @@ def test_publication_gate_checks_record_then_adult_and_passes_blocked_object():
     assert events == []
 
 
-def test_unconfirmed_gate_precedes_future_twitch_gate():
+def test_display_date_gate_precedes_future_twitch_gate():
     row = game(followers=3000)
     assert eligible(
-        row, unconfirmed_ids={7},
-        is_twitch_qualified=lambda row: pytest.fail("Unconfirmed date must short circuit"),
+        row, audit_active=True,
+        is_twitch_qualified=lambda row: pytest.fail("A date without proof must short circuit"),
     ) is False
 
 
@@ -451,24 +446,18 @@ def test_upcoming_list_cutoff_and_follower_gate(day, followers, proof, expected)
     ) == expected
 
 
-@pytest.mark.parametrize("day,followers,proof,source,expected", [
-    ("2026-09-08", 5000, False, None, []),
-    ("2026-09-09", 5000, False, None, [7]),
-    ("2026-10-08", 5000, False, None, [7]),
-    (TODAY, 5000, False, None, []),
-    ("2026-10-10", 5000, False, None, []),
-    ("2026-10-08", 3000, False, "tracked_release", []),
-    ("2026-10-08", 3000, False, "direct_release", []),
-    ("2026-10-08", 3001, False, "tracked_release", [7]),
-    ("2026-10-08", 3001, False, "direct_release", [7]),
-    ("2026-10-08", 4999, False, "other", []),
-    ("2026-10-08", 1, True, None, [7]),
+@pytest.mark.parametrize("day,followers,proof,expected", [
+    ("2026-09-08", 5000, False, []),
+    ("2026-09-09", 5000, False, [7]),
+    ("2026-10-08", 5000, False, [7]),
+    (TODAY, 5000, False, []),
+    ("2026-10-10", 5000, False, []),
+    ("2026-10-08", 4999, False, []),
+    ("2026-10-08", 1, True, [7]),
 ])
-def test_released_list_has_inclusive_thirty_day_start_and_strict_darkhorse_threshold(
-    day, followers, proof, source, expected,
-):
+def test_released_list_has_inclusive_thirty_day_start_and_follower_gate(day, followers, proof, expected):
     assert rules.released_appids(
-        [game(release_start=day, followers=followers, qualified=proof, recent_source=source)],
+        [game(release_start=day, followers=followers, qualified=proof)],
         today_s=TODAY, released_from="2026-09-09", is_twitch_qualified=qualified,
     ) == expected
 

@@ -74,7 +74,7 @@ def test_the_command_publishes_a_missed_move_once_and_then_leaves_the_site_alone
     site = row()
     database = FrontendDatabase({
         "data/games/2975260.json": site, "data/index.json": {"version": 2, "release_date_audited": True},
-        "data/excluded_date_appids.json": {"appids": [2975260]}, "data/catalog.json": {"games": [site]},
+        "data/catalog.json": {"games": [site]},
     }).install(monkeypatch)
     write_json(tmp_path / "master.json", {"version": 2, "generated_at": NEW, "games": [private]})
     receipt = tmp_path / "receipt.json"

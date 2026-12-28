@@ -80,7 +80,7 @@ def releases_behind(source: dict[str, Any], catalog: dict[str, Any], *, now: dat
         rules.preserve_verified_release(prior, row, merged)
         if (any(merged.get(field) != prior.get(field) for field in ("release_start", "release_time_utc"))
                 and rules.publishable(
-                    merged, today_s=today, blocked=blocked, unconfirmed_ids=(), audit_active=True,
+                    merged, today_s=today, blocked=blocked, audit_active=True,
                     valid_record=valid_record, is_disallowed=is_disallowed,
                     is_twitch_qualified=is_twitch_qualified)):
             behind.append(row["appid"])

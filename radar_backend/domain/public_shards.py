@@ -82,23 +82,18 @@ def merge_game(
 
 
 def publishable(
-    game: dict[str, Any], *, today_s: str, blocked, unconfirmed_ids,
+    game: dict[str, Any], *, today_s: str, blocked,
     audit_active: bool, valid_record: Callable, is_disallowed: Callable,
     is_twitch_qualified: Callable,
 ) -> bool:
     if not valid_record(game) or is_disallowed(game, blocked):
         return False
-    if (
-        int(game["appid"]) in unconfirmed_ids
-        and game.get("release_display_precision") != "date_full"
-    ):
+    # Steam's hidden day for just a month, quarter or year passes without a
+    # launch, so a past day needs an exact date as much as a future one.
+    if audit_active and game.get("release_display_precision") != "date_full":
         return False
-    if str(game["release_start"]) >= today_s:
-        if int(game["followers"] or 0) < 5000 and not is_twitch_qualified(game):
-            return False
-        if audit_active:
-            return game.get("release_display_precision") == "date_full"
-    return True
+    return (str(game["release_start"]) < today_s or int(game["followers"] or 0) >= 5000
+            or is_twitch_qualified(game))
 
 
 def stale_future(
@@ -162,12 +157,5 @@ def released_appids(
     return [
         int(row["appid"]) for row in rows
         if released_from <= str(row.get("release_start") or row.get("release_date")) < today_s
-        and (
-            int(row.get("followers") or 0) >= 5000
-            or is_twitch_qualified(row)
-            or (
-                int(row.get("followers") or 0) > 3000
-                and row.get("recent_source") in {"tracked_release", "direct_release"}
-            )
-        )
+        and (int(row.get("followers") or 0) >= 5000 or is_twitch_qualified(row))
     ]

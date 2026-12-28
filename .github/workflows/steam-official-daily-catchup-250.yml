@@ -234,12 +234,13 @@ jobs:
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        # Compares the saved list with the site instead of asking whether this run
+        # moved anything: a run, or the daily refresh, that stopped between saving
+        # a new date and publishing it is made up here within the hour.
         run: |
           set -euo pipefail
-          changes=output/steam_official_daily_catchup/store-fact-releases.json
-          if [ ! -s "$changes" ]; then echo "STEAM_RELEASES_UNCHANGED"; exit 0; fi
           python -m radar_core.storage.workspace hydrate --root . --source danielet087/game-trend-radar-backend@main
-          python -m radar_backend.jobs.publish_steam catalog --skip-missing-batch "$changes" \
+          python -m radar_backend.jobs.publish_steam catalog --if-behind \
             --receipt output/steam_official_daily_catchup/release-catalog-publication.json
 
       - name: Publish actual per-batch result summary

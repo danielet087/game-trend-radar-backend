@@ -60,4 +60,32 @@ def build(
     )
 
 
-__all__ = ["CORE_FIELDS", "load_json", "write_if_changed", "valid_record", "merge_game", "build"]
+def releases_behind(source: dict[str, Any], catalog: dict[str, Any], *, now: datetime) -> list[int]:
+    """Listed games whose release on the site would change if ``source`` were published now.
+
+    A job that stops between saving the private list and publishing it leaves
+    the site on the old date, and its next run finds nothing left to correct.
+    Comparing the two lists with the publication's own merge rules finds those
+    games, and none that a publication would leave as they are.
+    """
+    today = now.astimezone(timezone(timedelta(hours=8))).date().isoformat()
+    blocked = excluded_appids()
+    listed = {row["appid"]: row for row in catalog["games"]}
+    behind = []
+    for row in source["games"]:
+        prior = listed.get(row["appid"])
+        if prior is None or not valid_record(row) or is_disallowed(row, blocked):
+            continue
+        merged = merge_game(prior, row)
+        rules.preserve_verified_release(prior, row, merged)
+        if (any(merged.get(field) != prior.get(field) for field in ("release_start", "release_time_utc"))
+                and rules.publishable(
+                    merged, today_s=today, blocked=blocked, unconfirmed_ids=(), audit_active=True,
+                    valid_record=valid_record, is_disallowed=is_disallowed,
+                    is_twitch_qualified=is_twitch_qualified)):
+            behind.append(row["appid"])
+    return behind
+
+
+__all__ = ["CORE_FIELDS", "load_json", "write_if_changed", "valid_record", "merge_game", "build",
+           "releases_behind"]

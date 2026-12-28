@@ -109,8 +109,6 @@ def build(
         if not valid_record(row) or is_disallowed(row, blocked):
             continue
         appid = int(row["appid"])
-        if appid in unconfirmed_ids and row.get("release_display_precision") != "date_full":
-            continue
         prior = existing.get(appid, {})
         merged = merge_game(prior, row)
         # An outdated master Query timestamp must not overwrite a verified

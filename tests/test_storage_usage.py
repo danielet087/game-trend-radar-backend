@@ -17,13 +17,20 @@ from tests.test_storage_standby_status import Contents, record, run_pass
 class Turso:
     """Turso's HTTP endpoint on a local database; every statement reads ten rows and writes one."""
     def __init__(self):
-        self.database, self.requests = SqliteClient(), []
+        self.database, self.requests, self.trouble = SqliteClient(), [], {}
         initialize(self.database)
 
     def open(self, request, *, timeout):
+        """``trouble`` maps a request's number to what happens in place of its answer."""
         statements = [item["stmt"] for item in json.loads(request.data)["requests"][:-1]]
         self.requests.append([statement["sql"].split()[0] for statement in statements])
+        trouble = self.trouble.pop(len(self.requests), None)
+        if trouble == "never arrived":
+            raise TimeoutError
         results = [self.answer(statement) for statement in statements]
+        if trouble:
+            trouble()
+            raise TimeoutError
         return io.BytesIO(json.dumps({"results": [*results, {"type": "ok", "response": {"type": "close"}}]}).encode())
 
     def answer(self, statement):
@@ -48,8 +55,9 @@ def turso():
 
 
 @pytest.fixture
-def client(turso):
-    return TursoClient("libsql://radar.turso.io", "token", opener=turso)
+def client(turso, monkeypatch):
+    monkeypatch.delenv("GITHUB_WORKFLOW", raising=False)
+    return TursoClient("libsql://radar.turso.io", "token", opener=turso, sleep=lambda _seconds: None)
 
 
 def test_a_job_saves_its_counts_in_the_request_that_gives_back_the_lease(turso, client, monkeypatch):
@@ -69,8 +77,52 @@ def test_a_job_saves_its_counts_in_the_request_that_gives_back_the_lease(turso, 
     assert {row["job"] for row in turso.saved()} == {"Collect", "manual"}
 
 
-def test_without_the_table_the_lease_is_given_back_and_the_counts_wait(turso, client, monkeypatch):
-    monkeypatch.delenv("GITHUB_WORKFLOW", raising=False)
+def test_a_request_sent_again_does_not_count_a_lease_twice(turso, client):
+    usage.prepare(turso.database)
+    # The second and the fifth request give a lease back. Their answers are lost, the fifth's twice.
+    turso.trouble = {2: lambda: None, 5: lambda: None, 6: lambda: None}
+    with maintenance(client, "read"):
+        pass
+    assert turso.saved() == [{"job": "manual", "rows_read": 10, "rows_written": 1}]
+    with maintenance(client, "read"):
+        pass
+    assert len(turso.requests) == 7
+    assert turso.saved() == [{"job": "manual", "rows_read": 40, "rows_written": 4}]
+
+
+def test_nor_when_another_run_of_the_job_has_saved_its_own_in_between(turso, client):
+    usage.prepare(turso.database)
+
+    def another_run():
+        with maintenance(TursoClient("libsql://radar.turso.io", "token", opener=turso), "read"):
+            pass
+
+    turso.trouble = {2: another_run}
+    with maintenance(client, "read"):
+        pass
+    assert turso.saved() == [{"job": "manual", "rows_read": 20, "rows_written": 2}]
+
+
+def test_a_request_that_never_arrived_is_counted_when_it_does(turso, client):
+    usage.prepare(turso.database)
+    turso.trouble = {2: "never arrived"}
+    with maintenance(client, "read"):
+        pass
+    assert turso.saved() == [{"job": "manual", "rows_read": 10, "rows_written": 1}]
+
+
+def test_the_table_from_before_the_fences_keeps_its_counts(turso, client):
+    turso.database.execute("CREATE TABLE radar_usage (day TEXT NOT NULL, job TEXT NOT NULL, rows_read INTEGER NOT NULL, "
+                           "rows_written INTEGER NOT NULL, PRIMARY KEY (day,job))")
+    turso.database.execute("INSERT INTO radar_usage VALUES (date('now'),'manual',500,50)")
+    usage.prepare(turso.database)
+    usage.prepare(turso.database)
+    with maintenance(client, "read"):
+        pass
+    assert turso.saved() == [{"job": "manual", "rows_read": 510, "rows_written": 51}]
+
+
+def test_without_the_table_the_lease_is_given_back_and_the_counts_wait(turso, client):
     with maintenance(client, "read"):
         pass
     assert turso.database.execute("SELECT expires_at FROM radar_leases") == [{"expires_at": 0}]
@@ -103,7 +155,7 @@ def month(now, *rows):
     client = SqliteClient()
     usage.prepare(client)
     for day, job, read, written in rows:
-        client.execute("INSERT INTO radar_usage VALUES (?,?,?,?)", (day, job, read, written))
+        client.execute("INSERT INTO radar_usage (day,job,rows_read,rows_written) VALUES (?,?,?,?)", (day, job, read, written))
     return usage.month(client, now)
 
 

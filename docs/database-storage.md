@@ -83,7 +83,8 @@ Actions workflow：**Sync radar data to Turso and D1**。
 報告包含每個來源 commit / generation、同步 pending 數、主備一致性、容量與備份結果。
 D1 API 有回傳用量時，`replica_usage` 顯示該輪讀寫列數與最近回傳的資料庫大小。
 `primary_usage` 是主庫這個月（UTC 日曆月）的讀寫列數、照最近 7 個完整日推算的月底數字，和每個工作各用多少。
-每個工作還回租約時，在同一個請求裡把自己的列數加進 Turso 的 `radar_usage`；這張表不進 D1，也不進備份。
+每個工作還回租約時，在同一個請求裡把自己的列數加進 Turso 的 `radar_usage`；同一次租約只加一次，請求重送不會重複計算。
+這張表不進 D1，也不進備份。
 每輪先固定 `target_heads`，完成後驗證這批目標，不追逐同步途中持續新增的主庫版本。
 `events_pending_in_target` 必須歸零；`events_deferred` 表示擷取目標後新增、留待下輪的事件。
 初始待同步量超過本輪上限、同版本內容不符或傳輸失敗仍會報錯。

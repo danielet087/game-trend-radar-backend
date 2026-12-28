@@ -229,7 +229,7 @@ class Lease:
             self.client.execute(*statement)
             return
         counts = dict(self.client.usage)
-        self.client.batch([statement, saving(counts)])
+        self.client.batch([statement, saving(counts, self.fence)])
         for name, count in counts.items():
             self.client.usage[name] -= count
 

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from radar_backend.adapters import queue_inputs as worker
 from radar_backend.adapters.official_groups import collect, apply_batch, current_queue
+from radar_backend.domain.undated_games import queue_launched
 
 def main():
     parser = argparse.ArgumentParser()
@@ -13,7 +14,10 @@ def main():
     parser.add_argument("--max-requests", type=int, default=20)
     parser.add_argument("--max-seconds", type=int, default=120)
     args = parser.parse_args()
-    checkpoint, candidates = current_queue(worker.read(worker.CHECKPOINT))
+    checkpoint = worker.read(worker.CHECKPOINT)
+    # Games that launched without ever having a day join the queue here, in time for their group.
+    queue_launched(checkpoint, worker.read_undated_watch())
+    checkpoint, candidates = current_queue(checkpoint)
     if args.phase == "collect":
         batch = collect(checkpoint, candidates, api_key=os.environ.get("STEAM_WEB_API_KEY", ""),
                         max_requests=args.max_requests, max_seconds=args.max_seconds)

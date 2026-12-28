@@ -45,9 +45,7 @@ def eligible(row, today):
         count, aid = row.get("followers"), row["appid"]
         return (isinstance(aid, int) and not isinstance(aid, bool) and aid > 0
                 and (is_twitch_qualified(row) or (
-                    type(count) is int and (count >= 5000 or count > 3000
-                    and row.get("recent_source") in {"tracked_release", "direct_release"})
-                    and consistent_day(row, released)))
+                    type(count) is int and count >= 5000 and consistent_day(row, released)))
                 and row.get("release_precision", "day") == "day"
                 and today - timedelta(days=POST_RELEASE_DAYS) <= released <= today + timedelta(days=365))
     except (KeyError, TypeError, ValueError):

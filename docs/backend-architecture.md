@@ -224,7 +224,7 @@ projection 維持公開 version=3 與四十五個欄位的原次序；revision �
 
 上表路徑皆相對於 `radar_backend/`。正式 `publication/steam.py` 直接使用新 adapter；該檔只更換 builder import，Git 驗證、凍結來源、觀測時間、Core 競爭重試與成功回條仍由原發布層負責。`scripts/build_public_steam_shards.py` 的五個公開函式與命令列保留為薄相容入口；原 JSON、日期型別、欄位集合、資格 predicate、合併、名稱、projection、時鐘及讀寫 callback 在呼叫時提供。新 canonical 路徑不回呼舊 builder、成人排除或 Twitch 相容 shim；Twitch 資格直接使用固定 Core。
 
-用例先驗證帶時區的觀測時間與 games array，再讀成人名單與既有資料；空 authoritative games array 在任何刪除前拒絕。公開列維持原有效 AppID、Followers 至少 3,000 或已驗證 Twitch、精確日曆日期及成人排除規則。今日與未來需 Followers 至少 5,000 或已驗證 Twitch；日期稽核啟用時還需 `date_full`。近期上市清單涵蓋前 30 天至昨日，沿用 Followers 至少 5,000、已驗證 Twitch，或 tracked_release／direct_release 且 Followers 嚴格大於 3,000 的原條件。
+用例先驗證帶時區的觀測時間與 games array，再讀成人名單與既有資料；空 authoritative games array 在任何刪除前拒絕。公開列維持原有效 AppID、Followers 至少 3,000 或已驗證 Twitch、精確日曆日期及成人排除規則。今日與未來需 Followers 至少 5,000 或已驗證 Twitch；日期稽核啟用時，不論過去或未來都需 `date_full`：Steam 只給月份、季度或年份的遊戲，內部日期過了也不算上市。近期上市清單涵蓋前 30 天至昨日，沿用 Followers 至少 5,000、已驗證 Twitch，或 tracked_release／direct_release 且 Followers 嚴格大於 3,000 的原條件。
 
 合併仍依序保留較新日期、Core Twitch 證據與官方多人分類，再套用原核心欄位、名稱與資產更新；detail 的未知欄位與嵌套引用保留。Query 日期不能覆盖既有已驗證日期，也不能借用不同日期的證據。未出現在本次 rolling 輸入中的歷史 detail 仍補入繁體顯示名稱與 storage_version=2。authoritative 模式移除已不在輸入中的未來 detail，但保留有效 Twitch；成人與未確認日期的排除、原移除計數及 ValueError 容錯範圍保持。
 

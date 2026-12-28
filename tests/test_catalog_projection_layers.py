@@ -84,9 +84,9 @@ def test_projection_keeps_order_none_and_nested_references_without_unknown_field
 
 
 def test_projection_fields_include_player_categories_but_not_detail_only_fields():
-    assert len(FIELDS) == 40
-    assert len(set(FIELDS)) == 40
-    assert FIELDS[27:30] == ('categories', 'categories_source', 'categories_checked_at')
+    assert len(FIELDS) == 38
+    assert len(set(FIELDS)) == 38
+    assert FIELDS[25:28] == ('categories', 'categories_source', 'categories_checked_at')
     # A game page reads these from games/<appid>.json; list pages never do.
     assert not set(FIELDS) & {
         'short_description', 'short_description_en', 'short_description_language',

@@ -37,8 +37,7 @@ def seed_files():
            "release_display_precision": "date_full", "sexual_content_screened": True,
            "tags": ["preserved"], "content_enriched_at": "2026-10-02T02:00:00Z"}
     files = {f"data/games/{row['appid']}.json": row,
-             "data/index.json": {"version": 2, "release_date_audited": True},
-             "data/excluded_date_appids.json": {"appids": []}}
+             "data/index.json": {"version": 2, "release_date_audited": True}}
     source = {"version": 2, "generated_at": "2026-10-02T03:00:00Z",
               "games": [{key: value for key, value in row.items()
                          if key not in {"tags", "content_enriched_at"}}]}

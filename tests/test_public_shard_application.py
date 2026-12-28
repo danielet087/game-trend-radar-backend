@@ -129,7 +129,6 @@ def test_full_publication_order_paths_payloads_and_stats():
         ("load", SOURCE),
         ("exclusions", None),
         ("load", DATA / "index.json"),
-        ("load", DATA / "excluded_date_appids.json"),
         ("exists", DATA / "games"),
         ("glob", DATA / "games", "*.json"),
         ("merge", 7),
@@ -232,14 +231,6 @@ def test_invalid_index_keeps_existing_attribute_error_contract(index):
     assert state.events[-1] == ("load", DATA / "index.json")
 
 
-@pytest.mark.parametrize("exclusions,error", [([], AttributeError), ({"appids": ["bad"]}, ValueError), ({"appids": None}, TypeError)])
-def test_invalid_precision_exclusions_fails_before_glob(exclusions, error):
-    state = MemoryPublication(files={DATA / "excluded_date_appids.json": exclusions})
-    with pytest.raises(error):
-        state.publish()
-    assert not any(event[0] == "glob" for event in state.events)
-
-
 @pytest.mark.parametrize(
     "audit,authoritative,precision,published",
     [(False, False, None, True), (True, False, None, False),
@@ -255,63 +246,55 @@ def test_audit_literal_true_and_authoritative_date_gate(audit, authoritative, pr
 
 
 @pytest.mark.parametrize(
-    "day,followers,twitch,recent_source,visible,list_name",
-    [("2026-10-10", 4999, False, None, False, None),
-     ("2026-10-10", 5000, False, None, True, "upcoming"),
-     ("2026-10-10", 100, True, None, True, "upcoming"),
-     ("2026-10-09", 3000, False, "tracked_release", True, None),
-     ("2026-10-09", 3001, False, "tracked_release", True, "released"),
-     ("2026-10-09", 3001, False, "direct_release", True, "released"),
-     ("2026-10-09", 3001, False, "other", True, None),
-     ("2026-10-09", 100, True, None, True, "released"),
-     ("2026-09-10", 5000, False, None, True, "released"),
-     ("2026-09-09", 5000, False, None, True, None)],
+    "day,followers,twitch,visible,list_name",
+    [("2026-10-10", 4999, False, False, None),
+     ("2026-10-10", 5000, False, True, "upcoming"),
+     ("2026-10-10", 100, True, True, "upcoming"),
+     ("2026-10-09", 4999, False, True, None),
+     ("2026-10-09", 100, True, True, "released"),
+     ("2026-09-10", 5000, False, True, "released"),
+     ("2026-09-09", 5000, False, True, None)],
 )
-def test_threshold_and_released_window_interactions(day, followers, twitch, recent_source, visible, list_name):
-    state = MemoryPublication({"games": [game(day=day, followers=followers, twitch=twitch, recent_source=recent_source)]})
+def test_threshold_and_released_window_interactions(day, followers, twitch, visible, list_name):
+    state = MemoryPublication({"games": [game(day=day, followers=followers, twitch=twitch)]})
     stats = state.publish()
     assert stats["games"] == int(visible)
     assert state.files[DATA / "lists/upcoming.json"]["appids"] == ([1] if list_name == "upcoming" else [])
     assert state.files[DATA / "lists/released.json"]["appids"] == ([1] if list_name == "released" else [])
 
 
-def test_blocked_and_precision_excluded_files_removed_but_full_date_retained():
+def test_blocked_files_are_removed_and_an_exact_date_replaces_a_vague_one():
     files = {
+        DATA / "index.json": {"release_date_audited": True},
         DATA / "games/1.json": game(1),
         DATA / "games/2.json": game(2, release_display_precision="month"),
         DATA / "games/3.json": game(3),
-        DATA / "excluded_date_appids.json": {"appids": [2, "3"]},
     }
     state = MemoryPublication({"games": [game(1), game(2), game(3)]}, files=files, blocked={1})
     result = state.publish()
-    assert result["games"] == 2  # Incoming full-date proof can restore AppID 2 after stale deletion.
+    assert result["games"] == 2
     assert result["removed_stale_future"] == 0
-    assert [(event[0], event[1]) for event in state.events if event[0] == "unlink"] == [
-        ("unlink", DATA / "games/1.json"), ("unlink", DATA / "games/2.json"),
-    ]
+    assert [event[1] for event in state.events if event[0] == "unlink"] == [DATA / "games/1.json"]
     assert DATA / "games/1.json" not in state.files
+    assert state.files[DATA / "games/2.json"]["release_display_precision"] == "date_full"
     assert state.files[DATA / "lists/upcoming.json"]["appids"] == [2, 3]
 
 
-def test_a_listed_game_on_the_audit_list_follows_a_vaguer_date_and_an_unlisted_one_stays_out():
-    # PRISON OF HUSKS: no exact date in the September audit, listed in November once it
-    # had one. Steam moved it to just 2027 in December, and the site kept its old day.
+def test_a_listed_game_follows_a_vaguer_date_and_a_vague_game_the_site_never_listed_stays_out():
+    # PRISON OF HUSKS, listed in November with an exact day: Steam moved it to just 2027
+    # in December. Steam's new time beside the old day is how the site knows a delayed game.
     vague = {"release_display_precision": None, "release_time_utc": "2027-12-31T08:00:00Z"}
     listed = game(2, "2027-01-28", release_time_utc="2027-01-27T18:00:00Z",
                   release_date_verified_at="2026-11-10T09:37:38Z")
+    # 3 is still to come by Steam's hidden day; 4's hidden day has passed without a launch.
     incoming = [game(2, "2027-12-31", **vague), game(3, "2027-12-31", **vague),
                 game(4, "2026-10-01", release_display_precision=None)]
-    published = {}
-    for name, audited in (("audited", [2, 3, 4]), ("not audited", [4])):
-        state = MemoryPublication({"games": incoming}, files={
-            DATA / "games/2.json": listed, DATA / "excluded_date_appids.json": {"appids": audited}})
-        assert state.publish(authoritative_future=True)["games"] == 1
-        published[name] = state.files[DATA / "games/2.json"]
-        assert DATA / "games/3.json" not in state.files and DATA / "games/4.json" not in state.files
-    # Steam's new time beside the old day is how the site knows a delayed game.
-    assert published["audited"] == published["not audited"]
-    assert (published["audited"]["release_start"], published["audited"]["release_time_utc"]) == (
-        "2027-01-28", "2027-12-31T08:00:00Z")
+    state = MemoryPublication({"games": incoming}, files={DATA / "games/2.json": listed})
+    assert state.publish(authoritative_future=True)["games"] == 1
+    published = state.files[DATA / "games/2.json"]
+    assert (published["release_start"], published["release_time_utc"]) == ("2027-01-28", "2027-12-31T08:00:00Z")
+    assert DATA / "games/3.json" not in state.files and DATA / "games/4.json" not in state.files
+    assert state.files[DATA / "lists/released.json"]["appids"] == []
 
 
 @pytest.mark.parametrize("authoritative", [False, True])

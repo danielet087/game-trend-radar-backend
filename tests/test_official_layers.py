@@ -220,6 +220,8 @@ def test_canonical_job_composes_real_layers_for_an_offline_complete_queue(monkey
     monkeypatch.setattr(job, "clock", lambda: NOW)
     monkeypatch.setattr(job.requests, "Session", lambda: session)
     monkeypatch.setattr(checkpoint_state, "git_push", acknowledge)
+    # The owner's backfills ask the Store: tests/test_owner_backfills.py.
+    monkeypatch.setattr(job, "add_owner_backfills", lambda checkpoint: [])
 
     result = job.main(argv=[])
 

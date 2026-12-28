@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from functools import partial
 
 from radar_core.domain.twitch_admission import (
     has_taiwan_store_date_authority, is_twitch_qualified,
@@ -32,7 +33,10 @@ def build_snapshot(catalog, store_items):
 def fetch_store_release_details(session, appids, *, today, interval=1.5):
     return store_release.fetch_store_release_details(
         session, appids, today=today, interval=interval,
-        fetch_metadata=fetch_metadata, parse_store_release_detail=release_rules.parse_store_release_detail,
+        fetch_metadata=fetch_metadata,
+        # A counted game that is already out has a date, too (Steam then sends no flag).
+        parse_store_release_detail=partial(
+            release_rules.parse_store_release_detail, released_without_flag=True),
     )
 
 

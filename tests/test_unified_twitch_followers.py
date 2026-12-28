@@ -199,7 +199,7 @@ def run_worker(monkeypatch, tmp_path, queue, responses, *, cooldown=None, max_re
             "twitch_priority_pending": sum(item["queue_source"] == "twitch_steam_discovery"
                                            for item in queue),
         }),
-        git_push=Mock(return_value=True), begin_persistence=Mock(),
+        git_push=Mock(return_value=True), begin_persistence=Mock(), owner_backfills=None,
         reverify_pending_store_dates=Mock(return_value=0),
         retry_pending_content_dispatches=Mock(return_value=0),
         verify_store_date_for_result=verify, upsert_qualified_master=upsert,

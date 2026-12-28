@@ -229,6 +229,19 @@ jobs:
             --kind dispatch --batch output/steam_official_daily_catchup/twitch_dispatch.json \
             --receipt output/steam_official_daily_catchup/twitch-dispatch-publication.json
 
+      - name: Publish the catalog when Steam moved a release
+        if: always() && steps.query_window.outputs.proceed == 'true'
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          changes=output/steam_official_daily_catchup/store-fact-releases.json
+          if [ ! -s "$changes" ]; then echo "STEAM_RELEASES_UNCHANGED"; exit 0; fi
+          python -m radar_core.storage.workspace hydrate --root . --source danielet087/game-trend-radar-backend@main
+          python -m radar_backend.jobs.publish_steam catalog --skip-missing-batch "$changes" \
+            --receipt output/steam_official_daily_catchup/release-catalog-publication.json
+
       - name: Publish actual per-batch result summary
         if: always() && steps.query_window.outputs.proceed == 'true'
         run: |
@@ -243,6 +256,7 @@ jobs:
             f"- 本輪請求：**{r['requests_this_run']}**；429：**{r['http_429_this_run']}**",
             f"- 手動略過冷卻（單款測試）：**{'是' if r.get('manual_cooldown_override') else '否'}**",
             f"- 累計官方完成：**{r['combined_official_completed']}**",
+            f"- Steam 改了上市日、跟著改的：**{r.get('store_fact_release_changes', 0)}** 款",
             f"- 目前待查：**{r['remaining_queue']}**",
             f"- 當日新來源狀態：**{r['source_status']['status']}**",
             f"- 今日新加入：**{r['source_status']['added_from_daily']}**",

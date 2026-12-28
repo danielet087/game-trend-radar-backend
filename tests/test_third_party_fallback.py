@@ -157,13 +157,9 @@ def test_a_top_wishlist_rank_rechecks_a_small_official_count_every_three_days():
 def test_only_a_fresh_top_rank_brings_a_checked_small_game_back(wishlist, expected):
     eligible, prefilter = today({1: 120, 2: 120})
     checked = {str(aid): {"followers": 900, "checked_at": (NOW - timedelta(days=4)).isoformat()} for aid in (1, 2)}
-    frozen = [{"appid": a, "release_date": "2026-10-01"} for a in range(10000, 11317)]
-    legacy = {"cohort": "steam_fresh_20260922_post_adult_1317_near_release",
-              "official_results": {str(row["appid"]): {} for row in frozen}}
     queue, status = make_queue(
-        {"pending_candidates": {}, "official_results": {}, "attempt_events": []}, frozen, legacy,
-        [{"appid": a, "group_short_id": a} for a in range(10000, 11358)], eligible, prefilter,
-        {"games": checked}, {"verified": {}}, now=NOW, is_twitch_queue_candidate=lambda *a, **k: True,
+        {"pending_candidates": {}, "official_results": checked, "attempt_events": []}, eligible, prefilter,
+        now=NOW, is_twitch_queue_candidate=lambda *a, **k: True,
         cached_follower=lambda *a: None, wishlist=wishlist)
     assert [row["appid"] for row in queue] == expected
     assert status["official_rechecks_pending"] == len(expected)

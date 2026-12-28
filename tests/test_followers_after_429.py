@@ -118,7 +118,7 @@ def test_only_a_count_from_steam_ends_a_block(tmp_path, status, stop):
 def growth(checkpoint, now, status):
     """One request of the growth collector, saved the way its writer saves it."""
     observed = deepcopy(checkpoint)
-    client = OfficialFollowerClient(session=Session(status), clock=lambda: now, cooldown=state.CooldownStore(observed, {}))
+    client = OfficialFollowerClient(session=Session(status), clock=lambda: now, cooldown=state.CooldownStore(observed))
     outcome = client.fetch(domain.group_to_gid(7))
     event = {"appid": 7, "status": outcome.status, "observed_at": outcome.observed_at.isoformat()}
     return merge_growth_checkpoint(checkpoint, checkpoint, observed, {"events": [event]})

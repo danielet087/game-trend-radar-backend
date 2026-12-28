@@ -9,11 +9,8 @@ from radar_backend.domain import official_queue, wishlist_rank
 from radar_backend.state import official_checkpoint
 
 ROOT = Path("experiments/steam_official_daily_catchup")
-FROZEN = Path("experiments/steam_official_nearfirst_20260922")
 ELIGIBLE = Path("data/steam_candidates_eligible.json")
 PREFILTER = Path("data/steam_prefilter_state.json")
-OFFICIAL_CACHE = Path("data/steam_followers_cache.json")
-ORIGINAL_OFFICIAL = Path("experiments/steam_official_followers_20260922/checkpoint.json")
 CHECKPOINT = ROOT / "checkpoint.json"
 MASTER = Path("data/steam_upcoming_master.json")
 WISHLIST = Path(wishlist_rank.RANK_PATH)
@@ -42,11 +39,9 @@ def read_wishlist(path=WISHLIST):
         return "unreadable"
 
 
-def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter,
-               official_cache, other_official, *, now=None, refresh_by=None, wishlist=None):
+def make_queue(cp, eligible, prefilter, *, now=None, refresh_by=None, wishlist=None):
     return official_queue.make_queue(
-        cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter,
-        official_cache, other_official, now=now or clock(),
+        cp, eligible, prefilter, now=now or clock(),
         is_twitch_queue_candidate=twitch_intake.is_twitch_queue_candidate,
         cached_follower=twitch_intake.cached_follower,
         refresh_by=refresh_by,

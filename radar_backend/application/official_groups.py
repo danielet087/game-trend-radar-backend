@@ -186,16 +186,10 @@ def collect(checkpoint, candidates, *, api_key, now=None, session=None,
     return batch
 
 
-def current_queue(checkpoint, *, read, make_queue, frozen, eligible, prefilter,
-                  official_cache, original_official, deepcopy_fn=deepcopy):
+def current_queue(checkpoint, *, read, make_queue, eligible, prefilter, deepcopy_fn=deepcopy):
     """Reconcile current inputs without using an old batch to restore candidates."""
     projected = deepcopy_fn(checkpoint)
-    rows, status = make_queue(
-        projected, read(frozen / "source_queue.json"),
-        read(frozen / "checkpoint.json"), read(frozen / "source_unresolved.json"),
-        read(eligible), read(prefilter), read(official_cache),
-        read(original_official),
-    )
+    rows, status = make_queue(projected, read(eligible), read(prefilter))
     rows += [projected["unresolved_candidates"][aid]
              for aid in status.get("parked_group_xml_appids", [])]
     return projected, rows

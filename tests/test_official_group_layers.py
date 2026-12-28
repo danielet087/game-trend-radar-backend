@@ -370,9 +370,7 @@ def test_growth_api_cooldown_apply_only_merges_newer_api_backoff_without_admissi
 
 def test_current_queue_projects_fresh_inputs_in_order_and_appends_parked_without_time_override():
     cp = checkpoint(row())
-    root = Path('frozen')
-    paths = [root / 'source_queue.json', root / 'checkpoint.json', root / 'source_unresolved.json',
-             Path('eligible'), Path('prefilter'), Path('cache'), Path('other')]
+    paths = [Path('eligible'), Path('prefilter')]
     reads = []
     documents = {path: {'path': str(path)} for path in paths}
     parked = row(124)
@@ -381,8 +379,7 @@ def test_current_queue_projects_fresh_inputs_in_order_and_appends_parked_without
         projected['unresolved_candidates'] = {'124': parked}
         return [projected['pending_candidates']['123']], {'parked_group_xml_appids': ['124']}
     projected, rows = application.current_queue(cp, read=lambda path: reads.append(path) or documents[path],
-                                               make_queue=make_queue, frozen=root, eligible=paths[3],
-                                               prefilter=paths[4], official_cache=paths[5], original_official=paths[6])
+                                               make_queue=make_queue, eligible=paths[0], prefilter=paths[1])
     assert reads == paths
     assert rows == [row(), parked]
     assert 'unresolved_candidates' not in cp

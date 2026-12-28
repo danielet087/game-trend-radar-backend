@@ -400,15 +400,11 @@ def test_application_freezes_before_mutations_and_counts_own_outcome_after_remot
     publisher = persistence(runner)
     candidate = {"appid": 123, "group_id64": observation()["group_id64"],
                  "release_date": "2026-10-10", "queue_source": "ordinary"}
-    paths = OfficialPaths(frozen=runner / "frozen", eligible=runner / "eligible.json",
-        prefilter=runner / "prefilter.json", official_cache=runner / "cache.json",
-        original_official=runner / "original.json", checkpoint=runner / CHECKPOINT,
+    paths = OfficialPaths(eligible=runner / "eligible.json",
+        prefilter=runner / "prefilter.json", checkpoint=runner / CHECKPOINT,
         master=runner / MASTER, output=runner / "output/steam_official_daily_catchup",
         cohort=checkpoint()["cohort"])
-    inputs = {paths.frozen / "source_queue.json": [], paths.frozen / "source_unresolved.json": [],
-              paths.frozen / "checkpoint.json": {"official_results": {}},
-              paths.eligible: {"games": []}, paths.prefilter: {},
-              paths.official_cache: {"games": {}}, paths.original_official: {}}
+    inputs = {paths.eligible: {"games": []}, paths.prefilter: {}}
     captured, fetches, pushed = [], [], []
     def begin(cp, master):
         captured.append(deepcopy(cp))

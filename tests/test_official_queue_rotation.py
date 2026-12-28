@@ -25,19 +25,13 @@ def event(appid, *, age=1, status="access_or_server_error", http=503, source=DAI
 
 
 def build_queue(rows, events):
-    frozen = [candidate(appid) for appid in range(10000, 11317)]
-    groups = [{"appid": appid, "group_short_id": appid}
-              for appid in range(10000, 11358)]
-    legacy = {"cohort": "steam_fresh_20260922_post_adult_1317_near_release",
-              "official_results": {str(row["appid"]): {} for row in frozen}}
     checkpoint = {"pending_candidates": {str(row["appid"]): deepcopy(row) for row in rows},
                   "official_results": {}, "attempt_events": deepcopy(events),
                   "next_request_after_taipei": (NOW + timedelta(hours=8)).isoformat(),
                   "rate_limit_count": 6}
     before = deepcopy(checkpoint)
     queue, _ = make_queue(
-        checkpoint, frozen, legacy, groups, {"games": []}, {}, {"games": {}},
-        {"verified": {}}, now=NOW, is_twitch_queue_candidate=lambda *args, **kwargs: True,
+        checkpoint, {"games": []}, {}, now=NOW, is_twitch_queue_candidate=lambda *args, **kwargs: True,
         cached_follower=lambda *args: None,
     )
     # Rotation never clears rate-limit protection or invents measurements.

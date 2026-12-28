@@ -78,9 +78,6 @@ jobs:
           set -euo pipefail
           state_paths=(
             experiments/steam_official_daily_catchup/checkpoint.json
-            experiments/steam_official_nearfirst_20260922/checkpoint.json
-            experiments/steam_official_followers_20260922/checkpoint.json
-            data/steam_followers_cache.json
             data/steam_prefilter_state.json
           )
           # The checkpoint publisher owns only the primary checkpoint. Freeze
@@ -89,10 +86,7 @@ jobs:
           # Every auxiliary input is frozen from the same database snapshot.
           python -m radar_core.storage.workspace hydrate --root . --source danielet087/game-trend-radar-backend@main
           for state_path in "${state_paths[@]}"; do test -s "$state_path"; done
-          cp data/steam_followers_cache.json output/growth-inputs/official-cache.json
-          cp experiments/steam_official_nearfirst_20260922/checkpoint.json output/growth-inputs/legacy-checkpoint.json
           cp data/steam_prefilter_state.json output/growth-inputs/group-state.json
-          cp experiments/steam_official_followers_20260922/checkpoint.json output/growth-inputs/original-checkpoint.json
       - name: Collect dated official measurements
         id: collect
         env:
@@ -106,10 +100,7 @@ jobs:
           python -m radar_backend.jobs.growth --data-dir frontend/data --output output/public-growth.json \
             --interval 30 --max-requests 250 --max-seconds 9000 \
             --wait-for-cooldown --max-cooldown-wait 0 \
-            --official-cache output/growth-inputs/official-cache.json \
-            --legacy-checkpoint output/growth-inputs/legacy-checkpoint.json \
-            --group-state output/growth-inputs/group-state.json \
-            --original-checkpoint output/growth-inputs/original-checkpoint.json
+            --group-state output/growth-inputs/group-state.json
           cp output/public-growth.json output/growth-collection-original.json
       - name: Persist official observations and cooldown against the latest queue
         id: checkpoint

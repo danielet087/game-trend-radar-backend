@@ -16,7 +16,6 @@ class GrowthInputs:
     history: dict
     checkpoint: dict
     sources: tuple
-    legacy: dict
 
 
 def read(path, default):
@@ -24,9 +23,7 @@ def read(path, default):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
 
 
-def load_growth_inputs(data_dir, *, checkpoint_path=None, official_cache_path=None,
-                       legacy_checkpoint_path=None, group_state_path=None,
-                       original_checkpoint_path=None):
+def load_growth_inputs(data_dir, *, checkpoint_path=None, group_state_path=None):
     catalog = read_state(data_dir / "catalog.json")
     rows = catalog.get("games")
     if not isinstance(rows, list) or type(catalog.get("count")) is not int or catalog["count"] != len(rows):
@@ -35,10 +32,8 @@ def load_growth_inputs(data_dir, *, checkpoint_path=None, official_cache_path=No
     if not isinstance(history, dict):
         raise ValueError("Malformed insights history")
     checkpoint = read_state(checkpoint_path) if checkpoint_path is not None else {}
-    paths = (official_cache_path, legacy_checkpoint_path, group_state_path, original_checkpoint_path)
-    sources = tuple(read_state(path, optional=True) for path in paths if path is not None)
-    legacy = read_state(legacy_checkpoint_path, optional=True) if legacy_checkpoint_path is not None else {}
-    return GrowthInputs(rows, history, checkpoint, sources, legacy)
+    sources = (read_state(group_state_path, optional=True),) if group_state_path is not None else ()
+    return GrowthInputs(rows, history, checkpoint, sources)
 
 
 class GrowthProgressWriter:

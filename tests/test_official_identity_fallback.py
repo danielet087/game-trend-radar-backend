@@ -202,9 +202,8 @@ def test_client_uses_the_active_identity_and_probes_with_zh_tw():
 
 def run_batch(tmp_path, checkpoint, session, *, rows=8, max_requests=5, daily_limit=40, now=NOW, **options):
     paths = OfficialPaths(
-        frozen=tmp_path / "frozen", eligible=tmp_path / "eligible.json",
-        prefilter=tmp_path / "prefilter.json", official_cache=tmp_path / "cache.json",
-        original_official=tmp_path / "original.json", checkpoint=tmp_path / "queue.json",
+        eligible=tmp_path / "eligible.json", prefilter=tmp_path / "prefilter.json",
+        checkpoint=tmp_path / "queue.json",
         master=tmp_path / "master.json", output=tmp_path / "out", cohort="test-cohort",
     )
     paths.checkpoint.touch()
@@ -215,10 +214,7 @@ def run_batch(tmp_path, checkpoint, session, *, rows=8, max_requests=5, daily_li
     checkpoint = {"cohort": paths.cohort, "pending_candidates": {str(row["appid"]): row for row in queue},
                   "official_results": {}, "attempt_events": [], **checkpoint}
     inputs = {
-        paths.frozen / "source_queue.json": [], paths.frozen / "source_unresolved.json": [],
-        paths.frozen / "checkpoint.json": {"official_results": {}},
         paths.eligible: {"games": []}, paths.prefilter: {},
-        paths.official_cache: {"games": {}}, paths.original_official: {},
         paths.checkpoint: checkpoint, paths.master: {"games": []},
     }
     saved = {}

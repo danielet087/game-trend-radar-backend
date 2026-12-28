@@ -17,14 +17,12 @@ from radar_backend.domain.official_queue import group_to_gid
 from radar_backend.state import official_checkpoint
 from tests.test_twitch_steam_admission import NOW
 from tests.test_unified_twitch_followers import (
-    checkpoint, current_daily, known_group, ordinary_candidate, queue_inputs, run_worker, twitch_candidate,
+    checkpoint, current_daily, known_group, ordinary_candidate, run_worker, twitch_candidate,
 )
 
 
-def inputs(cp, eligible=None, prefilter=None, cache=None):
-    frozen, legacy, groups = queue_inputs()
-    return (cp, frozen, legacy, groups, eligible or {"games": []},
-            prefilter or {}, cache or {"games": {}}, {"verified": {}})
+def inputs(cp, eligible=None, prefilter=None):
+    return cp, eligible or {"games": []}, prefilter or {}
 
 
 def html_attempt(appid, at="2026-10-01T09:00:00+08:00"):
@@ -120,7 +118,8 @@ def test_daily_counts_and_cooldown_change_with_actual_official_results():
     # A true zero count still completes official lookup; it must not stay queued.
     cp["official_results"]["123"] = {"official_followers": 0,
                                       "official_checked_at_taipei": NOW.isoformat()}
-    source[6]["games"]["200"] = {"followers": 0, "checked_at": NOW.isoformat()}
+    cp["official_growth_observations"] = {"200": {
+        "appid": 200, "official_followers": 0, "official_checked_at_taipei": NOW.isoformat()}}
     updated = exporter.build_status(*source, now=NOW)
     assert updated["summary"]["normal_pending"] == 72
     assert updated["summary"]["twitch_priority_pending"] == 2
@@ -176,15 +175,9 @@ def test_daily_freshness_uses_taiwan_date_and_does_not_import_yesterday_rows():
 def test_export_writes_only_destination_without_requests_or_git(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     eligible, prefilter = current_daily(200)
-    cp, frozen, legacy, groups, eligible, prefilter, cache, other = inputs(
-        checkpoint([twitch_candidate()]), eligible, prefilter)
     documents = {
-        worker.CHECKPOINT: cp,
-        worker.FROZEN / "source_queue.json": frozen,
-        worker.FROZEN / "checkpoint.json": legacy,
-        worker.FROZEN / "source_unresolved.json": groups,
+        worker.CHECKPOINT: checkpoint([twitch_candidate()]),
         worker.ELIGIBLE: eligible, worker.PREFILTER: prefilter,
-        worker.OFFICIAL_CACHE: cache, worker.ORIGINAL_OFFICIAL: other,
         Path("data/steam_candidate_state.json"): {"updated_at": NOW.isoformat()},
         Path("data/twitch_steam_import_state.json"): {"updated_at": NOW.isoformat()},
     }

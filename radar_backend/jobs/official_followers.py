@@ -39,6 +39,7 @@ def default_paths():
 def default_services(paths):
     """Compose production sources, Store/catalog/content use cases and state."""
     from radar_backend.adapters import official_catalog as catalog
+    from radar_backend.adapters.candidate_sources import read_store_facts
     from radar_backend.adapters.official_followers import OfficialFollowerClient
     from radar_backend.state import official_checkpoint as checkpoint
     from radar_backend.state.official_followers import CooldownStore, OfficialFollowerCache
@@ -87,7 +88,7 @@ def default_services(paths):
         dispatch_content_event=dispatch,
         follower_client_factory=OfficialFollowerClient,
         follower_cache_factory=OfficialFollowerCache, cooldown_factory=CooldownStore,
-        begin_persistence=begin,
+        begin_persistence=begin, store_facts=read_store_facts,
     )
 
 

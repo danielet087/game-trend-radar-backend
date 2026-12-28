@@ -12,10 +12,13 @@ from radar_backend.domain.official_queue import (
     TAIPEI, FollowerOutcome, queue_checked_numeric as checked_numeric, valid_group_id64,
     official_result_completes_candidate,
 )
+from radar_backend.domain.store_fact_releases import apply_store_fact_releases
 from radar_backend.state.official_followers import DAILY_REQUESTS_FIELD, PRIMARY_IDENTITY
 
 
 COOLDOWN_GRACE = timedelta(minutes=3)
+# Written only when Steam moved a release: the workflow then publishes the catalog.
+RELEASE_CHANGES = "store-fact-releases.json"
 
 
 def daily_requests_used(checkpoint, day):
@@ -61,6 +64,8 @@ class OfficialBatchServices:
     follower_cache_factory: Callable
     cooldown_factory: Callable
     begin_persistence: Callable | None = None
+    # The content backend's saved Store facts; no Steam request.
+    store_facts: Callable | None = None
 
 
 def official_job_result(report, *, state_persisted, target_slot=None):
@@ -129,6 +134,17 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
     if services.begin_persistence is not None:
         services.begin_persistence(cp, master)
     cp.setdefault("content_dispatches", {})
+    # A game Steam moved follows within the hour, not once a day (the owner,
+    # 2026-12-22, on condition that no schedule is added).
+    release_changes = []
+    if services.store_facts is not None:
+        corrected, release_changes = apply_store_fact_releases(
+            master.get("games", []), services.store_facts(), services.clock())
+        if release_changes:
+            master["games"] = corrected
+            services.save(paths.master, master)
+            services.save(paths.output / RELEASE_CHANGES, release_changes)
+            print("MASTER_STORE_FACT_RELEASE", json.dumps(release_changes, ensure_ascii=False, sort_keys=True), flush=True)
     store_rechecks = services.reverify_pending_store_dates(cp, master)
     retried_dispatches = services.retry_pending_content_dispatches(cp)
     if store_rechecks or retried_dispatches:
@@ -423,6 +439,7 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
         "requests_this_run": sum(not item.get("cache_reused") for item in attempts),
         "official_new_this_run": successful,
         "store_date_rechecks_before_followers": store_rechecks,
+        "store_fact_release_changes": len(release_changes),
         "new_ge5000_this_run": sum(item.get("official_followers", -1) >= 5000
                                    for item in attempts if item["status"] == "ok"),
         "completed_legacy": len(oldcp["official_results"]),

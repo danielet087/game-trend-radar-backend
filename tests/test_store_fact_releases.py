@@ -232,3 +232,46 @@ def test_store_facts_come_from_the_primary_database_only():
     read.assert_called_once_with("danielet087/game-trend-radar", "data/store_facts.json")
     with patch("radar_core.storage.primary.read_json", side_effect=StorageError("SQL_UNAVAILABLE", "down")):
         assert sources.read_store_facts() is None
+
+
+@pytest.mark.parametrize("document,moved", [
+    (facts(**{"2988120": release("2027-03-31T07:00:00Z", display="date_quarter")}), True),
+    (facts(), False), (None, False),
+])
+def test_the_hourly_followers_job_follows_a_moved_release_without_asking_steam(tmp_path, document, moved):
+    """The owner, 2026-12-22: 「理論上是對」, without another schedule."""
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from radar_backend.adapters import official_followers as adapter
+    from radar_backend.application.official_followers import (
+        RELEASE_CHANGES, OfficialBatchServices, OfficialPaths, run_official_batch)
+    from radar_backend.state import official_followers as state
+
+    paths = OfficialPaths(**{name: tmp_path / name for name in (
+        "frozen", "eligible", "prefilter", "official_cache", "original_official", "checkpoint", "master", "output")},
+        cohort="c")
+    paths.checkpoint.touch()
+    paths.master.touch()
+    inputs = {paths.checkpoint: {"cohort": "c", "official_results": {}, "attempt_events": []},
+              paths.master: {"games": [row(), row(5)]}, paths.frozen / "checkpoint.json": {"official_results": {}}}
+    saved, baseline = {}, []
+    no_request = Mock(side_effect=AssertionError("No request"))
+    services = OfficialBatchServices(
+        read=lambda path: copy.deepcopy(saved.get(path, inputs.get(path, {}))),
+        save=lambda path, value: saved.__setitem__(path, copy.deepcopy(value)),
+        exists=lambda path: path.exists(), clock=lambda: NOW, monotonic=lambda: 1.0, sleep=no_request,
+        session_factory=lambda: SimpleNamespace(headers={}, get=no_request),
+        make_queue=lambda *args: ([], {"status": "current_day_prefilter_complete"}), git_push=lambda: True,
+        reverify_pending_store_dates=lambda *args: 0, retry_pending_content_dispatches=lambda *args: 0,
+        verify_store_date_for_result=no_request, upsert_qualified_master=no_request, dispatch_content_event=no_request,
+        follower_client_factory=adapter.OfficialFollowerClient, follower_cache_factory=state.OfficialFollowerCache,
+        cooldown_factory=state.CooldownStore, store_facts=lambda: document,
+        begin_persistence=lambda checkpoint, master: baseline.append(copy.deepcopy(master)))
+    run_official_batch(SimpleNamespace(max_requests=7, interval=30.0, max_seconds=2100, save_every=10),
+                       paths=paths, services=services)
+    games = saved[paths.master]["games"]
+    assert baseline == [inputs[paths.master]]  # The merge baseline is the master as it was loaded.
+    assert games[1] == row(5)
+    assert (games[0]["release_display_precision"] is None) is moved
+    assert (paths.output / RELEASE_CHANGES in saved) is moved
+    assert saved[paths.output / "report.json"]["store_fact_release_changes"] == int(moved)

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -31,6 +32,8 @@ def parser():
         if command == "catalog":
             item.add_argument("--input", type=Path, default=Path("data/steam_upcoming_master.json"))
             item.add_argument("--skip-missing-batch", type=Path)
+            item.add_argument("--if-behind", action="store_true",
+                              help="Publish only when a listed game's release on the site differs from the input's")
         if command == "growth":
             item.add_argument("--report", type=Path, default=Path("output/public-growth.json"))
             # The frontend's code (scripts/build_radar_insights.py), checked out apart from its data.
@@ -103,6 +106,15 @@ def main(argv=None):
     if args.command == "catalog" and args.skip_missing_batch and not args.skip_missing_batch.is_file():
         print("STEAM_PUBLICATION_SKIPPED discovery_only")
         return 0
+    if args.command == "catalog" and args.if_behind:
+        from radar_core.storage import primary
+        from radar_backend.adapters.public_shards import releases_behind
+        behind = releases_behind(read_json(args.input), primary.read_json(FRONTEND, "data/catalog.json"),
+                                 now=datetime.now(timezone.utc))
+        if not behind:
+            print("STEAM_RELEASES_UNCHANGED")
+            return 0
+        print("STEAM_RELEASES_BEHIND", *behind)
     revision = args.input_revision or state_revision(Path.cwd())
     if args.command in {"catalog", "growth"}:
         # One commit to the frontend source in the database; nothing is cloned or pushed.

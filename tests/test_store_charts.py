@@ -169,7 +169,8 @@ def test_the_daily_workflow_reads_the_charts_after_the_wishlist_rank_even_if_tha
     workflow = yaml.safe_load((Path(__file__).resolve().parents[1] /
                                ".github/workflows/steam-two-phase.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["wishlist-rank"]["steps"]
-    assert "radar_backend.jobs.wishlist_rank" in steps[-2]["run"]
-    assert "radar_backend.jobs.store_charts" in steps[-1]["run"]
-    assert steps[-1]["if"] == "${{ !cancelled() }}"
-    assert set(steps[-1]["env"]) == {"TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN"}
+    rank, charts = steps[-3:-1]
+    assert "radar_backend.jobs.wishlist_rank" in rank["run"]
+    assert "radar_backend.jobs.store_charts" in charts["run"]
+    assert charts["if"] == "${{ !cancelled() }}"
+    assert set(charts["env"]) == {"TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN"}

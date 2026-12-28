@@ -281,6 +281,14 @@ jobs:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: python -u -m radar_backend.jobs.store_charts --interval 3
+      # Popular games without an exact day are on no daily list: see which of
+      # them are out since last night. Store Browse only; the hourly queue counts.
+      - name: Look for undated games that launched
+        if: ${{ !cancelled() }}
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: python -u -m radar_backend.jobs.undated_games --interval 2
 
   notification:
     needs: [batch]

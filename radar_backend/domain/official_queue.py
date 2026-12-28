@@ -163,6 +163,10 @@ WISHLIST_TOP_SOURCE = "fresh_daily_wishlist_top_lt4000"
 FIRST_LIST_SOURCE = "frozen_20260922_original_third_party_missing"
 DAILY_SOURCES = frozenset({"fresh_daily_prefilter_unresolved", "fresh_daily_prefilter_ge4000_pending_official",
                            WISHLIST_TOP_SOURCE})
+# A game that launched without ever having an exact day (undated_games): out
+# already, so like a Twitch find it goes first and is never cold.
+LAUNCHED_SOURCE = "undated_game_launched"
+FRONT_SOURCES = frozenset({"twitch_steam_discovery", LAUNCHED_SOURCE})
 
 
 def official_refresh_days(followers, third_party_followers=None, top_ranked=False):
@@ -415,6 +419,9 @@ def make_queue(cp, eligible, prefilter, *, now, is_twitch_queue_candidate, cache
         and event.get("error_type") == "ParseError"
         and "text/html" in event.get("content_type", "").lower()
     }
+    # A launched game waits for its one count whatever was counted before the launch.
+    rechecks |= {aid for aid, row in cp["pending_candidates"].items() if row.get("queue_source") == LAUNCHED_SOURCE
+                 and not official_result_completes_candidate(row, cp["official_results"].get(aid))}
     pending = []
     daily["dropped_unlisted"] = 0
     daily["wishlist_top_lt4000_held"] = 0
@@ -474,7 +481,7 @@ def make_queue(cp, eligible, prefilter, *, now, is_twitch_queue_candidate, cache
         if max(third or 0, official or 0) >= LIKELY_THRESHOLD:
             return 0  # a third-party >= 4,000 first check, or a near-threshold or accepted recheck
         recheck = row.get("follower_recheck") is True
-        if ranks is not None and row.get("queue_source") != "twitch_steam_discovery":
+        if ranks is not None and row.get("queue_source") not in FRONT_SOURCES:
             unresolved_first = not recheck and row.get("queue_source") in (wishlist_rank.UNRESOLVED_SOURCE,
                                                                              WISHLIST_TOP_SOURCE)
             if aid not in ranks:
@@ -488,7 +495,7 @@ def make_queue(cp, eligible, prefilter, *, now, is_twitch_queue_candidate, cache
         str(r["appid"]) in failed_today or str(r["appid"]) in refused,
         tier(r) == 4,
         last_failure.get(str(r["appid"]), 0),
-        0 if r.get("queue_source") == "twitch_steam_discovery" else 1,
+        0 if r.get("queue_source") in FRONT_SOURCES else 1,
         tier(r) if ranks is None else 0,
         r["release_date"] < today,
         r["release_date"] if r["release_date"] >= today

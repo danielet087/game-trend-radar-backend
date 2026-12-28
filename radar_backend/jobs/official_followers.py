@@ -15,6 +15,7 @@ from radar_backend.application.official_followers import (
     OfficialBatchServices, OfficialPaths, run_official_batch,
 )
 from radar_backend.domain.official_queue import TAIPEI, make_queue
+from radar_backend.domain.owner_backfills import add_owner_backfills
 
 
 def clock():
@@ -89,6 +90,7 @@ def default_services(paths):
         follower_client_factory=OfficialFollowerClient,
         follower_cache_factory=OfficialFollowerCache, cooldown_factory=CooldownStore,
         begin_persistence=begin, store_facts=read_store_facts,
+        owner_backfills=add_owner_backfills,
     )
 
 

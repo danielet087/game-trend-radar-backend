@@ -66,6 +66,8 @@ class OfficialBatchServices:
     begin_persistence: Callable | None = None
     # The content backend's saved Store facts; no Steam request.
     store_facts: Callable | None = None
+    # Games the owner asked for after launch, with their stored counts; no Steam request.
+    owner_backfills: Callable | None = None
 
 
 def official_job_result(report, *, state_persisted, target_slot=None):
@@ -145,6 +147,8 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
             services.save(paths.master, master)
             services.save(paths.output / RELEASE_CHANGES, release_changes)
             print("MASTER_STORE_FACT_RELEASE", json.dumps(release_changes, ensure_ascii=False, sort_keys=True), flush=True)
+    if services.owner_backfills is not None:
+        services.owner_backfills(cp)
     store_rechecks = services.reverify_pending_store_dates(cp, master)
     retried_dispatches = services.retry_pending_content_dispatches(cp)
     if store_rechecks or retried_dispatches:

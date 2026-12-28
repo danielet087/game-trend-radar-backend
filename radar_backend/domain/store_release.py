@@ -15,8 +15,15 @@ def parse_store_release_detail(
     item: dict[str, Any] | None, *, today: date,
     provider: str = STORE_DATE_PROVIDER, taipei=TAIPEI,
     fromtimestamp: Callable = datetime.fromtimestamp,
+    released_without_flag: bool = False,
 ) -> dict[str, Any]:
-    """Accept full dates or an actual release, preserving the Taiwan instant."""
+    """Accept full dates or an actual release, preserving the Taiwan instant.
+
+    Store Browse leaves both ``is_coming_soon`` and ``coming_soon_display`` out
+    once a game has released. ``released_without_flag`` takes that answer as a
+    release when its time has passed; without it only an explicit false counts,
+    because the Twitch intake confirms a launch with Taiwan's appdetails.
+    """
     if not isinstance(item, dict) or not isinstance(item.get("release"), dict):
         return {"exact": False, "status": "unavailable"}
     release = item["release"]
@@ -29,9 +36,12 @@ def parse_store_release_detail(
     except (ValueError, OverflowError, OSError, TypeError):
         return {"exact": False, "status": str(label or "invalid_release_time")}
     tw_day = instant.astimezone(taipei).date()
-    exact = label == "date_full" or (
-        release.get("is_coming_soon") is False and tw_day <= today
+    coming_soon = release.get("is_coming_soon")
+    released = coming_soon is False or (
+        released_without_flag and coming_soon is None and label is None
+        and item.get("is_coming_soon") is not True
     )
+    exact = label == "date_full" or (released and tw_day <= today)
     return {
         "exact": exact,
         "status": "date_full" if label == "date_full" else (

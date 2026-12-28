@@ -24,19 +24,11 @@ from tests.backend_database import SOURCE, BackendDatabase
 ROOT = Path(__file__).resolve().parents[1]
 STATE_PATHS = (
     "experiments/steam_official_daily_catchup/checkpoint.json",
-    "experiments/steam_official_nearfirst_20260922/checkpoint.json",
-    "experiments/steam_official_followers_20260922/checkpoint.json",
-    "data/steam_followers_cache.json",
     "data/steam_prefilter_state.json",
 )
 CODE_PATH = "radar_backend/jobs/growth.py"
 HYDRATE = "python -m radar_core.storage.workspace hydrate --root . --source " + SOURCE
-FROZEN_PATHS = {
-    STATE_PATHS[1]: "output/growth-inputs/legacy-checkpoint.json",
-    STATE_PATHS[2]: "output/growth-inputs/original-checkpoint.json",
-    STATE_PATHS[3]: "output/growth-inputs/official-cache.json",
-    STATE_PATHS[4]: "output/growth-inputs/group-state.json",
-}
+FROZEN_PATHS = {STATE_PATHS[1]: "output/growth-inputs/group-state.json"}
 
 
 def workflow():
@@ -117,13 +109,7 @@ def test_newest_database_state_is_frozen_before_baseline_without_changing_code(t
     for source, frozen in FROZEN_PATHS.items():
         assert read_state(runner / frozen) == {"marker": "database-newest", "path": source}
     argv = shlex.split(step("collect")["run"].split("python -m radar_backend.jobs.growth", 1)[1].replace("\\\n", " "))
-    for flag, frozen in (
-        ("--official-cache", FROZEN_PATHS[STATE_PATHS[3]]),
-        ("--legacy-checkpoint", FROZEN_PATHS[STATE_PATHS[1]]),
-        ("--group-state", FROZEN_PATHS[STATE_PATHS[4]]),
-        ("--original-checkpoint", FROZEN_PATHS[STATE_PATHS[2]]),
-    ):
-        assert argv[argv.index(flag) + 1] == frozen
+    assert argv[argv.index("--group-state") + 1] == FROZEN_PATHS[STATE_PATHS[1]]
     collect_setup = step("collect")["run"].split("python -m radar_backend.jobs.growth", 1)[0]
     prepared = subprocess.run(["bash", "-c", collect_setup], cwd=runner,
                               capture_output=True, text=True)

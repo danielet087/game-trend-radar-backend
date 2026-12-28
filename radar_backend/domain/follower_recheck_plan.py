@@ -4,9 +4,7 @@ from copy import deepcopy
 from radar_backend.domain.official_queue import TAIPEI, aware_time, queue_checked_numeric
 
 
-def build_plan(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
-               prefilter, official_cache, other_official, *, now, pending,
-               source_status, make_queue):
+def build_plan(checkpoint, eligible, prefilter, *, now, pending, source_status, make_queue):
     local = now.astimezone(TAIPEI)
     today = local.date().isoformat()
     result = {
@@ -22,8 +20,7 @@ def build_plan(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
         return result
     projected = deepcopy(checkpoint)
     planned, projected_source = make_queue(
-        projected, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter,
-        official_cache, other_official, now=now,
+        projected, eligible, prefilter, now=now,
         refresh_by=local.replace(hour=23, minute=59, second=59, microsecond=999999),
     )
     # This projection only widens the refresh deadline. First checks and

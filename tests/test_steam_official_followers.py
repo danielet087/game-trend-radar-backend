@@ -79,20 +79,18 @@ def test_manual_probe_preserves_longer_deadline_or_server_retry_after(header, ho
     assert CooldownStore(state).deadline() == NOW + timedelta(hours=hours)
 
 
-def test_only_actual_success_clears_checkpoint_cooldown_not_legacy_or_queue():
+def test_only_actual_success_clears_checkpoint_cooldown_not_queue():
     state = {'rate_limit_count': 3, 'temporary_error_count': 4,
              'next_request_after_taipei': (NOW + timedelta(hours=1)).isoformat(),
              'community_cooldown': {'retry_at': (NOW + timedelta(hours=1)).isoformat()},
              'pending_candidates': {'123': {'appid': 123}}, 'content_dispatches': {'123': {'status': 'pending'}}}
-    legacy = {'next_request_after_taipei': (NOW + timedelta(hours=3)).isoformat()}
     client = OfficialFollowerClient(session=SimpleNamespace(get=Mock(return_value=response(0))),
-                                    clock=lambda: NOW, cooldown=CooldownStore(state, legacy))
+                                    clock=lambda: NOW, cooldown=CooldownStore(state))
     assert client.fetch(GID, manual_override=True).followers == 0
     assert state['rate_limit_count'] == state['temporary_error_count'] == 0
     assert state['community_cooldown'] is state['next_request_after_taipei'] is None
     assert state['pending_candidates']['123']['appid'] == 123
     assert state['content_dispatches']['123']['status'] == 'pending'
-    assert legacy['next_request_after_taipei'] == (NOW + timedelta(hours=3)).isoformat()
 
 
 @pytest.mark.parametrize('status,prior,minutes', [
@@ -179,7 +177,7 @@ def test_invalid_optional_json_is_not_silently_reset(tmp_path):
 def test_cache_reuses_only_actual_observation_without_rewriting_time():
     state = {'official_growth_observations': {'123': {'appid': 123, 'group_id64': GID,
               'official_followers': 0, 'official_checked_at_taipei': NOW.isoformat()}}}
-    other = {'verified': {'124': {'official_followers': 42,
+    other = {'games': {'124': {'official_followers': 42,
                'official_group_id64': GID, 'checked_at': (NOW - timedelta(days=1)).isoformat()}}}
     cache = OfficialFollowerCache(state, other)
     assert cache.group_id(124) == GID

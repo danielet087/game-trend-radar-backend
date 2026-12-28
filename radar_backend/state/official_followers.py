@@ -40,7 +40,7 @@ DAILY_REQUESTS_FIELD = "community_daily_requests"
 LIMIT_FIELD = "community_limit"
 FOLLOWER_SOURCE_FIELDS = (
     "official_results", "official_growth_observations", GROWTH_GROUPS,
-    "games", "verified", "pending_candidates", "unresolved_candidates",
+    "games", "pending_candidates", "unresolved_candidates",
 )
 
 def read_state(path: Path, *, optional=False):
@@ -170,25 +170,20 @@ class CooldownStore:
     owner, 2026-12-23). The growth collector has a User-Agent of its own: its
     429 stops both, but it neither lowers the queue's level nor ends a block.
     """
-    def __init__(self, checkpoint: dict, *legacy_sources: dict):
+    def __init__(self, checkpoint: dict):
         self.checkpoint = checkpoint
-        self.sources = (checkpoint, *legacy_sources)
         self.per_run = None  # Games a run. Only the queue sets it, with amounts().
 
     def deadline(self):
-        deadlines = []
-        for source in self.sources:
-            cooldown = source.get("community_cooldown")
-            if cooldown is not None and not isinstance(cooldown, dict):
-                raise ValueError("Malformed Community cooldown state")
-            for value in (source.get("next_request_after_taipei"), (cooldown or {}).get("retry_at")):
-                if value is None:
-                    continue
-                parsed = aware_time(value)
-                if parsed is None:
-                    raise ValueError("Malformed Community retry deadline")
-                deadlines.append(parsed)
-        return max(deadlines) if deadlines else None
+        """The active identity's retry deadline, if any."""
+        cooldown = self.checkpoint.get("community_cooldown")
+        if cooldown is not None and not isinstance(cooldown, dict):
+            raise ValueError("Malformed Community cooldown state")
+        deadlines = [aware_time(value) for value in (self.checkpoint.get("next_request_after_taipei"),
+                                                     (cooldown or {}).get("retry_at")) if value is not None]
+        if any(value is None for value in deadlines):
+            raise ValueError("Malformed Community retry deadline")
+        return max(deadlines, default=None)
 
     def blocked(self, now):
         until = self.deadline()
@@ -300,23 +295,12 @@ class CooldownStore:
         block = self._identity_state()
         return block["active"] if block else LEGACY_IDENTITY
 
-    def _own_deadline(self):
-        """This checkpoint's deadline for the active identity (legacy sources aside)."""
-        cooldown = self.checkpoint.get("community_cooldown")
-        if cooldown is not None and not isinstance(cooldown, dict):
-            raise ValueError("Malformed Community cooldown state")
-        deadlines = [aware_time(value) for value in (self.checkpoint.get("next_request_after_taipei"),
-                                                     (cooldown or {}).get("retry_at")) if value is not None]
-        if any(value is None for value in deadlines):
-            raise ValueError("Malformed Community retry deadline")
-        return max(deadlines, default=None)
-
     def _active_backoff(self, now):
         """The active identity's 429 count and its future deadline, if any."""
         count = self.checkpoint.get("rate_limit_count", 0)
         if not checked_numeric(count):
             raise ValueError("Malformed Community rate-limit counter")
-        until = self._own_deadline()
+        until = self.deadline()
         return count, until if until is not None and until > now else None
 
     def _switch(self, block, now, *, answered=False):
@@ -336,8 +320,7 @@ class CooldownStore:
         A checkpoint without the identity block still describes the en-US
         backoff: it becomes the en-US standby and zh-TW starts fresh. After
         that, only when a person asks (switch), a rate-limited active identity
-        hands over once the other one's own backoff has passed. Only this
-        checkpoint's own deadline moves; a legacy source still blocks.
+        hands over once the other one's own backoff has passed.
         """
         block = self._identity_state()
         if block is None:

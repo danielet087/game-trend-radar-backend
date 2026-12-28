@@ -58,8 +58,7 @@ def follower_limit(checkpoint, last_batch, *, aware_time, utc, tz):
     }
 
 
-def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
-                 prefilter, official_cache, other_official, *, now,
+def build_status(checkpoint, eligible, prefilter, *, now,
                  candidate_state=None, twitch_state=None, make_queue, aware_time,
                  utc, latest_time, next_official_slot, public_run, valid_group_id,
                  tz, checkpoint_path, deepcopy_fn=deepcopy, repository=REPOSITORY,
@@ -70,10 +69,7 @@ def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
     # make_queue intentionally reconciles ordinary candidates and parked rows.
     # The dashboard must never persist these projected mutations to its source.
     projected = deepcopy_fn(checkpoint)
-    pending, source_status = make_queue(
-        projected, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter,
-        official_cache, other_official, now=now,
-    )
+    pending, source_status = make_queue(projected, eligible, prefilter, now=now)
     today = now.astimezone(tz).date().isoformat()
     valid_events = [event for event in checkpoint.get("attempt_events", [])
                     if isinstance(event, dict) and aware_time(event.get("when_taipei")) is not None
@@ -82,10 +78,7 @@ def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
     latest_attempt = {str(event.get("appid")): event for event in valid_events}
     today_events = [event for event in valid_events
                     if aware_time(event["when_taipei"]).astimezone(tz).date().isoformat() == today]
-    cooldowns = [value for value in (checkpoint.get("next_request_after_taipei"),
-                                    legacy_cp.get("next_request_after_taipei"))
-                 if aware_time(value) is not None]
-    cooldown_until = latest_time(cooldowns)
+    cooldown_until = latest_time([checkpoint.get("next_request_after_taipei")])
     active_cooldown = bool(cooldown_until and aware_time(cooldown_until) > now)
     last_event = valid_events[-1] if valid_events else {}
     last_batch = checkpoint.get("scheduler_batch")
@@ -188,8 +181,7 @@ def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
     ) if key in last_batch}
     batch.update(public_run(last_batch))
     recheck_plan = recheck_plan_builder(
-        checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter,
-        official_cache, other_official, now=now, pending=pending, source_status=source_status,
+        checkpoint, eligible, prefilter, now=now, pending=pending, source_status=source_status,
     ) if recheck_plan_builder is not None else None
     return {
         "schema_version": 1, "generated_at": utc(now), "today_taipei": today,

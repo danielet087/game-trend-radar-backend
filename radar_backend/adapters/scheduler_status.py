@@ -29,12 +29,10 @@ def public_run(data):
     return _status_rules.public_run(data, repository=REPOSITORY)
 
 
-def build_status(checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible,
-                 prefilter, official_cache, other_official, *, now,
+def build_status(checkpoint, eligible, prefilter, *, now,
                  candidate_state=None, twitch_state=None):
     return _status_rules.build_status(
-        checkpoint, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter,
-        official_cache, other_official, now=now, candidate_state=candidate_state,
+        checkpoint, eligible, prefilter, now=now, candidate_state=candidate_state,
         twitch_state=twitch_state, make_queue=worker.make_queue, aware_time=aware_time,
         utc=utc, latest_time=latest_time, next_official_slot=next_official_slot,
         public_run=public_run, valid_group_id=worker.valid_group_id64, tz=worker.TZ,
@@ -48,9 +46,8 @@ def export_status(*, output=OUTPUT, now=None):
     return _status_application.export_status(
         output=output, now=now, clock=worker.clock, read=worker.read,
         is_file=lambda path: path.is_file(), save=worker.save, build_status=build_status,
-        checkpoint_path=worker.CHECKPOINT, frozen=worker.FROZEN,
+        checkpoint_path=worker.CHECKPOINT,
         eligible_path=worker.ELIGIBLE, prefilter_path=worker.PREFILTER,
-        official_cache_path=worker.OFFICIAL_CACHE, original_official_path=worker.ORIGINAL_OFFICIAL,
         candidate_state_path=Path("data/steam_candidate_state.json"),
         twitch_state_path=Path("data/twitch_steam_import_state.json"),
     )

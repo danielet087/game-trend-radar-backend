@@ -25,14 +25,8 @@ def test_completed_twitch_admission_survives_frozen_rebuild_and_tracking_expiry(
     recovered = sync_twitch_queue(checkpoint, batch, NOW)
     assert checkpoint['pending_candidates']['123'] == old
     assert '123' not in recovered['pending_candidates']
-    frozen = [{'appid': aid, 'release_date': record['release_start']}
-              for aid in [123, *range(10000, 11316)]]
-    groups = [{'appid': aid, 'group_short_id': None} for aid in range(10000, 11358)]
-    legacy = {'cohort': 'steam_fresh_20260922_post_adult_1317_near_release',
-              'official_results': {str(aid): {} for aid in range(10000, 11316)}}
     for clock in (NOW, NOW + timedelta(days=45)):
-        sources = (recovered, frozen, legacy, groups, {'games': []}, {},
-                   {'games': {}}, {'verified': {}})
+        sources = (recovered, {'games': []}, {})
         if production:
             monkeypatch.setattr(job, "clock", lambda: clock)
             services = job.default_services(job.default_paths())

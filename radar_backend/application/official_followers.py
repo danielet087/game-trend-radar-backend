@@ -33,11 +33,8 @@ def daily_requests_used(checkpoint, day):
 
 @dataclass(frozen=True)
 class OfficialPaths:
-    frozen: Path
     eligible: Path
     prefilter: Path
-    official_cache: Path
-    original_official: Path
     checkpoint: Path
     master: Path
     output: Path
@@ -109,13 +106,8 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
                        skip_cooldown=False, run_id="", target_slot=None):
     started = services.monotonic()
     started_at_taipei = services.clock().isoformat()
-    original = services.read(paths.frozen / "source_queue.json")
-    oldgroups = services.read(paths.frozen / "source_unresolved.json")
-    oldcp = services.read(paths.frozen / "checkpoint.json")
     eligible = services.read(paths.eligible)
     prefilter = services.read(paths.prefilter)
-    official_cache = services.read(paths.official_cache)
-    other_official = services.read(paths.original_official)
 
     if services.exists(paths.checkpoint):
         cp = services.read(paths.checkpoint)
@@ -155,10 +147,7 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
         services.save(paths.checkpoint, cp)
         services.save(paths.master, master)
 
-    q, source_status = services.make_queue(
-        cp, original, oldcp, oldgroups, eligible, prefilter,
-        official_cache, other_official
-    )
+    q, source_status = services.make_queue(cp, eligible, prefilter)
     if "wishlist_rank_status" in source_status:
         print("WISHLIST_RANK_ORDER", json.dumps({
             key: source_status.get(key) for key in (
@@ -171,8 +160,8 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
                   source_status["wishlist_rank_status"], flush=True)
     # Missing group IDs stay in the same queue. Resolve them in the existing
     # workflow before using Community XML; they must not consume XML attempts.
-    follower_cache = services.follower_cache_factory(cp, official_cache, oldcp, other_official, prefilter)
-    cooldown_store = services.cooldown_factory(cp, oldcp)
+    follower_cache = services.follower_cache_factory(cp, prefilter)
+    cooldown_store = services.cooldown_factory(cp)
     # Manual cooldown overrides keep their single-request behavior unchanged.
     switch_identity = getattr(args, "switch_identity", False)
     switched = (None if skip_cooldown
@@ -221,23 +210,16 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
     follower_client = services.follower_client_factory(
         session=client, clock=services.clock, cooldown=cooldown_store,
     )
-    cooldown = cp.get("next_request_after_taipei")
-    legacy_cooldown = oldcp.get("next_request_after_taipei")
-    previous_deadlines = (cooldown, legacy_cooldown,
-                          (cp.get("community_cooldown") or {}).get("retry_at"))
     # The hourly slot reaches this check about two and a half minutes past the
     # hour, while a 15-minute cooldown set late in the previous run often ends a
     # few seconds later. Wait out such a deadline instead of losing the hour.
     waited = False
     if q and not skip_cooldown and known_group_queue:
-        now = services.clock()
-        left = [until - now for until in (services.cooldown_factory(cp).deadline(),
-                                          services.cooldown_factory(oldcp).deadline())
-                if until is not None and until > now]
-        if left and max(left) <= COOLDOWN_GRACE:
-            services.sleep(max(left).total_seconds() + 1)
+        now, until = services.clock(), cooldown_store.deadline()
+        if until is not None and now < until <= now + COOLDOWN_GRACE:
+            services.sleep((until - now).total_seconds() + 1)
             waited = True
-            print("OFFICIAL_COOLDOWN_WAITED", int(max(left).total_seconds()) + 1, flush=True)
+            print("OFFICIAL_COOLDOWN_WAITED", int((until - now).total_seconds()) + 1, flush=True)
     probe = None
     if (switch_identity and not skip_cooldown and known_group_queue and request_limit > 0
             and cooldown_store.primary_probe_due(services.clock())):
@@ -279,10 +261,8 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
             services.save(paths.checkpoint, cp)
     if not q:
         stop = "nothing_pending"
-    elif not skip_cooldown and not waited and services.cooldown_factory(cp).blocked(services.clock()):
+    elif not skip_cooldown and not waited and cooldown_store.blocked(services.clock()):
         stop = "official_429_cooldown_no_request"
-    elif not skip_cooldown and not waited and services.cooldown_factory(oldcp).blocked(services.clock()):
-        stop = "legacy_official_429_cooldown_no_request"
     elif not known_group_queue:
         stop = "awaiting_group_resolution_no_request"
     elif request_limit <= 0:
@@ -446,9 +426,7 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
         "store_fact_release_changes": len(release_changes),
         "new_ge5000_this_run": sum(item.get("official_followers", -1) >= 5000
                                    for item in attempts if item["status"] == "ok"),
-        "completed_legacy": len(oldcp["official_results"]),
-        "completed_dynamic": len(cp["official_results"]),
-        "combined_official_completed": len(oldcp["official_results"]) + len(cp["official_results"]),
+        "official_completed": len(cp["official_results"]),
         "remaining_queue": pending_left,
         "awaiting_group_resolution": len(q) - len(known_group_queue),
         "http_429_this_run": sum(e["http"] == 429 for e in attempts),

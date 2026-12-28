@@ -84,9 +84,8 @@ def test_canonical_queue_inputs_share_the_formal_official_paths_and_job_owners()
 
     paths = official_followers.default_paths()
     for field, constant in (
-        ("checkpoint", "CHECKPOINT"), ("frozen", "FROZEN"), ("eligible", "ELIGIBLE"),
-        ("prefilter", "PREFILTER"), ("official_cache", "OFFICIAL_CACHE"),
-        ("original_official", "ORIGINAL_OFFICIAL"), ("master", "MASTER"),
+        ("checkpoint", "CHECKPOINT"), ("eligible", "ELIGIBLE"),
+        ("prefilter", "PREFILTER"), ("master", "MASTER"),
     ):
         assert getattr(paths, field) == getattr(queue_inputs, constant)
     assert official_groups.worker is queue_inputs
@@ -102,31 +101,17 @@ def install_queue_inputs(tmp_path, monkeypatch):
 
     monkeypatch.chdir(tmp_path)
     for name, value in {
-        "ROOT": tmp_path / "current", "FROZEN": tmp_path / "frozen",
+        "ROOT": tmp_path / "current",
         "CHECKPOINT": tmp_path / "current/checkpoint.json",
         "ELIGIBLE": tmp_path / "data/eligible.json",
         "PREFILTER": tmp_path / "data/prefilter.json",
-        "OFFICIAL_CACHE": tmp_path / "data/cache.json",
-        "ORIGINAL_OFFICIAL": tmp_path / "other/checkpoint.json",
         "MASTER": tmp_path / "data/master.json",
     }.items():
         monkeypatch.setattr(queue_inputs, name, value)
     monkeypatch.setattr(queue_inputs, "clock", lambda: NOW)
-    frozen = [
-        {"appid": 10000 + index, "name": f"Frozen {index}", "release_date": "2026-09-22"}
-        for index in range(1317)
-    ]
-    old_groups = [{"appid": 10000 + index, "group_short_id": None} for index in range(1358)]
-    legacy = {
-        "cohort": "steam_fresh_20260922_post_adult_1317_near_release",
-        "official_results": {str(row["appid"]): {"official_followers": 0} for row in frozen},
-    }
     checkpoint = {"pending_candidates": {}, "official_results": {}, "attempt_events": []}
     values = {
         queue_inputs.CHECKPOINT: checkpoint,
-        queue_inputs.FROZEN / "source_queue.json": frozen,
-        queue_inputs.FROZEN / "checkpoint.json": legacy,
-        queue_inputs.FROZEN / "source_unresolved.json": old_groups,
         queue_inputs.ELIGIBLE: {"screened_at": STAMP, "games": [candidate(1), candidate(2), candidate(3)]},
         queue_inputs.PREFILTER: {
             "updated_at": STAMP, "complete": True,
@@ -134,8 +119,6 @@ def install_queue_inputs(tmp_path, monkeypatch):
                       "2": {"third_party_followers": None, "group_short_id": None},
                       "3": {"third_party_followers": 3999, "group_short_id": None}},
         },
-        queue_inputs.OFFICIAL_CACHE: {"games": {}},
-        queue_inputs.ORIGINAL_OFFICIAL: {"verified": {}},
         tmp_path / "data/steam_candidate_state.json": {"updated_at": STAMP},
         tmp_path / "data/twitch_steam_import_state.json": {"updated_at": STAMP},
     }

@@ -23,8 +23,7 @@ DESCRIPTION = "Daily official Followers observations for accepted games, through
 
 def collect(data_dir, output, *, max_requests=120, max_seconds=3600, interval=30,
             wait_for_cooldown=False, max_cooldown_wait=3600, now=None, session=None,
-            sleep=time.sleep, checkpoint_path=None, official_cache_path=None,
-            legacy_checkpoint_path=None, group_state_path=None, original_checkpoint_path=None, clock=None,
+            sleep=time.sleep, checkpoint_path=None, group_state_path=None, clock=None,
             client_factory=OfficialFollowerClient, cache_factory=OfficialFollowerCache,
             cooldown_factory=CooldownStore, session_factory=requests.Session, monotonic=time.monotonic,
             api_key=None, group_collector=collect_groups):
@@ -32,13 +31,9 @@ def collect(data_dir, output, *, max_requests=120, max_seconds=3600, interval=30
         clock = (lambda: now) if now is not None else (lambda: datetime.now(timezone.utc))
     if clock().tzinfo is None:
         raise ValueError("Growth collection needs an aware clock")
-    inputs = load_growth_inputs(data_dir, checkpoint_path=checkpoint_path,
-                               official_cache_path=official_cache_path,
-                               legacy_checkpoint_path=legacy_checkpoint_path,
-                               group_state_path=group_state_path,
-                               original_checkpoint_path=original_checkpoint_path)
+    inputs = load_growth_inputs(data_dir, checkpoint_path=checkpoint_path, group_state_path=group_state_path)
     cache = cache_factory(inputs.checkpoint, *inputs.sources)
-    cooldown = cooldown_factory(inputs.checkpoint, inputs.legacy)
+    cooldown = cooldown_factory(inputs.checkpoint)
     # A malformed retry state must fail before constructing the HTTP client.
     cooldown.deadline()
     http = session if session is not None else session_factory()
@@ -92,10 +87,7 @@ def main(collector=collect):
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, default=Path("experiments/steam_official_daily_catchup/checkpoint.json"))
-    parser.add_argument("--official-cache", type=Path, default=Path("data/steam_followers_cache.json"))
-    parser.add_argument("--legacy-checkpoint", type=Path, default=Path("experiments/steam_official_nearfirst_20260922/checkpoint.json"))
     parser.add_argument("--group-state", type=Path, default=Path("data/steam_prefilter_state.json"))
-    parser.add_argument("--original-checkpoint", type=Path, default=Path("experiments/steam_official_followers_20260922/checkpoint.json"))
     parser.add_argument("--max-requests", type=int, default=120)
     parser.add_argument("--max-seconds", type=float, default=3600)
     parser.add_argument("--wait-for-cooldown", action="store_true")
@@ -112,9 +104,7 @@ def main(collector=collect):
     collector(args.data_dir, args.output, max_requests=args.max_requests,
             max_seconds=args.max_seconds, interval=args.interval,
             wait_for_cooldown=args.wait_for_cooldown, max_cooldown_wait=args.max_cooldown_wait,
-            checkpoint_path=args.checkpoint, official_cache_path=args.official_cache,
-            legacy_checkpoint_path=args.legacy_checkpoint, group_state_path=args.group_state,
-            original_checkpoint_path=args.original_checkpoint)
+            checkpoint_path=args.checkpoint, group_state_path=args.group_state)
 
 
 if __name__ == "__main__":

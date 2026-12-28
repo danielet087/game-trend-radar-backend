@@ -57,10 +57,8 @@ def main():
         parser.error('--recheck belongs to the collect phase')
     master, state, checkpoint = (read_json(MASTER), read_json(STATE, optional=True), read_json(CHECKPOINT))
     if args.phase == 'collect':
-        paths = [Path('data/steam_followers_cache.json'), Path('data/steam_followers_checkpoint.json'), Path('experiments/steam_official_followers_20260922/checkpoint.json'), Path('experiments/steam_official_nearfirst_20260922/checkpoint.json')]
-        caches = [checkpoint, *(read_json(p) for p in paths if p.is_file())]
         # The frontend's Twitch inputs come only from the database (2026-12-04: no clone).
-        batch = collect_from_database(master, state, caches=caches, max_seconds=args.max_seconds,
+        batch = collect_from_database(master, state, caches=[checkpoint], max_seconds=args.max_seconds,
                                       recheck=args.recheck)
         write_json(args.batch, batch)
     elif args.phase == 'dispatch':

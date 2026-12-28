@@ -29,15 +29,10 @@ def candidate(appid, *, release="2027-03-01", source=DAILY, recheck=False):
 
 
 def build(rows, wishlist, eligible=None, prefilter=None, events=()):
-    frozen = [{"appid": a, "release_date": "2026-10-01"} for a in range(10000, 11317)]
-    groups = [{"appid": a, "group_short_id": a} for a in range(10000, 11358)]
-    legacy = {"cohort": "steam_fresh_20260922_post_adult_1317_near_release",
-              "official_results": {str(r["appid"]): {} for r in frozen}}
     cp = {"pending_candidates": {str(r["appid"]): deepcopy(r) for r in rows},
           "official_results": {}, "attempt_events": list(events)}
     queue, status = make_queue(
-        cp, frozen, legacy, groups, eligible or {"games": []}, prefilter or {},
-        {"games": {}}, {"verified": {}},
+        cp, eligible or {"games": []}, prefilter or {},
         now=NOW, is_twitch_queue_candidate=lambda *a, **k: True,
         cached_follower=lambda *a: None, wishlist=wishlist)
     return [r["appid"] for r in queue], status
@@ -167,14 +162,10 @@ def today(third_party):
 
 def build_today(third_party, wishlist, rows=()):
     eligible, prefilter = today(third_party)
-    frozen = [{"appid": a, "release_date": "2026-10-01"} for a in range(10000, 11317)]
-    groups = [{"appid": a, "group_short_id": a} for a in range(10000, 11358)]
-    legacy = {"cohort": "steam_fresh_20260922_post_adult_1317_near_release",
-              "official_results": {str(r["appid"]): {} for r in frozen}}
     cp = {"pending_candidates": {str(r["appid"]): deepcopy(r) for r in rows},
           "official_results": {}, "attempt_events": []}
     queue, status = make_queue(
-        cp, frozen, legacy, groups, eligible, prefilter, {"games": {}}, {"verified": {}},
+        cp, eligible, prefilter,
         now=NOW, is_twitch_queue_candidate=lambda *a, **k: True,
         cached_follower=lambda *a: None, wishlist=wishlist)
     return queue, status

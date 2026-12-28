@@ -248,12 +248,12 @@ def test_the_hourly_followers_job_follows_a_moved_release_without_asking_steam(t
     from radar_backend.state import official_followers as state
 
     paths = OfficialPaths(**{name: tmp_path / name for name in (
-        "frozen", "eligible", "prefilter", "official_cache", "original_official", "checkpoint", "master", "output")},
+        "eligible", "prefilter", "checkpoint", "master", "output")},
         cohort="c")
     paths.checkpoint.touch()
     paths.master.touch()
     inputs = {paths.checkpoint: {"cohort": "c", "official_results": {}, "attempt_events": []},
-              paths.master: {"games": [row(), row(5)]}, paths.frozen / "checkpoint.json": {"official_results": {}}}
+              paths.master: {"games": [row(), row(5)]}}
     saved, baseline = {}, []
     no_request = Mock(side_effect=AssertionError("No request"))
     services = OfficialBatchServices(

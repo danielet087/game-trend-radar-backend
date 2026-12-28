@@ -10,7 +10,7 @@ from radar_backend.adapters import official_groups, queue_inputs as canonical_qu
 from radar_backend.domain.official_queue import group_to_gid, latest_official_observations
 from tests.test_unified_twitch_followers import (
     NOW, checkpoint, current_daily, known_group, ordinary_candidate,
-    queue_inputs, run_worker, xml_response, zh_tw_active,
+    run_worker, xml_response, zh_tw_active,
 )
 
 
@@ -20,20 +20,15 @@ def observation(appid=124, followers=2500, age=91):
             "official_checked_at_taipei": (NOW - timedelta(days=age)).isoformat()}
 
 
-def projected(*, result=None, prescreen=1000, sources=None, amend=None):
+def projected(*, result=None, prescreen=1000, amend=None):
     cp = checkpoint()
     cp["official_results"]["124"] = deepcopy(result or observation())
-    frozen, legacy, groups = queue_inputs()
     eligible, prefilter = current_daily(124)
     prefilter["games"]["124"]["third_party_followers"] = prescreen
-    cache, original = {"games": {}}, {"verified": {}}
-    if sources:
-        sources(cp, legacy, cache, original)
     if amend:
         amend(cp, eligible, prefilter)
     before = deepcopy(cp["official_results"])
-    queue, status = canonical_queue.make_queue(cp, frozen, legacy, groups, eligible,
-        prefilter, cache, original, now=NOW)
+    queue, status = canonical_queue.make_queue(cp, eligible, prefilter, now=NOW)
     assert cp["official_results"] == before  # queueing cannot erase old evidence
     return queue, status, cp
 
@@ -96,19 +91,30 @@ def test_expired_official_count_is_rechecked_even_below_first_verification_gate(
     assert [row["appid"] for row in queue] == [124]
 
 
-@pytest.mark.parametrize("field,count_field,time_field", [
-    ("official_results", "official_followers", "official_checked_at_taipei"),
-    ("official_growth_observations", "official_followers", "official_checked_at_taipei"),
-    ("games", "followers", "checked_at"),
-    ("verified", "official_followers", "checked_at"),
-])
-def test_newest_actual_observation_across_all_producers_prevents_duplicate_query(field, count_field, time_field):
-    def newer(cp, legacy, cache, original):
-        cache.setdefault(field, {})["124"] = {
-            "appid": 124, count_field: 4999, time_field: NOW.isoformat(),
-        }
-    queue, _, _ = projected(sources=newer)
+def test_a_newer_growth_observation_prevents_a_duplicate_query():
+    def newer(cp, eligible, prefilter):
+        cp["official_growth_observations"] = {"124": {
+            "appid": 124, "official_followers": 4999, "official_checked_at_taipei": NOW.isoformat(),
+        }}
+    queue, _, _ = projected(amend=newer)
     assert queue == []
+
+
+@pytest.mark.parametrize("age,expected", [(1, []), (2, [124])])
+def test_a_game_only_the_growth_job_measured_is_rechecked_on_its_cadence_not_asked_as_new(age, expected):
+    cp = checkpoint()
+    cp["official_growth_observations"] = {"124": observation(followers=9000, age=age)}
+    queue, status = canonical_queue.make_queue(cp, *current_daily(124), now=NOW)
+    assert [row["appid"] for row in queue] == expected
+    assert status["official_rechecks_pending"] == len(expected)
+
+
+def test_rows_only_the_first_list_ever_held_leave_the_queue():
+    old = {**known_group(ordinary_candidate(125)), "queue_source": "frozen_20260922_original_third_party_missing"}
+    cp = checkpoint([old, known_group(ordinary_candidate(126))])
+    queue, _ = canonical_queue.make_queue(cp, *current_daily(), now=NOW.replace(day=NOW.day + 1))
+    assert [row["appid"] for row in queue] == [126]
+    assert set(cp["pending_candidates"]) == {"126"}
 
 
 @pytest.mark.parametrize("checked", [None, "bad", "2026-10-01T00:00:00", (NOW + timedelta(days=1)).isoformat()])
@@ -120,7 +126,7 @@ def test_missing_invalid_or_future_timestamp_cannot_make_old_count_permanent(che
 
 
 def test_future_or_mismatched_identity_is_not_a_fresh_official_observation():
-    rows = {"games": {
+    rows = {"official_results": {
         "124": {"appid": 125, "followers": 6000, "checked_at": NOW.isoformat()},
         "125": {"followers": 6000, "checked_at": (NOW + timedelta(seconds=1)).isoformat()},
     }}

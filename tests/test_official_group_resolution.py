@@ -457,22 +457,17 @@ def test_malformed_old_api_cooldown_does_not_prevent_a_valid_new_receipt():
 
 def test_apply_cli_keeps_new_daily_rows_from_fresh_projection(monkeypatch, tmp_path):
     from tests.test_unified_twitch_followers import (
-        checkpoint as formal_checkpoint, current_daily, queue_inputs,
+        checkpoint as formal_checkpoint, current_daily,
     )
     from radar_backend.jobs import resolve_official_groups
     worker = resolver.worker
     cp = formal_checkpoint()
-    frozen, legacy, groups = queue_inputs()
     eligible, prefilter = current_daily(567)
     eligible["screened_at"] = prefilter["updated_at"] = stamp(NOW)
     prefilter["games"]["567"]["group_short_id"] = None
     documents = {
         worker.CHECKPOINT: cp,
-        worker.FROZEN / "source_queue.json": frozen,
-        worker.FROZEN / "checkpoint.json": legacy,
-        worker.FROZEN / "source_unresolved.json": groups,
         worker.ELIGIBLE: eligible, worker.PREFILTER: prefilter,
-        worker.OFFICIAL_CACHE: {"games": {}}, worker.ORIGINAL_OFFICIAL: {"verified": {}},
     }
     monkeypatch.setattr(worker, "clock", lambda: NOW.astimezone(worker.TZ))
     monkeypatch.setattr(worker, "read", lambda path: deepcopy(documents[path]))

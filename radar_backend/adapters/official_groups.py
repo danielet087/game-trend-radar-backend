@@ -77,7 +77,5 @@ def apply_api_cooldown(checkpoint, batch):
 def current_queue(checkpoint):
     return _group_application.current_queue(
         checkpoint, read=worker.read, make_queue=worker.make_queue,
-        frozen=worker.FROZEN, eligible=worker.ELIGIBLE, prefilter=worker.PREFILTER,
-        official_cache=worker.OFFICIAL_CACHE, original_official=worker.ORIGINAL_OFFICIAL,
-        deepcopy_fn=deepcopy,
+        eligible=worker.ELIGIBLE, prefilter=worker.PREFILTER, deepcopy_fn=deepcopy,
     )

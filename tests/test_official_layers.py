@@ -24,18 +24,6 @@ NOW = datetime(2026, 10, 8, 11, tzinfo=timezone.utc)
 
 
 def test_domain_queue_rotates_injected_twitch_admissions_without_io():
-    frozen = [
-        {"appid": aid, "release_date": "2026-10-09", "name": "Historical"}
-        for aid in range(10000, 11317)
-    ]
-    groups = [
-        {"appid": aid, "group_short_id": aid}
-        for aid in range(10000, 11358)
-    ]
-    legacy = {
-        "cohort": "steam_fresh_20260922_post_adult_1317_near_release",
-        "official_results": {str(row["appid"]): {} for row in frozen},
-    }
     candidates = {
         str(aid): {
             "appid": aid, "release_date": "2026-10-09",
@@ -54,8 +42,7 @@ def test_domain_queue_rotates_injected_twitch_admissions_without_io():
     cached = Mock(return_value=None)
 
     queue, status = domain.make_queue(
-        checkpoint, frozen, legacy, groups, {"games": []}, {},
-        {"games": {}}, {"verified": {}}, now=NOW,
+        checkpoint, {"games": []}, {}, now=NOW,
         is_twitch_queue_candidate=admission, cached_follower=cached,
     )
 
@@ -64,7 +51,6 @@ def test_domain_queue_rotates_injected_twitch_admissions_without_io():
     assert status["twitch_priority_pending"] == 2
     assert admission.call_count == 3
     assert cached.call_count == 2
-    assert len(legacy["official_results"]) == 1317
     assert checkpoint["official_results"] == {}
 
 
@@ -74,9 +60,8 @@ def test_domain_queue_rotates_injected_twitch_admissions_without_io():
 def test_application_reuses_real_zero_and_requires_durable_ack(tmp_path, persisted, expected):
     """No legacy main/global patch is needed to exercise the batch policy."""
     paths = OfficialPaths(
-        frozen=tmp_path / "frozen", eligible=tmp_path / "eligible.json",
-        prefilter=tmp_path / "prefilter.json", official_cache=tmp_path / "cache.json",
-        original_official=tmp_path / "original.json", checkpoint=tmp_path / "queue.json",
+        eligible=tmp_path / "eligible.json", prefilter=tmp_path / "prefilter.json",
+        checkpoint=tmp_path / "queue.json",
         master=tmp_path / "master.json", output=tmp_path / "out", cohort="test-cohort",
     )
     paths.checkpoint.touch()
@@ -96,11 +81,7 @@ def test_application_reuses_real_zero_and_requires_durable_ack(tmp_path, persist
         }},
     }
     inputs = {
-        paths.frozen / "source_queue.json": [],
-        paths.frozen / "source_unresolved.json": [],
-        paths.frozen / "checkpoint.json": {"official_results": {}},
         paths.eligible: {"games": []}, paths.prefilter: {},
-        paths.official_cache: {"games": {}}, paths.original_official: {},
         paths.checkpoint: checkpoint, paths.master: {"games": []},
     }
     saved = {}
@@ -187,22 +168,9 @@ def test_canonical_job_composes_real_layers_for_an_offline_complete_queue(monkey
         key: tmp_path / value if isinstance(value, Path) else value
         for key, value in vars(defaults).items()
     })
-    frozen = [
-        {"appid": aid, "release_date": "2026-10-09", "name": "Historical"}
-        for aid in range(10000, 11317)
-    ]
     inputs = {
-        paths.frozen / "source_queue.json": frozen,
-        paths.frozen / "source_unresolved.json": [
-            {"appid": aid, "group_short_id": aid} for aid in range(10000, 11358)
-        ],
-        paths.frozen / "checkpoint.json": {
-            "cohort": "steam_fresh_20260922_post_adult_1317_near_release",
-            "official_results": {str(row["appid"]): {} for row in frozen},
-        },
         paths.eligible: {"games": [], "screened_at": NOW.isoformat()},
         paths.prefilter: {"games": {}, "complete": True, "updated_at": NOW.isoformat()},
-        paths.official_cache: {"games": {}}, paths.original_official: {},
     }
     for path, value in inputs.items():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -234,6 +202,5 @@ def test_canonical_job_composes_real_layers_for_an_offline_complete_queue(monkey
     assert report["stop_reason"] == "nothing_pending"
     assert report["source_status"]["status"] == "current_day_prefilter_complete"
     saved = json.loads(paths.checkpoint.read_text())
-    assert len(saved["pending_candidates"]) == 1317
-    assert saved["official_results"] == {}
+    assert saved["pending_candidates"] == saved["official_results"] == {}
     session.get.assert_not_called()

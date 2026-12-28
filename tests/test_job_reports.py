@@ -108,11 +108,7 @@ def prepare_main(tmp_path, *, push_outcomes, one_request):
     paths = replace(job.default_paths(), checkpoint=cp_path, master=master_path)
     cp = checkpoint(queue)
     documents = {
-        worker.FROZEN / "source_queue.json": [],
-        worker.FROZEN / "source_unresolved.json": [],
-        worker.FROZEN / "checkpoint.json": {"official_results": {}},
         worker.ELIGIBLE: {"games": []}, worker.PREFILTER: {},
-        worker.OFFICIAL_CACHE: {"games": {}}, worker.ORIGINAL_OFFICIAL: {},
         cp_path: cp, master_path: {"games": []},
     }
     saved = {}

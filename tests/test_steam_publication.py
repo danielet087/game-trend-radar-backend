@@ -24,7 +24,7 @@ from radar_backend.publication.activity_origins import ACTIVITY_ORIGINS_PATH, fr
 from radar_backend.publication.steam import CATALOG_PATHS, publish_catalog, publish_growth, read_json
 from tests.backend_database import BackendDatabase, hooked_workspace
 from tests.frontend_database import FrontendDatabase, HookedWorkspace, race_once
-from tests.test_unified_twitch_followers import current_daily, queue_inputs
+from tests.test_unified_twitch_followers import current_daily
 
 ADULT_EXCLUSION_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "steam_adult_exclusion.json"
 
@@ -381,14 +381,13 @@ def test_receipt_input_collision_never_deletes_the_frozen_input(tmp_path, comman
 @pytest.mark.parametrize("kind", ["twitch", "groups", "dispatch"])
 def test_real_queue_apply_cli_and_projection_share_one_acknowledged_commit(tmp_path, monkeypatch, kind):
     # This fixture executes the actual queue CLI and export graph. Its Steam
-    # inputs are small offline stand-ins for the frozen source ledgers (the
-    # jobs read the database copies), with no collector.
+    # inputs are small offline stand-ins (the jobs read the database copies),
+    # with no collector.
     source_root = Path(__file__).resolve().parents[1]
     root = tmp_path / "backend"
     for name in ("scripts", "radar_backend", "collectors"):
         shutil.copytree(source_root / name, root / name,
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    frozen, legacy, groups = queue_inputs()
     eligible, prefilter = current_daily(200)
     checkpoint = {"official_results": {}, "pending_candidates": {}, "private_future_field": "retained"}
     master = {"games": []}
@@ -397,12 +396,7 @@ def test_real_queue_apply_cli_and_projection_share_one_acknowledged_commit(tmp_p
     compact = lambda value: json.dumps(value, separators=(",", ":")).encode()
     original = {CHECKPOINT: compact(checkpoint), "data/steam_upcoming_master.json": compact(master)}
     database = BackendDatabase({
-        "experiments/steam_official_nearfirst_20260922/source_queue.json": frozen,
-        "experiments/steam_official_nearfirst_20260922/checkpoint.json": legacy,
-        "experiments/steam_official_nearfirst_20260922/source_unresolved.json": groups,
-        "experiments/steam_official_followers_20260922/checkpoint.json": {"verified": {}},
         "data/steam_candidates_eligible.json": eligible, "data/steam_prefilter_state.json": prefilter,
-        "data/steam_followers_cache.json": {"games": {}},
         "data/steam_adult_exclusion.json": ADULT_EXCLUSION_FIXTURE.read_bytes(),
         "data/twitch_steam_import_state.json": {}, **original,
     }).install(monkeypatch)

@@ -12,7 +12,7 @@ from radar_backend.jobs import official_followers as job
 from radar_backend.domain.official_queue import group_to_gid
 from tests.test_unified_twitch_followers import (
     NOW, checkpoint, known_group, ordinary_candidate, run_worker,
-    twitch_candidate, worker, xml_response,
+    twitch_candidate, worker, xml_response, zh_tw_active,
 )
 
 
@@ -79,7 +79,7 @@ def test_scheduled_run_without_override_keeps_obeying_cooldown(monkeypatch, tmp_
 
     cp, report, client, *_ = run_worker(
         monkeypatch, tmp_path, [first], [], cooldown=deadline(5),
-        initial_checkpoint=original, legacy_cooldown=deadline(7),
+        initial_checkpoint=original,
     )
 
     client.get.assert_not_called()
@@ -92,15 +92,15 @@ def test_scheduled_run_without_override_keeps_obeying_cooldown(monkeypatch, tmp_
     assert cp["community_cooldown"] == original["community_cooldown"]
 
 
-def test_authorized_probe_bypasses_both_cooldowns_once_and_accepts_true_zero(monkeypatch, tmp_path):
+def test_authorized_probe_bypasses_the_cooldown_once_and_accepts_true_zero(monkeypatch, tmp_path):
     authorize(monkeypatch)
     first, later = known_group(twitch_candidate()), known_group(ordinary_candidate())
     original = prior_checkpoint([first, later], cooldown=deadline(5))
 
     cp, report, client, verify, upsert, dispatch, sleep = run_worker(
         monkeypatch, tmp_path, [first, later], [xml_response(0)],
-        cooldown=deadline(5), legacy_cooldown=deadline(7),
-        initial_checkpoint=original, extra_args=("--skip-cooldown",), max_requests=90,
+        cooldown=deadline(5), initial_checkpoint=original,
+        extra_args=("--skip-cooldown",), max_requests=90,
     )
 
     assert client.get.call_count == report["requests_this_run"] == 1
@@ -115,7 +115,6 @@ def test_authorized_probe_bypasses_both_cooldowns_once_and_accepts_true_zero(mon
     assert cp["community_cooldown"] is None
     assert cp["rate_limit_count"] == 0
     assert cp["group_resolution_api_cooldown"] == original["group_resolution_api_cooldown"]
-    assert worker.read(worker.FROZEN / "checkpoint.json")["next_request_after_taipei"] == deadline(7)
     verify.assert_not_called()
     upsert.assert_not_called()
     dispatch.assert_not_called()
@@ -126,28 +125,24 @@ def test_authorized_probe_bypasses_both_cooldowns_once_and_accepts_true_zero(mon
     monkeypatch.setenv("SCHEDULE_TRIGGER_SOURCE", "cloudflare")
     automatic, next_report, next_client, *_ = run_worker(
         monkeypatch, tmp_path, [later], [], cooldown=deadline(3),
-        legacy_cooldown=deadline(7), initial_checkpoint=cp,
+        initial_checkpoint={**cp, **zh_tw_active()},
     )
     next_client.get.assert_not_called()
     assert next_report["manual_cooldown_override"] is False
-    # The stored en-US deadline moves to the en-US standby; the frozen legacy
-    # source's own deadline still blocks every identity.
-    assert next_report["stop_reason"] == "legacy_official_429_cooldown_no_request"
+    assert next_report["stop_reason"] == "official_429_cooldown_no_request"
     assert automatic["scheduler_batch"]["manual_cooldown_override"] is False
     assert automatic["attempt_events"][-1]["manual_cooldown_override"] is True
-    assert automatic["community_identity"]["standby_retry_at"] == deadline(3)
-    assert automatic["next_request_after_taipei"] is None
+    assert automatic["next_request_after_taipei"] == deadline(3)
 
 
-@pytest.mark.parametrize("cp_hours,legacy_hours,community_hours,retry_after,expected_hours", [
-    (3, 4, 3, "43200", 12),  # A longer Steam Retry-After wins.
-    (9, 4, 9, "60", 10),     # Nothing is asked before 03:00 the next day.
-    (11, 4, 11, "60", 11),   # A short header cannot shorten the current cooldown.
-    (3, 10, 3, "60", 10),    # The legacy cooldown remains a lower bound as well.
-    (3, 4, 13, "60", 13),    # Preserve a longer saved Community receipt too.
+@pytest.mark.parametrize("cp_hours,community_hours,retry_after,expected_hours", [
+    (3, 3, "43200", 12),  # A longer Steam Retry-After wins.
+    (9, 9, "60", 10),     # Nothing is asked before 03:00 the next day.
+    (11, 11, "60", 11),   # A short header cannot shorten the current cooldown.
+    (3, 13, "60", 13),    # Preserve a longer saved Community receipt too.
 ])
 def test_probe_429_keeps_the_longest_deadline_and_increments_existing_failure_count(
-        monkeypatch, tmp_path, cp_hours, legacy_hours, community_hours, retry_after, expected_hours):
+        monkeypatch, tmp_path, cp_hours, community_hours, retry_after, expected_hours):
     authorize(monkeypatch)
     first, later = known_group(twitch_candidate()), known_group(ordinary_candidate())
     original = prior_checkpoint([first, later], cooldown=deadline(cp_hours))
@@ -156,7 +151,7 @@ def test_probe_429_keeps_the_longest_deadline_and_increments_existing_failure_co
 
     cp, report, client, *_ = run_worker(
         monkeypatch, tmp_path, [first, later], [limited],
-        cooldown=deadline(cp_hours), legacy_cooldown=deadline(legacy_hours),
+        cooldown=deadline(cp_hours),
         initial_checkpoint=original, extra_args=("--skip-cooldown",),
     )
 
@@ -170,7 +165,6 @@ def test_probe_429_keeps_the_longest_deadline_and_increments_existing_failure_co
     assert cp["official_results"] == {}
     assert cp["group_resolution_api_cooldown"] == original["group_resolution_api_cooldown"]
     assert cp["attempt_events"][-1]["manual_cooldown_override"] is True
-    assert worker.read(worker.FROZEN / "checkpoint.json")["next_request_after_taipei"] == deadline(legacy_hours)
 
 
 @pytest.mark.parametrize("failure,expected", [
@@ -194,7 +188,7 @@ def test_probe_failures_do_not_clear_existing_cooldowns_or_claim_followers(
 
     cp, report, client, *_ = run_worker(
         monkeypatch, tmp_path, [first], [result], cooldown=deadline(5),
-        legacy_cooldown=deadline(7), initial_checkpoint=original,
+        initial_checkpoint=original,
         extra_args=("--skip-cooldown",),
     )
 
@@ -209,10 +203,9 @@ def test_probe_failures_do_not_clear_existing_cooldowns_or_claim_followers(
         assert cp["community_cooldown"] == original["community_cooldown"]
         assert report["remaining_queue"] == 1
     else:
-        assert datetime.fromisoformat(cp["next_request_after_taipei"]) >= datetime.fromisoformat(deadline(7))
+        assert datetime.fromisoformat(cp["next_request_after_taipei"]) >= datetime.fromisoformat(deadline(5))
     assert cp["rate_limit_count"] == original["rate_limit_count"]
     assert cp["group_resolution_api_cooldown"] == original["group_resolution_api_cooldown"]
-    assert worker.read(worker.FROZEN / "checkpoint.json")["next_request_after_taipei"] == deadline(7)
 
 
 def test_first_scheduled_run_parks_the_en_us_backoff_and_asks_with_zh_tw(monkeypatch, tmp_path):

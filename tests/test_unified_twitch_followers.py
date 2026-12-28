@@ -51,17 +51,6 @@ def checkpoint(pending=()):
             "next_request_after_taipei": None, "rate_limit_count": 0}
 
 
-def queue_inputs():
-    # The historical cohort is already completed; newly discovered work must
-    # still enter the same queue without resetting that progress.
-    frozen = [{"appid": aid, "release_date": "2026-10-03", "name": "Old candidate"}
-              for aid in range(10000, 11317)]
-    groups = [{"appid": aid, "group_short_id": aid} for aid in range(10000, 11358)]
-    legacy = {"cohort": "steam_fresh_20260922_post_adult_1317_near_release",
-              "official_results": {str(item["appid"]): {} for item in frozen}}
-    return frozen, legacy, groups
-
-
 def current_daily(*appids):
     return ({"screened_at": NOW.isoformat(), "games": [
         {"appid": aid, "name": "Daily candidate", "release_start": "2026-10-03",
@@ -72,22 +61,19 @@ def current_daily(*appids):
             for aid in appids}})
 
 
-def test_completed_cohort_accepts_new_twitch_priority_without_duplicate_or_losing_evidence(monkeypatch):
+def test_queue_accepts_new_twitch_priority_without_duplicate_or_losing_evidence(monkeypatch):
     monkeypatch.setattr(worker, "clock", lambda: NOW.astimezone(worker.TZ))
     twitch = twitch_candidate()
     cp = checkpoint([twitch])
-    frozen, legacy, groups = queue_inputs()
     eligible, prefilter = current_daily(123, 124)
 
-    queue, source = worker.make_queue(cp, frozen, legacy, groups, eligible, prefilter,
-                                     {"games": {}}, {"verified": {}})
+    queue, source = worker.make_queue(cp, eligible, prefilter)
 
     assert [item["appid"] for item in queue] == [123, 124]
     assert queue[0]["twitch_admission"] == twitch["twitch_admission"]
     assert queue[0]["release_date"] == twitch["release_date"]
     assert queue[0]["normal_candidate"]["queue_source"] != "twitch_steam_discovery"
     assert source["twitch_priority_pending"] == 1
-    assert len(legacy["official_results"]) == 1317
 
 
 @pytest.mark.parametrize("untried_release", ["2026-09-09", "2026-09-04"])
@@ -109,10 +95,8 @@ def test_failure_rotation_crosses_twitch_and_ordinary_source_boundaries(
         {"appid": 124, "queue_source": "fresh_daily_prefilter_ge4000_pending_official",
          "when_taipei": NOW.astimezone(worker.TZ).isoformat(), "http": 503, "status": "access_or_server_error"},
     ]
-    frozen, legacy, groups = queue_inputs()
 
-    queue, source = worker.make_queue(cp, frozen, legacy, groups, {"games": []}, {},
-                                     {"games": {}}, {"verified": {}})
+    queue, source = worker.make_queue(cp, {"games": []}, {})
 
     assert [item["appid"] for item in queue] == [125, 127, 126, 123, 124]
     assert source["twitch_priority_pending"] == 3
@@ -131,10 +115,8 @@ def test_twitch_reuses_only_real_usable_official_counts(monkeypatch, count, chec
     cp = checkpoint([twitch_candidate()])
     cp["official_results"]["123"] = {"official_followers": count,
                                      "official_checked_at_taipei": checked}
-    frozen, legacy, groups = queue_inputs()
 
-    queue, _ = worker.make_queue(cp, frozen, legacy, groups, {"games": []}, {},
-                                 {"games": {}}, {"verified": {}})
+    queue, _ = worker.make_queue(cp, {"games": []}, {})
 
     assert [item["appid"] for item in queue] == expected
 
@@ -160,7 +142,7 @@ def zh_tw_active():
 
 
 def run_worker(monkeypatch, tmp_path, queue, responses, *, cooldown=None, max_requests=90,
-               extra_args=(), initial_checkpoint=None, legacy_cooldown=None, advancing_clock=False):
+               extra_args=(), initial_checkpoint=None, advancing_clock=False):
     cp = checkpoint(queue)
     cp.update(deepcopy(initial_checkpoint or {}))
     cp["next_request_after_taipei"] = cooldown
@@ -171,12 +153,7 @@ def run_worker(monkeypatch, tmp_path, queue, responses, *, cooldown=None, max_re
     paths = replace(job.default_paths(), checkpoint=cp_path, master=master_path)
     master = {"games": []}
     documents = {
-        worker.FROZEN / "source_queue.json": [],
-        worker.FROZEN / "source_unresolved.json": [],
-        worker.FROZEN / "checkpoint.json": {"official_results": {},
-                                           "next_request_after_taipei": legacy_cooldown},
         worker.ELIGIBLE: {"games": []}, worker.PREFILTER: {},
-        worker.OFFICIAL_CACHE: {"games": {}}, worker.ORIGINAL_OFFICIAL: {},
         cp_path: cp, master_path: master,
     }
     saved = {}
@@ -380,10 +357,8 @@ def test_daily_refresh_preserves_resolved_group_and_lookup_evidence(monkeypatch)
     candidate = known_group(ordinary_candidate())
     candidate["group_resolution"] = {"status": "resolved", "checked_at": NOW.isoformat()}
     cp = checkpoint([candidate])
-    frozen, legacy, groups = queue_inputs()
     eligible, prefilter = current_daily(124)
     prefilter["games"]["124"]["group_short_id"] = None
-    queue, _ = worker.make_queue(cp, frozen, legacy, groups, eligible, prefilter,
-                                 {"games": {}}, {"verified": {}})
+    queue, _ = worker.make_queue(cp, eligible, prefilter)
     assert queue[0]["group_id64"] == candidate["group_id64"]
     assert queue[0]["group_resolution"] == candidate["group_resolution"]

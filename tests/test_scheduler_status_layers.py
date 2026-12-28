@@ -32,7 +32,7 @@ def checkpoint(*rows):
             'created_at_taipei': '2026-10-09T03:00:00+08:00'}
 
 
-def project(cp, *, now=NOW, legacy=None, queue=None, status=None, **ports):
+def project(cp, *, now=NOW, queue=None, status=None, **ports):
     def make_queue(projected, *inputs, now):
         if queue is None:
             return list(projected['pending_candidates'].values()), status or {'parked_group_xml_appids': []}
@@ -42,7 +42,7 @@ def project(cp, *, now=NOW, legacy=None, queue=None, status=None, **ports):
                     public_run=rules.public_run, valid_group_id=valid_group_id64,
                     tz=TZ, checkpoint_path=Path('data/current-checkpoint.json'))
     defaults.update(ports)
-    return rules.build_status(cp, [], legacy or {}, [], {}, {}, {}, {}, **defaults)
+    return rules.build_status(cp, {}, {}, **defaults)
 
 
 @pytest.mark.parametrize('value,expected', [(NOW, '2026-10-09T12:00:00Z'),
@@ -204,18 +204,14 @@ def test_event_manual_override_requires_literal_true(override):
     assert 'manual_cooldown_override' not in project(cp)['events'][0]
 
 
-@pytest.mark.parametrize('newer', ['primary', 'legacy'])
-def test_community_cooldown_uses_latest_checkpoint_and_keeps_group_api_cooldown_separate(newer):
+def test_community_cooldown_keeps_group_api_cooldown_separate():
     cp = checkpoint(row(), row(124, group=None))
-    old = UTC(NOW + timedelta(minutes=15))
-    new = UTC(NOW + timedelta(hours=5))
-    cp['next_request_after_taipei'] = new if newer == 'primary' else old
+    until = cp['next_request_after_taipei'] = UTC(NOW + timedelta(hours=5))
     cp['attempt_events'] = [{'appid': 123, 'when_taipei': UTC(NOW - timedelta(minutes=1)), 'http': 429, 'status': 'rate_limited'}]
     cp['group_resolution_api_cooldown'] = {'retry_at': UTC(NOW + timedelta(days=2))}
-    legacy = {'next_request_after_taipei': old if newer == 'primary' else new}
-    result = project(cp, legacy=legacy)
+    result = project(cp)
     assert result['cooldown']['active'] is True
-    assert result['cooldown']['until'] == new
+    assert result['cooldown']['until'] == until
     assert result['cooldown']['reason'] == 'steam_http_429'
     assert result['cooldown']['next_eligible_slot'] == '2026-10-09T19:00:00Z'
     assert [item['state'] for item in result['queue']] == ['cooldown', 'awaiting_group']
@@ -299,17 +295,13 @@ def test_naive_snapshot_fails_before_queue_projection_and_copy():
 
 
 def export_ports():
-    frozen = Path('frozen')
-    paths = [Path('current'), frozen / 'source_queue.json', frozen / 'checkpoint.json',
-             frozen / 'source_unresolved.json', Path('eligible'), Path('prefilter'),
-             Path('cache'), Path('other'), Path('candidate'), Path('twitch')]
+    paths = [Path('current'), Path('eligible'), Path('prefilter'), Path('candidate'), Path('twitch')]
     documents = {path: {'path': str(path)} for path in paths}
     ports = dict(output=Path('destination/status.json'), clock=lambda: NOW,
                  read=lambda path: documents[path], is_file=lambda path: True,
                  save=lambda path, value: None, build_status=lambda *args, **kw: {'status': 'projected'},
-                 checkpoint_path=paths[0], frozen=frozen, eligible_path=paths[4],
-                 prefilter_path=paths[5], official_cache_path=paths[6], original_official_path=paths[7],
-                 candidate_state_path=paths[8], twitch_state_path=paths[9])
+                 checkpoint_path=paths[0], eligible_path=paths[1], prefilter_path=paths[2],
+                 candidate_state_path=paths[3], twitch_state_path=paths[4])
     return ports, paths, documents
 
 
@@ -317,7 +309,7 @@ def export_ports():
 def test_export_reads_original_order_optional_inputs_and_writes_only_requested_destination(candidate_exists, twitch_exists):
     ports, paths, documents = export_ports()
     events = []
-    exists = {paths[8]: candidate_exists, paths[9]: twitch_exists}
+    exists = {paths[3]: candidate_exists, paths[4]: twitch_exists}
     def read(path):
         events.append(('read', path))
         return documents[path]
@@ -329,17 +321,17 @@ def test_export_reads_original_order_optional_inputs_and_writes_only_requested_d
     clock = Mock(return_value=NOW)
     result = application.export_status(**{**ports, 'read': read, 'is_file': is_file, 'build_status': build,
                                          'save': save, 'clock': clock})
-    assert events[:8] == [('read', path) for path in paths[:8]]
-    expected_tail = [('exists', paths[8])]
+    assert events[:3] == [('read', path) for path in paths[:3]]
+    expected_tail = [('exists', paths[3])]
     if candidate_exists:
-        expected_tail.append(('read', paths[8]))
-    expected_tail.append(('exists', paths[9]))
+        expected_tail.append(('read', paths[3]))
+    expected_tail.append(('exists', paths[4]))
     if twitch_exists:
-        expected_tail.append(('read', paths[9]))
-    assert events[8:] == expected_tail
-    build.assert_called_once_with(*(documents[path] for path in paths[:8]), now=NOW,
-                                  candidate_state=documents[paths[8]] if candidate_exists else {},
-                                  twitch_state=documents[paths[9]] if twitch_exists else {})
+        expected_tail.append(('read', paths[4]))
+    assert events[3:] == expected_tail
+    build.assert_called_once_with(*(documents[path] for path in paths[:3]), now=NOW,
+                                  candidate_state=documents[paths[3]] if candidate_exists else {},
+                                  twitch_state=documents[paths[4]] if twitch_exists else {})
     save.assert_called_once_with(ports['output'], result)
     clock.assert_called_once_with()
 

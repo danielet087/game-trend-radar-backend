@@ -117,27 +117,26 @@ def utc_date_as_taipei(value):
         return None
 
 
-def latest_official_observations(*sources, now):
-    """Index actual dated counts across hourly, legacy and growth producers."""
+def latest_official_observations(checkpoint, *, now):
+    """Index the newest dated count per game across the hourly and growth jobs."""
     latest = {}
-    for source in sources:
-        for field in ("official_results", "official_growth_observations", "games", "verified"):
-            for aid, row in source.get(field, {}).items():
-                key = str(aid)
-                if (not key.isascii() or not key.isdigit() or int(key) <= 0
-                        or not isinstance(row, dict)
-                        or (row.get("appid") is not None and str(row["appid"]) != key)):
-                    continue
-                count = row.get("official_followers", row.get("followers"))
-                at = row.get("official_checked_at_taipei") or row.get("checked_at") or row.get("follower_checked_at")
-                checked = aware_time(at)
-                if not queue_checked_numeric(count) or checked is None or checked > now:
-                    continue
-                previous = latest.get(str(aid))
-                if previous is None or checked > aware_time(previous.checked_at):
-                    latest[str(aid)] = OfficialObservation(
-                        int(aid), valid_group_id64(row.get("group_id64") or row.get("official_group_id64")), count, at,
-                    )
+    for field in ("official_results", "official_growth_observations"):
+        for aid, row in checkpoint.get(field, {}).items():
+            key = str(aid)
+            if (not key.isascii() or not key.isdigit() or int(key) <= 0
+                    or not isinstance(row, dict)
+                    or (row.get("appid") is not None and str(row["appid"]) != key)):
+                continue
+            count = row.get("official_followers", row.get("followers"))
+            at = row.get("official_checked_at_taipei") or row.get("checked_at") or row.get("follower_checked_at")
+            checked = aware_time(at)
+            if not queue_checked_numeric(count) or checked is None or checked > now:
+                continue
+            previous = latest.get(str(aid))
+            if previous is None or checked > aware_time(previous.checked_at):
+                latest[str(aid)] = OfficialObservation(
+                    int(aid), valid_group_id64(row.get("group_id64") or row.get("official_group_id64")), count, at,
+                )
     return latest
 
 
@@ -161,6 +160,7 @@ REFUSED_DAYS = 2               # refused (401/403) on this many days since its l
 # a fresh Store wishlist rank <= PRIORITY_RANK_LIMIT lets it in anyway, since
 # steam-groups.com stopped adding groups (2026-12) and runs 5-32% low.
 WISHLIST_TOP_SOURCE = "fresh_daily_wishlist_top_lt4000"
+FIRST_LIST_SOURCE = "frozen_20260922_original_third_party_missing"
 DAILY_SOURCES = frozenset({"fresh_daily_prefilter_unresolved", "fresh_daily_prefilter_ge4000_pending_official",
                            WISHLIST_TOP_SOURCE})
 
@@ -271,7 +271,7 @@ def refused_days(events, *, now):
     return days
 
 
-def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, official_cache, other_official, *, now, is_twitch_queue_candidate, cached_follower, refresh_by=None, wishlist=None):
+def make_queue(cp, eligible, prefilter, *, now, is_twitch_queue_candidate, cached_follower, refresh_by=None, wishlist=None):
     observed = now.astimezone(TAIPEI)
     # The Store wishlist rank only reorders; without a fresh one nothing moves.
     ranks, rank_status = wishlist_rank.usable_ranks(wishlist, now)
@@ -280,22 +280,18 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
     refresh_deadline = refresh_by.astimezone(TAIPEI) if refresh_by is not None else observed
     if refresh_deadline < observed or refresh_deadline.date() != observed.date():
         raise ValueError("Follower refresh planning must stay within the current Taiwan day")
-    if len(frozen_rows) != 1317 or len(old_group_rows) != 1358:
-        raise ValueError("Frozen original input changed")
-    if legacy_cp.get("cohort") != "steam_fresh_20260922_post_adult_1317_near_release":
-        raise ValueError("Legacy official checkpoint cohort mismatch")
-    existing_official = set(legacy_cp["official_results"]) | set(cp["official_results"])
-    existing_official |= {
-        str(k) for k, v in official_cache.get("games", {}).items()
-        if isinstance(v, dict) and queue_checked_numeric(v.get("followers"))
-    }
-    existing_official |= {
-        str(k) for k, v in other_official.get("verified", {}).items()
+    # A game counts as measured whichever job asked: this one, or the growth
+    # job that follows the accepted games.
+    existing_official = set(cp["official_results"]) | {
+        str(k) for k, v in cp.get("official_growth_observations", {}).items()
         if isinstance(v, dict) and queue_checked_numeric(v.get("official_followers"))
     }
-    observations = latest_official_observations(cp, legacy_cp, official_cache, other_official, now=observed)
+    observations = latest_official_observations(cp, now=observed)
     rechecks = set()
-    group_by_id = {str(x["appid"]): x.get("group_short_id") for x in old_group_rows}
+    # Rows only the first list of 2026-09-22 ever held. Every game that still
+    # matters is in the daily list, which replaced its row.
+    for aid in [aid for aid, row in cp["pending_candidates"].items() if row.get("queue_source") == FIRST_LIST_SOURCE]:
+        del cp["pending_candidates"][aid]
     # Accepted receipts remain valid after tracking expires; explicitly pass
     # no rolling date window through the production admission port.
     admitted = {
@@ -305,26 +301,6 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
     for aid in admitted:
         cp["pending_candidates"].pop(aid, None)
         cp.get("unresolved_candidates", {}).pop(aid, None)
-
-    for source in frozen_rows:
-        aid = str(int(source["appid"]))
-        if aid in admitted:
-            continue
-        if not valid_date(source.get("release_date")):
-            raise ValueError("Frozen candidate has no exact day")
-        group = group_by_id.get(aid)
-        gid = group_to_gid(group)
-        new = {
-            "appid": int(aid),
-            "name": source.get("name"),
-            "release_date": source["release_date"],
-            "group_id64": gid,
-            "steam_url": source.get("steam_url"),
-            "queue_source": "frozen_20260922_original_third_party_missing",
-        }
-        # Keep the first validated release date until the actual daily scan
-        # confirms a newer date and updates this pending record.
-        cp["pending_candidates"].setdefault(aid, new)
 
     # Today's counts per AppID: (third-party, newest official), for the order below.
     signals = {}
@@ -395,8 +371,8 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
                 new["group_resolution"] = previous["group_resolution"]
             if aid in existing_official:
                 # Only today's exact-date, content-screened candidate set can
-                # revive a completed ordinary record. Frozen/stale candidates
-                # must not reintroduce removed or out-of-window games.
+                # revive a completed ordinary record. Stale candidates must
+                # not reintroduce removed or out-of-window games.
                 release_day = datetime.fromisoformat(release).date()
                 if not observed.date() <= release_day <= observed.date() + timedelta(days=365):
                     continue
@@ -447,7 +423,7 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
         if twitch:
             if not is_twitch_queue_candidate(row, now=observed):
                 continue
-            if cached_follower(int(aid), [cp, legacy_cp, official_cache, other_official], observed) is not None:
+            if cached_follower(int(aid), [cp], observed) is not None:
                 continue
         elif aid in existing_official and aid not in rechecks:
             continue
@@ -526,7 +502,6 @@ def make_queue(cp, frozen_rows, legacy_cp, old_group_rows, eligible, prefilter, 
     daily["combined_pending_now"] = len(pending)
     daily["official_rechecks_pending"] = sum(row.get("follower_recheck") is True for row in pending)
     daily["likely_threshold_pending"] = sum(tier(row) == 0 for row in pending)
-    daily["completed_legacy"] = len(legacy_cp["official_results"])
     daily["completed_new"] = len(cp["official_results"])
     daily["twitch_priority_pending"] = sum(r.get("queue_source") == "twitch_steam_discovery" for r in pending)
     tiers = [tier(row) for row in pending]

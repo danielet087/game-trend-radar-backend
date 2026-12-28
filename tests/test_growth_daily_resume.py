@@ -237,9 +237,7 @@ def test_actual_workflow_cli_forwards_new_budgets_and_reuses_real_cached_points(
     output = tmp_path / 'report.json'
     holding_checkpoint(state).install(monkeypatch)
     monkeypatch.setattr('sys.argv', ['growth', '--data-dir', str(tmp_path), '--output', str(output),
-               '--checkpoint', str(state), '--official-cache', absent,
-               '--legacy-checkpoint', absent, '--group-state', absent,
-               '--original-checkpoint', absent, '--max-requests', '250',
+               '--checkpoint', str(state), '--group-state', absent, '--max-requests', '250',
                '--max-seconds', '9000', '--wait-for-cooldown', '--max-cooldown-wait', '3600'])
     main()
     report = json.loads(output.read_text())

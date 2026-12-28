@@ -23,13 +23,10 @@ def clock():
 
 
 def default_paths():
-    """Keep the established durable files and historical cohort intact."""
+    """The established durable files."""
     return OfficialPaths(
-        frozen=Path("experiments/steam_official_nearfirst_20260922"),
         eligible=Path("data/steam_candidates_eligible.json"),
         prefilter=Path("data/steam_prefilter_state.json"),
-        official_cache=Path("data/steam_followers_cache.json"),
-        original_official=Path("experiments/steam_official_followers_20260922/checkpoint.json"),
         checkpoint=Path("experiments/steam_official_daily_catchup/checkpoint.json"),
         master=Path("data/steam_upcoming_master.json"),
         output=Path("output/steam_official_daily_catchup"),

@@ -161,8 +161,9 @@ Turso Free 每個日曆月（UTC）可讀 5 億列、寫 1,000 萬列，任一�
 
 ### 證據快照保留
 
-每小時的 Steam Twitch intake 會釘住當下前端的 discovery、tracking、steam_upcoming、mapping
-四份文件（`steam-twitch-<manifest>`），2026-11-16 量測時這類釘選佔備援 chunk 約六成，
+每小時的 Steam Twitch intake 會釘住當下前端的 discovery、tracking 兩份文件
+（`steam-twitch-proof-<manifest>`），內容後端核對收錄證據時只讀這兩份。2026-12-29 以前釘的是四份
+（多了 steam_upcoming、mapping，編號 `steam-twitch-<manifest>`），2026-11-16 量測時這類釘選佔備援 chunk 約六成，
 是 D1 每天約增加 15 MB 的主因。之後只有仍被現行文件引用的 manifest（例如已收錄遊戲的
 `source_database_revision`、intake 待查紀錄）會再被讀取。
 

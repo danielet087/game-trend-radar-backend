@@ -12,6 +12,11 @@ from radar_backend.adapters.twitch_intake import (
 FRONTEND_SOURCE = 'danielet087/game-trend-radar@main'
 TWITCH_INPUTS = ('data/twitch_steam_discovery.json', 'data/twitch_tracking.json',
                 'data/steam_upcoming.json', 'data/twitch_steam_mapping.json')
+# The only two the content backend reads back to check an admission
+# (validate_content_event.EVIDENCE_PATHS there); a pin keeps nothing else.
+PROOF_PATHS = ('data/twitch_steam_discovery.json', 'data/twitch_tracking.json')
+# Not the older "steam-twitch-": those pins held all four files.
+PROOF_PIN = 'steam-twitch-proof-'
 
 
 def appids(value):
@@ -34,8 +39,8 @@ def collect_from_database(master, state, *, caches, max_seconds, primary=None, r
              'source_database_generation': head['generation'],
              'source_database_namespace': FRONTEND_SOURCE}
     primary_store.pin_evidence(primary.client(), FRONTEND_SOURCE,
-        revision=head['manifest_digest'], paths=TWITCH_INPUTS,
-        evidence_id='steam-twitch-' + head['manifest_digest'])
+        revision=head['manifest_digest'], paths=PROOF_PATHS,
+        evidence_id=PROOF_PIN + head['manifest_digest'])
     with tempfile.TemporaryDirectory(prefix='radar-twitch-primary-') as directory:
         root = Path(directory)
         for name, raw in files.items():

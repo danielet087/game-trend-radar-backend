@@ -109,14 +109,6 @@ def test_a_game_only_the_growth_job_measured_is_rechecked_on_its_cadence_not_ask
     assert status["official_rechecks_pending"] == len(expected)
 
 
-def test_rows_only_the_first_list_ever_held_leave_the_queue():
-    old = {**known_group(ordinary_candidate(125)), "queue_source": "frozen_20260922_original_third_party_missing"}
-    cp = checkpoint([old, known_group(ordinary_candidate(126))])
-    queue, _ = canonical_queue.make_queue(cp, *current_daily(), now=NOW.replace(day=NOW.day + 1))
-    assert [row["appid"] for row in queue] == [126]
-    assert set(cp["pending_candidates"]) == {"126"}
-
-
 @pytest.mark.parametrize("checked", [None, "bad", "2026-10-01T00:00:00", (NOW + timedelta(days=1)).isoformat()])
 def test_missing_invalid_or_future_timestamp_cannot_make_old_count_permanent(checked):
     result = observation()

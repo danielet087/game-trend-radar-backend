@@ -1,0 +1,43 @@
+name: Slim older Twitch evidence (one time)
+
+# Started by hand only. Remove it with scripts/slim_evidence.py after the run.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Replace the older pins (default: report only). Keep an extra backup first."
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radar-evidence-retention
+  cancel-in-progress: false
+
+jobs:
+  slim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Verify the rules without credentials
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-dev.txt
+          python -m pytest -q tests/test_slim_evidence.py
+      - name: Report or slim the older pins
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          args=()
+          if [ "$APPLY" = "true" ]; then args+=(--apply); fi
+          python -u -m scripts.slim_evidence "${args[@]}"

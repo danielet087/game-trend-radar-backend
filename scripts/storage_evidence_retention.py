@@ -1,7 +1,7 @@
 """Release database evidence pins that no current document references.
 
-Every hourly Steam intake pins the frontend snapshot it reads
-(``steam-twitch-<manifest digest>``) before it requests anything. A pin is
+Every hourly Steam intake pins the Twitch evidence of the frontend snapshot it
+reads (``steam-twitch-proof-<manifest digest>``) before it requests anything. A pin is
 needed again only while a current document still names that manifest, for
 example an accepted admission's ``source_database_revision`` or a queued intake
 record. Every other pin only keeps old document versions alive in Turso and D1.

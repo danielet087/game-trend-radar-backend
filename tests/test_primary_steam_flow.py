@@ -207,6 +207,29 @@ def test_twitch_collection_uses_and_pins_database_bytes_before_collecting(db, mo
     monkeypatch.setattr(job, 'collect', collect)
     assert job.collect_from_database({'games': []}, {}, caches=[], max_seconds=1) == {'database': True}
     assert sequence == ['pin', 'collect']
+    # Only what the content backend reads back is kept once the snapshot is replaced.
+    primary_store.publish_patch(
+        db, job.FRONTEND_SOURCE, base_generation=head['generation'], operation_id='later',
+        changed={name: raw({'later': name}) for name in job.TWITCH_INPUTS}, projection_required=False)
+    pin_row, = db.execute('SELECT * FROM radar_evidence')
+    assert pin_row['evidence_id'] == job.PROOF_PIN + head['manifest_digest']
+    kept = documents._read_manifests(db, {pin_row['manifest_digest']})[0][pin_row['manifest_digest']]
+    assert set(kept) == set(job.PROOF_PATHS)
+    old_head, old = primary_store.read_files(db, job.FRONTEND_SOURCE, job.PROOF_PATHS, revision=head['manifest_digest'])
+    assert old == {name: files[name] for name in job.PROOF_PATHS}
+    assert (old_head['manifest_digest'], old_head['generation']) == (head['manifest_digest'], head['generation'])
+
+
+def test_a_pin_from_before_the_change_does_not_stop_the_next_intake(db, monkeypatch):
+    from radar_backend.jobs import reconcile_twitch_official_queue as job
+    files = {name: raw({'database_path': name}) for name in job.TWITCH_INPUTS}
+    head = documents.publish_snapshot(db, job.FRONTEND_SOURCE, 'b' * 40, files, NOW.isoformat())
+    primary_store.activate_primary(db, job.FRONTEND_SOURCE)
+    primary_store.pin_evidence(db, job.FRONTEND_SOURCE, revision=head['manifest_digest'], paths=job.TWITCH_INPUTS,
+                               evidence_id='steam-twitch-' + head['manifest_digest'])
+    monkeypatch.setattr(job, 'collect', lambda *a, **k: {'database': True})
+    for _ in range(2):
+        assert job.collect_from_database({'games': []}, {}, caches=[], max_seconds=1) == {'database': True}
 
 
 def test_production_workflows_use_primary_entries():

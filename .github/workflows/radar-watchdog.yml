@@ -1,0 +1,93 @@
+name: Radar watchdog
+run-name: "Radar watchdog | slot=${{ inputs.target_slot || 'manual' }} | source=${{ inputs.trigger_source || github.event_name }}"
+
+# Collector jobs use continue-on-error and only email after 100 failures, so a
+# green run can hide days of real failures. This hourly check reads published
+# receipts, the per-workflow failure counters, the daily credential expiry
+# records and recent runs across the radar repositories, then opens, updates or
+# closes one labelled issue here. The checker is the site's own code: this log
+# is public and that code is not, so an error prints only where it happened.
+# It has no schedule of its own until the Cloudflare scheduler starts it here:
+# two of these would keep two alert issues.
+on:
+  workflow_dispatch:
+    inputs:
+      target_slot:
+        description: External scheduler slot identifier (leave empty for a manual run)
+        required: false
+        type: string
+        default: ''
+      trigger_source:
+        description: Trigger source for run identification
+        required: false
+        type: string
+        default: manual
+      scheduler_token_expires_at:
+        description: Expiry the Cloudflare scheduler reports for its own GitHub token ("none" or a UTC time; never the token)
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  # Write only for the scheduler token's reported expiry on radar-notification-state.
+  contents: write
+  actions: read
+  issues: write
+
+concurrency:
+  group: radar-watchdog
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # A branch, not a SHA: a checkout by SHA prints the commit's title.
+      - uses: actions/checkout@v7
+        with:
+          repository: danielet087/game-trend-radar
+          ref: main
+          path: site
+          token: ${{ secrets.FRONTEND_READ_TOKEN }}
+          persist-credentials: false
+          # Only the checker; published data is read through the API.
+          sparse-checkout: |
+            scripts/radar-watchdog.cjs
+            config/site.json
+            config/freshness.json
+          sparse-checkout-cone-mode: false
+      - name: Check the pipeline and update the alert issue
+        uses: actions/github-script@v9
+        with:
+          script: |
+            try {
+              const { run } = require(`${process.env.GITHUB_WORKSPACE}/site/scripts/radar-watchdog.cjs`);
+              await run({ github, context, core });
+            } catch (error) {
+              const where = String(error?.stack).split('\n').filter(line => /^ +at .*:\d+:\d+\)?$/.test(line));
+              core.setFailed([`${error?.name || 'Error'}${error?.status ? ` HTTP ${error.status}` : ''}`, ...where].join('\n'));
+            }
+
+  # Whether the YouTube collector still runs. Its own repository's program looks and opens or closes an issue here.
+  # It rides on this check because GitHub's own schedule over there runs only every four to eight hours.
+  youtube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: danielet087/game-trend-radar-youtube-backend
+          ref: main
+          path: youtube
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Look at the YouTube collector
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node youtube/scripts/watch.mjs

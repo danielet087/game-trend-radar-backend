@@ -11,6 +11,7 @@ PUBLIC = {
     "checkpoint-publication.json", "daily-reset-publication.json", "daily-state-publication.json",
     "public-growth.json", "growth-collection-original.json", "steam-growth-checkpoint-publication.json",
     "steam-growth-publication.json", "steam-catalog-publication.json",
+    "nintendo_refresh_status.json", "publication_summary.json",
 }
 
 

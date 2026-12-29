@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from radar_backend.domain.official_queue import (
-    DAILY_SOURCES, FIRST_LIST_SOURCE, STEAM_VERSION_SOURCE, TAIPEI, aware_time, steam_version_due, steam_version_points,
+    DAILY_SOURCES, STEAM_VERSION_SOURCE, TAIPEI, aware_time, steam_version_due, steam_version_points,
     valid_date, valid_group_id64,
 )
 
@@ -53,7 +53,7 @@ def queue_steam_versions(checkpoint, listing, eligible, now):
         previous = pending.get(aid) or {}
         source = previous.get("queue_source")
         # A daily row the daily list no longer has is never asked, so it does not count as one.
-        stale = source == FIRST_LIST_SOURCE or source in DAILY_SOURCES and aid not in daily
+        stale = source in DAILY_SOURCES and aid not in daily
         if previous and source != STEAM_VERSION_SOURCE and not stale:
             continue
         row = {"appid": int(aid), "name": game["name"], "release_date": game["release_date"],

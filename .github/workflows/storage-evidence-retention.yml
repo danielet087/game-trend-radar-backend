@@ -67,19 +67,6 @@ jobs:
           if [ "$APPLY" = "true" ]; then args+=(--apply); fi
           if [ -n "$MAX_RELEASE" ]; then args+=(--max-release "$MAX_RELEASE"); fi
           python -u -m scripts.storage_evidence_retention "${args[@]}"
-      # One time: a manual run names the September documents nobody reads, and
-      # deletes them when apply is chosen. Scheduled runs skip this step.
-      # Remove it with scripts/retire_documents.py once they are gone.
-      - name: Report or delete the retired September documents
-        if: github.event_name == 'workflow_dispatch' && inputs.trigger_source != 'cloudflare'
-        env:
-          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
-          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-          APPLY: ${{ inputs.apply }}
-        run: |
-          args=()
-          if [ "$APPLY" = "true" ]; then args+=(--apply); fi
-          python -u -m scripts.retire_documents "${args[@]}"
       - name: Keep the retention report
         if: always()
         uses: actions/upload-artifact@v7

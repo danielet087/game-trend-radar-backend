@@ -160,7 +160,6 @@ REFUSED_DAYS = 2               # refused (401/403) on this many days since its l
 # a fresh Store wishlist rank <= PRIORITY_RANK_LIMIT lets it in anyway, since
 # steam-groups.com stopped adding groups (2026-12) and runs 5-32% low.
 WISHLIST_TOP_SOURCE = "fresh_daily_wishlist_top_lt4000"
-FIRST_LIST_SOURCE = "frozen_20260922_original_third_party_missing"
 DAILY_SOURCES = frozenset({"fresh_daily_prefilter_unresolved", "fresh_daily_prefilter_ge4000_pending_official",
                            WISHLIST_TOP_SOURCE})
 # A game that launched without ever having an exact day (undated_games): out
@@ -340,10 +339,6 @@ def make_queue(cp, eligible, prefilter, *, now, is_twitch_queue_candidate, cache
     }
     observations = latest_official_observations(cp, now=observed)
     rechecks = set()
-    # Rows only the first list of 2026-09-22 ever held. Every game that still
-    # matters is in the daily list, which replaced its row.
-    for aid in [aid for aid, row in cp["pending_candidates"].items() if row.get("queue_source") == FIRST_LIST_SOURCE]:
-        del cp["pending_candidates"][aid]
     # Accepted receipts remain valid after tracking expires; explicitly pass
     # no rolling date window through the production admission port.
     admitted = {

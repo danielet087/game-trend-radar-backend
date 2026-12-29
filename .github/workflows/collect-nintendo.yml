@@ -1,0 +1,187 @@
+name: Collect IGDB console catalog
+run-name: "IGDB console catalog | slot=${{ inputs.target_slot || 'manual' }} | ${{ inputs.trigger_source || github.event_name }}"
+
+# The IGDB console backend owns collection and validation. This credential host
+# reuses the Twitch (IGDB) and Turso secrets; Cloudflare supplies the daily slot.
+# Publication writes only the database (no Git clone or push).
+# Large candidate ledgers use compact JSON; public cards remain a small catalog.
+on:
+  workflow_dispatch:
+    inputs:
+      target_slot:
+        description: 'UTC daily slot; leave blank for a manual collection'
+        required: false
+        type: string
+      trigger_source:
+        description: 'Collection trigger source'
+        required: false
+        type: choice
+        options: [manual, cloudflare]
+        default: manual
+      force:
+        description: 'Manually collect again even if the daily slot was published'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nintendo-catalog-publish
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    # Keep the real job/step failures; the notification job owns the email threshold.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: nintendo
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: danielet087/game-trend-radar-igdb-backend
+          ref: main
+          path: nintendo
+          persist-credentials: false
+      - name: Check collection credentials
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+        run: |
+          if [ -z "$TWITCH_CLIENT_ID" ] || [ -z "$TWITCH_CLIENT_SECRET" ] || [ -z "$TURSO_DATABASE_URL" ] || [ -z "$TURSO_AUTH_TOKEN" ]; then
+            echo '::error::Missing IGDB collection or publication credentials.'
+            exit 1
+          fi
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: nintendo/requirements*.txt
+      - name: Install dependencies and validate offline
+        env:
+          # The tests use SQLite; they must never be able to reach the database.
+          TURSO_DATABASE_URL: ''
+          TURSO_AUTH_TOKEN: ''
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-dev.txt
+          python -m pytest -q
+      - name: Recheck daily publication while holding concurrency
+        id: guard
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          TARGET_SLOT: ${{ inputs.target_slot }}
+          TRIGGER_SOURCE: ${{ inputs.trigger_source || 'manual' }}
+          FORCE_COLLECTION: ${{ inputs.force || false }}
+        run: |
+          args=(--target-slot "$TARGET_SLOT" --trigger-source "$TRIGGER_SOURCE")
+          if [ "$FORCE_COLLECTION" = 'true' ]; then args+=(--force); fi
+          python -m scripts.guard "${args[@]}"
+      - name: Load persistent IGDB console candidates
+        if: steps.guard.outputs.should_collect == 'true'
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: python -m scripts.load_state --output input/nintendo_master.json
+      # The hourly looks of the launch nights (watch-nintendo-launches.yml): the list
+      # they were given and what they saw. The cache paths must read the same there.
+      - name: Read the hourly launch looks' list
+        if: steps.guard.outputs.should_collect == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: nintendo/watch/list
+          key: nintendo-watch-list-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: nintendo-watch-list-
+      - name: Read what the hourly launch looks saw
+        if: steps.guard.outputs.should_collect == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: nintendo/watch/seen
+          key: nintendo-watch-seen-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: nintendo-watch-seen-
+      - name: Collect and qualify the next 365 days
+        id: collect
+        if: steps.guard.outputs.should_collect == 'true'
+        env:
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+        run: |
+          args=(--output-dir output --watch-list watch/list/list.json --watch-seen watch/seen/seen.json)
+          if [ -f input/nintendo_master.json ]; then args+=(--existing input/nintendo_master.json); fi
+          python -m nintendo_backend.collect "${args[@]}"
+      - name: Verify available console exclusivity evidence
+        id: exclusivity
+        if: steps.guard.outputs.should_collect == 'true'
+        run: python -m nintendo_backend.exclusivity --output-dir output
+      - name: Publish IGDB console data and receipt
+        id: publish
+        if: steps.guard.outputs.should_collect == 'true'
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          TARGET_SLOT: ${{ steps.guard.outputs.target_slot }}
+          TRIGGER_SOURCE: ${{ inputs.trigger_source || 'manual' }}
+        run: python -m scripts.publish --output-dir output --target-slot "$TARGET_SLOT" --trigger-source "$TRIGGER_SOURCE"
+      - name: Give the hourly launch looks their next list
+        if: steps.guard.outputs.should_collect == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: nintendo/watch/list
+          key: nintendo-watch-list-${{ github.run_id }}-${{ github.run_attempt }}
+      # Anyone with a GitHub account can download this repository's attachments,
+      # so the candidate ledger is attached only when the run failed, for one day.
+      - name: Keep the collection receipts
+        if: always() && steps.guard.outputs.should_collect == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: nintendo-receipts-${{ github.run_attempt }}
+          path: |
+            nintendo/output/nintendo_refresh_status.json
+            nintendo/output/publication_summary.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Keep the unpublished data for recovery
+        if: always() && (steps.collect.outcome == 'failure' || steps.exclusivity.outcome == 'failure' || steps.publish.outcome == 'failure')
+        uses: actions/upload-artifact@v7
+        with:
+          name: nintendo-recovery-${{ github.run_attempt }}
+          path: nintendo/output/*.json
+          if-no-files-found: ignore
+          retention-days: 1
+      - name: Summarize IGDB console collection
+        if: always() && hashFiles('nintendo/output/nintendo_upcoming.json') != ''
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          catalog = json.loads(Path('output/nintendo_upcoming.json').read_text(encoding='utf-8'))
+          games = catalog['games']
+          ps5_count = sum(any(release['platform'] == 'PS5' for release in game['releases']) for game in games)
+          result = {'status': 'collected', 'generated_at': catalog['generated_at'], 'public_count': len(games), 'games': [{'id': game['id'], 'name': game.get('display_name', game.get('name_en')), 'hypes': game['hypes'], 'platforms': game['platforms'], 'releases': game['releases'], 'exclusivity': game['exclusivity']} for game in games]}
+          print('NINTENDO_RESULT ' + json.dumps(result, ensure_ascii=False))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+              summary.write(f"### IGDB（NS／NS2／PS5）：已收集 {len(games)} 款符合月曆條件的遊戲\n\n")
+              summary.write(f"其中 {ps5_count} 款有未來一年 PS5 平台發售日期。\n\n")
+              summary.write('發布結果請對照 Publish 步驟與前端回條。\n')
+          PY
+
+  notification:
+    needs: [collect]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: danielet087/game-trend-radar-backend/.github/actions/scheduled-failure-notice@e743210a045e1d1603b381e0476e9a6369972bf1
+        with:
+          workflow-key: collect-nintendo.yml
+          job-name: collect
+          completion-step: "Publish IGDB console data and receipt"

@@ -1,0 +1,78 @@
+name: Watch Nintendo launches
+run-name: "Nintendo launch watch | slot=${{ inputs.target_slot || 'manual' }} | ${{ inputs.trigger_source || github.event_name }}"
+
+# Which hour tonight's NS and NS2 games went on sale (the console backend's
+# nintendo_watch). Cloudflare starts it at 22:05 to 04:05 Taiwan time; a night
+# without a launch ends at once and asks Nintendo nothing. It needs no secret
+# and never touches the database: the list comes from the daily console
+# collection (collect-nintendo.yml) and what was seen goes back to it through
+# the Actions cache, so the cache paths must read the same in both workflows.
+on:
+  workflow_dispatch:
+    inputs:
+      target_slot:
+        description: 'UTC slot; leave blank for a manual look'
+        required: false
+        type: string
+      trigger_source:
+        description: 'Trigger source'
+        required: false
+        type: choice
+        options: [manual, cloudflare]
+        default: manual
+      probe:
+        description: 'Only ask for these products now and keep nothing, e.g. TW:70010000112022,JP:70010000073325'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nintendo-launch-watch
+  cancel-in-progress: false
+
+jobs:
+  look:
+    # Optional data: a failure sends no email; the daily receipt counts the missed looks.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: nintendo
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: danielet087/game-trend-radar-igdb-backend
+          ref: main
+          path: nintendo
+          persist-credentials: false
+      - name: Read the list of the next nights' launches
+        uses: actions/cache/restore@v6
+        with:
+          path: nintendo/watch/list
+          key: nintendo-watch-list-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: nintendo-watch-list-
+      - name: Read what earlier looks saw
+        uses: actions/cache/restore@v6
+        with:
+          path: nintendo/watch/seen
+          key: nintendo-watch-seen-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: nintendo-watch-seen-
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Look whether tonight's games are on sale
+        id: look
+        env:
+          PROBE: ${{ inputs.probe }}
+        run: |
+          python -m pip install --quiet --disable-pip-version-check "$(grep '^requests' requirements.txt)"
+          python -m nintendo_backend.nintendo_watch --list watch/list/list.json --seen watch/seen/seen.json --probe "$PROBE"
+      - name: Keep what was seen
+        if: steps.look.outputs.changed == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: nintendo/watch/seen
+          key: nintendo-watch-seen-${{ github.run_id }}-${{ github.run_attempt }}

@@ -1,0 +1,90 @@
+name: Radar hourly collection
+run-name: "Radar hourly collection | slot=${{ inputs.target_slot || 'automatic' }} | ${{ inputs.trigger_source || github.event_name }}"
+
+# Runs the collector of another repository of this project. Cloudflare
+# dispatches it every hour; there is no native cron.
+# This log is public and that code is not: its one script prints only whether
+# the hour is due, and of a failure the stage, the file, the line and the kind.
+# Nothing is kept in an artifact or a cache.
+on:
+  workflow_dispatch:
+    inputs:
+      target_slot:
+        description: 'UTC hourly slot (Cloudflare supplies this; leave empty for current hour)'
+        required: false
+        type: string
+      trigger_source:
+        description: 'Collection trigger source'
+        required: false
+        type: choice
+        options: [manual, cloudflare]
+        default: manual
+      force:
+        description: 'Manually collect again even if this hour is already published'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: twitch-live-publish
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    # Keep the real job/step failures; the notification job owns the email threshold.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: collector
+    steps:
+      # A branch, not a SHA: a checkout by SHA prints the commit's title.
+      - uses: actions/checkout@v7
+        with:
+          repository: danielet087/game-trend-radar-twitch-backend
+          ref: main
+          path: collector
+          token: ${{ secrets.FRONTEND_READ_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Prepare the hour
+        id: prepare
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          TARGET_SLOT: ${{ inputs.target_slot }}
+          TRIGGER_SOURCE: ${{ inputs.trigger_source || 'manual' }}
+          FORCE_COLLECTION: ${{ inputs.force || false }}
+        run: bash scripts/hourly.sh prepare
+      # Skipped when the hour is already published; the failure counter then stays as it is.
+      - name: Collect and publish the hour
+        if: steps.prepare.outputs.due == 'true'
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+        run: bash scripts/hourly.sh collect
+
+  notification:
+    needs: [collect]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: danielet087/game-trend-radar-backend/.github/actions/scheduled-failure-notice@e743210a045e1d1603b381e0476e9a6369972bf1
+        with:
+          workflow-key: collect.yml
+          job-name: collect
+          completion-step: "Collect and publish the hour"

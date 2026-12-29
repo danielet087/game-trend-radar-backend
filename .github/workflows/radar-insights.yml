@@ -1,0 +1,87 @@
+name: Record public game activity and growth snapshots
+run-name: "Radar insights | slot=${{ inputs.target_slot || 'manual' }} | source=${{ inputs.trigger_source || github.event_name }}"
+
+# Runs the site's own code from its repository. This log is public and that
+# code is not: see scripts/quiet.sh. The site's pull requests test the code.
+on:
+  workflow_dispatch:
+    inputs:
+      target_slot:
+        description: External scheduler slot identifier (leave empty for a manual run)
+        required: false
+        type: string
+        default: ''
+      trigger_source:
+        description: Trigger source for run identification
+        required: false
+        type: string
+        default: manual
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radar-insights-publication
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    # Keep the real job/step failures; the notification job owns the email threshold.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    # Two lease retries can add about nine minutes to a contended run.
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/quiet.sh
+          sparse-checkout-cone-mode: false
+      # A branch, not a SHA: a checkout by SHA prints the commit's title.
+      - uses: actions/checkout@v7
+        with:
+          repository: danielet087/game-trend-radar
+          ref: main
+          path: site
+          token: ${{ secrets.FRONTEND_READ_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      # The monthly rule review runs the site's own code on Node.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install versioned shared admission rules
+        run: python -m pip install --disable-pip-version-check -r requirements-core.txt
+      # Reads its source from the database into a temporary directory apart from
+      # the checkout and commits the projections back; no Git push.
+      - name: Derive current activity without calling Steam
+        id: publish
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          source ../scripts/quiet.sh
+          quiet python -m scripts.publish_radar_insights
+      # The database commit reaches the site with the hourly deploy
+      # (pages-deploy.yml, dispatched by the Cloudflare scheduler at :30).
+
+  notification:
+    needs: [snapshot]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: danielet087/game-trend-radar-backend/.github/actions/scheduled-failure-notice@e743210a045e1d1603b381e0476e9a6369972bf1
+        with:
+          workflow-key: radar-insights.yml
+          job-name: snapshot
+          completion-step: "Derive current activity without calling Steam"

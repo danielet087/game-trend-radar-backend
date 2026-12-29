@@ -1,0 +1,275 @@
+name: Deploy site to Pages
+run-name: "Deploy site to Pages | ${{ inputs.verify_live && 'verify live site (cloudflare)' || inputs.build_only && 'build only' || 'deploy' }}${{ inputs.live_data && ' | live data drill' || '' }} | slot=${{ inputs.target_slot || 'manual' }} | source=${{ inputs.trigger_source || github.event_name }}"
+
+# Builds the site from the newest commit of its own repository with the data
+# from the database, and deploys it to its Cloudflare Worker. The Cloudflare
+# scheduler dispatches it every hour at :30; run it by hand to publish a merged
+# change at once. (The name is from GitHub Pages; the scheduler, the watchdog
+# and the 排程觀測 page find the runs by it.)
+#
+# This log is public and the site's code is not. So: every step that runs that
+# code goes through scripts/quiet.sh, the checkout names a branch (a checkout
+# by SHA prints the commit's title), nothing is kept in an artifact or a cache,
+# and pull requests and pushes do not start this.
+#
+# Each deploy records the sha256 of every data file it publishes in
+# site-data.json. When a deploy cannot read the database, the data steps put
+# back exactly the live site's data, verified against that record, and the new
+# code still deploys. live_data runs that path on purpose as a drill.
+# verify_live builds the commit the live site was built from and compares every
+# file with what the site serves now.
+on:
+  workflow_dispatch:
+    inputs:
+      build_only:
+        description: Build and check the site without deploying it
+        required: false
+        type: boolean
+        default: false
+      verify_live:
+        description: Compare the live site with the tree of the commit it was built from (no deploy)
+        required: false
+        type: boolean
+        default: false
+      live_data:
+        description: Drill - use the live site's data instead of reading the database
+        required: false
+        type: boolean
+        default: false
+      target_slot:
+        description: External scheduler slot identifier (leave empty for a manual run)
+        required: false
+        type: string
+        default: ''
+      trigger_source:
+        description: Trigger source for run identification
+        required: false
+        type: string
+        default: manual
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/quiet.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v7
+        with:
+          repository: danielet087/game-trend-radar
+          ref: main
+          path: site
+          token: ${{ secrets.FRONTEND_READ_TOKEN }}
+          persist-credentials: false
+          # verify_live needs the commit that is live, a little behind main.
+          fetch-depth: ${{ inputs.verify_live && '300' || '1' }}
+      - name: Choose the commit to publish
+        env:
+          VERIFY: ${{ inputs.verify_live && 'true' || 'false' }}
+        run: |
+          # The site's address: config/site.json, its one place.
+          site=$(jq -r .cloudflare_site_url config/site.json); site=${site%/}
+          if [ "$VERIFY" = true ]; then
+            commit=$(curl -fsS "$site/site-data.json?verify=$GITHUB_RUN_ID" | jq -r .commit)
+            [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::The live site names no commit"; exit 1; }
+            git checkout -q "$commit"
+          fi
+          commit=$(git rev-parse HEAD)
+          echo "SITE_URL=$site" >> "$GITHUB_ENV"
+          echo "COMMIT=$commit" >> "$GITHUB_ENV"
+          echo "Publishing $commit to $site"
+      - name: Assemble the public files
+        run: |
+          mkdir _site
+          # Everything visitors may get, except the data: the next steps add
+          # the database's copy.
+          git ls-tree -r --name-only "$COMMIT" \
+            | grep -E '^([^/]+\.html|robots\.txt|assets/.+)$' > "$RUNNER_TEMP/public-files.txt"
+          git archive --format=tar "$COMMIT" | tar -x -C _site -T "$RUNNER_TEMP/public-files.txt"
+          expected=$(wc -l < "$RUNNER_TEMP/public-files.txt")
+          actual=$(find _site -type f | wc -l)
+          echo "files=$actual (public files $expected) bytes=$(du -sb _site | cut -f1)"
+          [ "$actual" -eq "$expected" ] || { echo "::error::Assembled tree differs from the commit"; exit 1; }
+          [ -f _site/index.html ] || { echo "::error::index.html missing"; exit 1; }
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install the shared storage code
+        run: python -m pip install --disable-pip-version-check -q -r requirements-core.txt
+      - name: Add the site data from the database
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          VERIFY: ${{ inputs.verify_live && 'true' || 'false' }}
+          RADAR_DEPLOY_LIVE_DATA: ${{ inputs.live_data && '1' || '0' }}
+        run: |
+          source ../scripts/quiet.sh
+          if [ "$VERIFY" = true ]; then
+            # Rebuild what is live: the database version its site-build.json records.
+            digest=$(curl -fsS "$SITE_URL/site-build.json?verify=$GITHUB_RUN_ID" | jq -r '.manifest_digest // ""' || true)
+            [ -n "$digest" ] || { echo "::error::The live site records no data version"; exit 1; }
+            quiet python scripts/site_data.py _site --mode overlay --revision "$digest"
+          else
+            quiet python scripts/site_data.py _site --mode overlay --deploy-dir "$RUNNER_TEMP/deploy-only"
+          fi
+      - name: Add the Twitch views from the database
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          RADAR_DEPLOY_LIVE_DATA: ${{ inputs.live_data && '1' || '0' }}
+        run: |
+          source ../scripts/quiet.sh
+          quiet python scripts/site_twitch_views.py _site --mode overlay
+          echo "bytes=$(du -sb _site | cut -f1)"
+      - name: Work out the stream planning list
+        if: ${{ !inputs.verify_live }}
+        run: |
+          source ../scripts/quiet.sh
+          # 開台選題 reads today's list from data/twitch_plan.json, and
+          # twitch_plan_slots.json for every other 我的台; the page judges
+          # nothing itself. The pair the live site shows now holds yesterday's
+          # groups for the cards' marks, and stays when this step fails: the
+          # page then says when it was worked out.
+          for name in twitch_plan twitch_plan_slots; do
+            curl -fsS --max-time 30 "$SITE_URL/data/$name.json?run=$GITHUB_RUN_ID" \
+              -o "$RUNNER_TEMP/live-$name.json" || rm -f "$RUNNER_TEMP/live-$name.json"
+          done
+          if ! quiet node scripts/build_twitch_plan.mjs _site/data --previous "$RUNNER_TEMP/live-twitch_plan.json" \
+            --previous-slots "$RUNNER_TEMP/live-twitch_plan_slots.json"; then
+            echo "::warning::The stream planning list was not worked out; the live site's stays."
+            for name in twitch_plan twitch_plan_slots; do
+              if [ -f "$RUNNER_TEMP/live-$name.json" ]; then cp "$RUNNER_TEMP/live-$name.json" "_site/data/$name.json"; fi
+            done
+          fi
+      - name: Work out the stream planning lists of past dates
+        if: ${{ !inputs.verify_live }}
+        run: |
+          source ../scripts/quiet.sh
+          # data/twitch_plans/: all days again in the first deploy of a day or
+          # after a change of the code, otherwise only yesterday. A failure
+          # keeps the live site's copies.
+          quiet python scripts/live_site_data.py restore _site data/twitch_plans/ \
+            || echo "::warning::The live site's past planning lists could not be read; all are worked out again."
+          quiet timeout 420 node scripts/build_twitch_plans.mjs _site/data \
+            || echo "::warning::The past planning lists were not worked out; the live site's stay."
+      - name: Work out each Twitch game page's result
+        if: ${{ !inputs.verify_live }}
+        run: |
+          source ../scripts/quiet.sh
+          # data/twitch_verdicts/, after the list above so both say the same: the
+          # game page judges nothing itself. A game that fails, or all of them,
+          # keeps the live site's copy, and its page says from when it is.
+          quiet python scripts/live_site_data.py restore _site data/twitch_verdicts/ \
+            || echo "::warning::The live site's game results could not be read; only new ones can go out."
+          # What the results are worked out from is not on the site.
+          curves="$RUNNER_TEMP/deploy-only/twitch-launch-curves.json"
+          quiet timeout 240 node scripts/build_twitch_verdicts.mjs _site/data --curves "$curves" \
+            || echo "::warning::The game pages' results were not worked out; the live site's stay."
+          if ! quiet node scripts/build_twitch_curves.mjs _site/data --curves "$curves"; then
+            echo "::warning::The launch curves were not written; the live site's stay."
+            curl -fsS --max-time 30 "$SITE_URL/data/twitch_curves.json?run=$GITHUB_RUN_ID" \
+              -o _site/data/twitch_curves.json || rm -f _site/data/twitch_curves.json
+          fi
+      - name: Work out the outlook of the coming games
+        if: ${{ !inputs.verify_live }}
+        run: |
+          source ../scripts/quiet.sh
+          # data/outlook.json: results only. The live site's stays when this fails.
+          if ! quiet node scripts/build_outlook.mjs _site/data; then
+            echo "::warning::The outlook was not worked out; the live site's stays."
+            curl -fsS --max-time 30 "$SITE_URL/data/outlook.json?run=$GITHUB_RUN_ID" \
+              -o _site/data/outlook.json || rm -f _site/data/outlook.json
+          fi
+      - name: Write each game's own page and the sitemap
+        if: ${{ !inputs.verify_live }}
+        run: |
+          source ../scripts/quiet.sh
+          # For search engines. The site works without them, so a failure
+          # only warns and the new data still goes out.
+          { quiet node scripts/seo_games.mjs _site/data "$RUNNER_TEMP/seo-games.json" \
+            && quiet python scripts/seo_pages.py _site "$RUNNER_TEMP/seo-games.json"; } \
+            || echo "::warning::The game pages and sitemap.xml were not written."
+      - name: Write each page's first screen into its HTML
+        if: ${{ !inputs.verify_live }}
+        run: |
+          source ../scripts/quiet.sh
+          # So a page opens with its content instead of an empty frame that fills
+          # in later. The pages work without it, so a failure only warns.
+          quiet timeout 240 node scripts/first_screens.mjs _site \
+            || echo "::warning::The first screens were not written; the pages fill in as before."
+      - name: Add the visitor statistics to every page
+        run: |
+          source ../scripts/quiet.sh
+          # After the first screens, whose Chrome is not a visitor.
+          quiet python scripts/visitor_stats.py _site
+      - name: Record the data files this deploy publishes
+        run: |
+          source ../scripts/quiet.sh
+          quiet python scripts/live_site_data.py record _site --commit "$COMMIT"
+      - name: Compare every file with the live site
+        if: inputs.verify_live
+        run: |
+          source ../scripts/quiet.sh
+          quiet python scripts/verify_pages_tree.py _site "$SITE_URL" --report "$RUNNER_TEMP/report.json"
+          latest=$(curl -fsS "$SITE_URL/site-data.json?after=$GITHUB_RUN_ID" | jq -r .commit)
+          if [ "$latest" != "$COMMIT" ]; then
+            echo "::error::A newer commit went live during the comparison; run it again."
+            exit 1
+          fi
+          {
+            # Derived at build time; the first is only a record of the data version.
+            echo site-build.json
+            echo site-data.json
+            # Their first screens were written in at deploy time.
+            quiet node scripts/first_screens.mjs --list
+            # The Twitch views were read from the database at deploy time and
+            # change every hour, so they are not compared.
+            (cd _site && find data/twitch_history data/twitch_history_close \
+              data/twitch_series -type f 2>/dev/null || true)
+          } > "$RUNNER_TEMP/changed.txt"
+          quiet python scripts/verify_pages_tree.py --evaluate "$RUNNER_TEMP/report.json" --skip-list "$RUNNER_TEMP/changed.txt"
+      - name: Lay out the site and check the Free plan limits
+        if: ${{ !inputs.verify_live }}
+        run: |
+          source ../scripts/quiet.sh
+          quiet python scripts/cloudflare_site.py prepare _site _cloudflare
+          sed 's#"\.\./_cloudflare"#"_cloudflare"#' cloudflare/wrangler.jsonc > cloudflare.jsonc
+      - name: Install the locked wrangler
+        if: ${{ !inputs.verify_live }}
+        run: |
+          # Every package's version and hash come from cloudflare/package-lock.json.
+          # This step holds no secret and runs no package's install script.
+          mkdir "$RUNNER_TEMP/wrangler"
+          cp cloudflare/package.json cloudflare/package-lock.json "$RUNNER_TEMP/wrangler/"
+          npm ci --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/wrangler"
+      - name: Deploy to the Cloudflare Worker
+        if: ${{ !inputs.verify_live && !inputs.build_only }}
+        env:
+          # The token sees one account, and wrangler uses that one. This repository's
+          # CLOUDFLARE_ACCOUNT_ID belongs to the standby database: not for the site.
+          CLOUDFLARE_API_TOKEN: ${{ secrets.SITE_CLOUDFLARE_API_TOKEN }}
+        run: |
+          if ! "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy --config cloudflare.jsonc 2>&1 | tee "$RUNNER_TEMP/wrangler.log"; then
+            echo "::error::The site was not deployed; the previous version stays."
+            exit 1
+          fi
+          # What this deploy actually uploaded (only files whose hash changed).
+          uploaded=$(grep -Eo 'Uploaded [0-9]+ of [0-9]+ assets' "$RUNNER_TEMP/wrangler.log" | tail -1 || true)
+          echo "Cloudflare upload: ${uploaded:-no new assets}" | tee -a "$GITHUB_STEP_SUMMARY"

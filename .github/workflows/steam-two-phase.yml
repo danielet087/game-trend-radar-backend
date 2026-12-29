@@ -289,6 +289,14 @@ jobs:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: python -u -m radar_backend.jobs.undated_games --interval 2
+      # Steam versions of console games and Twitch finds that the site shows
+      # without a Followers count. Reads the site's own files, asks Steam nothing.
+      - name: List the site's Steam versions without a count
+        if: ${{ !cancelled() }}
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: python -u -m radar_backend.jobs.steam_versions
 
   notification:
     needs: [batch]

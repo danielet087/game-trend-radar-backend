@@ -9,8 +9,9 @@ from typing import Callable
 
 from radar_core.jobs import JobResult, JobStatus
 from radar_backend.domain.official_queue import (
-    TAIPEI, FollowerOutcome, queue_checked_numeric as checked_numeric, valid_group_id64,
-    official_result_completes_candidate,
+    TAIPEI, FollowerOutcome, OfficialObservation, aware_time, queue_checked_numeric as checked_numeric, valid_group_id64,
+    STEAM_VERSION_COUNTS, STEAM_VERSION_SOURCE, official_result_completes_candidate, steam_version_due,
+    steam_version_points, utc_second,
 )
 from radar_backend.domain.store_fact_releases import apply_store_fact_releases
 from radar_backend.state.official_followers import DAILY_REQUESTS_FIELD, PRIMARY_IDENTITY
@@ -186,8 +187,29 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
         cp[DAILY_REQUESTS_FIELD] = {"date": today, "requests": used_today}
 
     def stored_today(row):
+        if row.get("queue_source") == STEAM_VERSION_SOURCE:
+            points = steam_version_points(cp, row["appid"], services.clock())
+            if not points or aware_time(points[-1][1]).astimezone(TAIPEI).date().isoformat() != today:
+                return None
+            return OfficialObservation(row["appid"], row["group_id64"], *points[-1])
         return follower_cache.latest(row["appid"], services.clock(), today_only=True,
                                      expected_group=row["group_id64"])
+
+    def save_count(row, count, checked_at):
+        """The stored result, or None for a Steam version: that count is only for its page and lists nothing."""
+        aid = str(row["appid"])
+        if row.get("queue_source") == STEAM_VERSION_SOURCE:
+            counts = cp.setdefault(STEAM_VERSION_COUNTS, {}).setdefault(aid, [])
+            if (point := [count, utc_second(checked_at)]) not in counts:
+                counts.append(point)
+            return None
+        result = cp["official_results"][aid] = {
+            **row, "group_id64": row["group_id64"],
+            "official_followers": count, "official_ge5000": count >= 5000,
+            "official_checked_at_taipei": checked_at.astimezone(TAIPEI).isoformat(),
+            "official_source": "Steam Community XML memberCount",
+        }
+        return result
 
     known_group_queue = [{**row, "group_id64": gid} for row in q
                          if (gid := valid_group_id64(row.get("group_id64"))
@@ -245,12 +267,7 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
                 event["retry_after_header"] = probe.retry_after[:128]
             if probe.status == "ok":
                 event["official_followers"] = probe.followers
-                cp["official_results"][str(target["appid"])] = {
-                    **target, "group_id64": target["group_id64"],
-                    "official_followers": probe.followers, "official_ge5000": probe.followers >= 5000,
-                    "official_checked_at_taipei": probe.observed_at.astimezone(TAIPEI).isoformat(),
-                    "official_source": "Steam Community XML memberCount",
-                }
+                save_count(target, probe.followers, probe.observed_at)
             attempts.append(event)
             cp["attempt_events"].append(event)
             print("OFFICIAL_IDENTITY_PROBE", json.dumps({
@@ -330,15 +347,9 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
             if outcome.status == "ok":
                 count = outcome.followers
                 event["official_followers"] = count
-                cp["official_results"][str(aid)] = {
-                    **row, "group_id64": row["group_id64"],
-                    "official_followers": count, "official_ge5000": count >= 5000,
-                    "official_checked_at_taipei": outcome.observed_at.astimezone(TAIPEI).isoformat(),
-                    "official_source": "Steam Community XML memberCount",
-                }
+                official = save_count(row, count, outcome.observed_at)
                 # Twitch admissions still use the shared cache-only importer.
-                if count >= 5000 and row.get("queue_source") != "twitch_steam_discovery":
-                    official = cp["official_results"][str(aid)]
+                if official and count >= 5000 and row.get("queue_source") != "twitch_steam_discovery":
                     exact = services.verify_store_date_for_result(official, client)
                     event["store_date_exact"] = exact
                     event["store_date_status"] = official.get("store_date_status")
@@ -408,9 +419,9 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
     successful = len({item["appid"] for item in attempts if item["status"] == "ok"})
     # Concurrent producers can add results during a checkpoint reload. They
     # reduce the remaining queue but never count as this worker's observations.
-    pending_left = sum(not official_result_completes_candidate(
-        row, cp["official_results"].get(str(row["appid"])),
-    ) for row in q)
+    pending_left = sum(steam_version_due(cp, row, services.clock()) if row.get("queue_source") == STEAM_VERSION_SOURCE
+                       else not official_result_completes_candidate(row, cp["official_results"].get(str(row["appid"])))
+                       for row in q)
     report = {
         "source_status": source_status,
         "start_taipei": started_at_taipei,
@@ -425,7 +436,8 @@ def run_official_batch(args, *, paths: OfficialPaths, services: OfficialBatchSer
         "store_date_rechecks_before_followers": store_rechecks,
         "store_fact_release_changes": len(release_changes),
         "new_ge5000_this_run": sum(item.get("official_followers", -1) >= 5000
-                                   for item in attempts if item["status"] == "ok"),
+                                   for item in attempts if item["status"] == "ok"
+                                   and item["queue_source"] != STEAM_VERSION_SOURCE),
         "official_completed": len(cp["official_results"]),
         "remaining_queue": pending_left,
         "awaiting_group_resolution": len(q) - len(known_group_queue),

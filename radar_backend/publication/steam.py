@@ -18,6 +18,7 @@ import tempfile
 
 from radar_core.publication import publish_with_retry, snapshot_revision
 from radar_backend.domain.growth import timestamp
+from radar_backend.domain.steam_versions import PUBLIC_PATH as STEAM_VERSION_PATH
 from radar_backend.adapters.public_shards import build
 from radar_backend.publication.activity_origins import (
     ACTIVITY_ORIGINS_PATH, catalog_activity_origins, freeze_activity_context,
@@ -31,7 +32,9 @@ CATALOG_PATHS = (
     "data/steam_upcoming.json", "data/catalog.json", ACTIVITY_ORIGINS_PATH,
 )
 # followers.json: each game's latest official count, small enough for every list page.
-GROWTH_PATHS = ("data/insights-state.json", "data/activity.json", "data/growth.json", "data/followers.json")
+# steam_version_followers.json: the counts of games no list has (domain/steam_versions.py), for their own pages.
+GROWTH_PATHS = ("data/insights-state.json", "data/activity.json", "data/growth.json", "data/followers.json",
+                STEAM_VERSION_PATH)
 
 
 def _pairs(pairs):
@@ -154,8 +157,13 @@ def publish_catalog(frontend: Path, source: dict, *, input_revision: str,
 
 
 def publish_growth(frontend: Path, report: dict, *, input_revision: str, code: Path,
-                   max_attempts=5, repository=None, now=None, published_report: dict | None = None):
-    """``code`` is a checkout of the frontend's code: its scripts/build_radar_insights.py renders the files."""
+                   max_attempts=5, repository=None, now=None, published_report: dict | None = None,
+                   steam_version_counts: dict | None = None):
+    """``code`` is a checkout of the frontend's code: its scripts/build_radar_insights.py renders the files.
+
+    ``steam_version_counts`` goes out as it is; None leaves the published file alone.
+    """
+    version_counts = deepcopy(steam_version_counts)
     frozen = deepcopy(report)
     builder = Path(code).resolve() / "scripts/build_radar_insights.py"
     if not builder.is_file():
@@ -170,7 +178,7 @@ def publish_growth(frontend: Path, report: dict, *, input_revision: str, code: P
     # Delivery metadata does not constitute a new measurement revision.
     payload = {key: value for key, value in frozen.items()
                if key not in {"job_result", "publication_receipt", "checkpoint_receipt"}}
-    revision = snapshot_revision(payload)
+    revision = snapshot_revision(payload if version_counts is None else {**payload, STEAM_VERSION_PATH: version_counts})
     applied = {}
     with tempfile.TemporaryDirectory(prefix="radar-steam-growth-") as scratch:
         measurements = Path(scratch) / "measurements.json"
@@ -193,6 +201,8 @@ def publish_growth(frontend: Path, report: dict, *, input_revision: str, code: P
                             "--observed-at", clock.isoformat()],
                            check=True, capture_output=True, text=True,
                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+            if version_counts is not None:
+                write_json(root / STEAM_VERSION_PATH, version_counts)
             applied.clear()
             applied.update(current)
         receipt = publish_with_retry(

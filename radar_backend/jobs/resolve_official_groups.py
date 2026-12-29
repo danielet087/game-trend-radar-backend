@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from radar_backend.adapters import queue_inputs as worker
 from radar_backend.adapters.official_groups import collect, apply_batch, current_queue
+from radar_backend.domain.steam_versions import queue_steam_versions
 from radar_backend.domain.undated_games import queue_launched
 
 def main():
@@ -17,6 +18,8 @@ def main():
     checkpoint = worker.read(worker.CHECKPOINT)
     # Games that launched without ever having a day join the queue here, in time for their group.
     queue_launched(checkpoint, worker.read_undated_watch())
+    # So do the Steam versions the site shows without a count.
+    queue_steam_versions(checkpoint, worker.read_steam_versions(), worker.read(worker.ELIGIBLE), worker.clock())
     checkpoint, candidates = current_queue(checkpoint)
     if args.phase == "collect":
         batch = collect(checkpoint, candidates, api_key=os.environ.get("STEAM_WEB_API_KEY", ""),

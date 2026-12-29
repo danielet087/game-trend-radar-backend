@@ -123,6 +123,8 @@ GitHub Releases 使用 Actions 自帶的 `GITHUB_TOKEN`，不用再建立另一�
 內含 `radar.sql.gz`、`manifest.json`、`SHA256SUMS`。SQL 是標準 SQLite SQL dump，
 不依賴 Turso 帳戶；發布前先匯入新的 SQLite 檔、執行 integrity check，再驗證全部文件。
 同日已完成版本不覆蓋；歷史 release 不自動刪除。
+備份不放 Twitch 頻道追隨人數的暫存檔（`NOT_IN_BACKUPS`）：Twitch 規定頻道資料最多放 24 小時，備份會留好幾個月。
+還原後收集器會自己重查。
 大量 SQL 備份放在 Releases；公開 repo 的 Actions artifact 登入 GitHub 就能下載，只放小型狀態報告。
 佇列和候選清單只有在存檔失敗時才放進 artifact 供救援，保留 1 天。
 

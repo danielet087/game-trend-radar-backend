@@ -1,6 +1,9 @@
 """Orchestration boundaries: standby failures cannot block primary backups."""
 from argparse import Namespace
+import gzip
+import hashlib
 from pathlib import Path
+import sqlite3
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -10,7 +13,7 @@ from radar_backend.storage.documents import initialize, publish_snapshot, read_s
 from radar_backend.storage.sources import SOURCES, source_id
 from radar_core.storage import primary_store
 from radar_backend.storage.sql import SqliteClient, StorageError
-from scripts import storage_sync as sync
+from scripts import storage_restore, storage_sync as sync
 
 
 class StorageSyncTests(unittest.TestCase):
@@ -251,6 +254,42 @@ class StorageSyncTests(unittest.TestCase):
             self.assertEqual({path.name for path in output.iterdir()}, {"radar.sql.gz", "manifest.json", "SHA256SUMS"})
             self.assertEqual(second["raw_bytes"], sum(map(len, files.values())))
         self.assertEqual(read_snapshot(primary, "owner/repo@main")[1], files)
+
+    def test_a_backup_goes_without_the_follower_totals(self):
+        (twitch, (cache,)), = sync.NOT_IN_BACKUPS.items()
+        primary, _ = self.databases()
+        games, page = b'{"games":[1]}', b'{"page":1}'
+        primary_store.bootstrap_primary(primary, twitch, {cache: b'{"followers":{"1":1}}', "data/games.json": games}, "a" * 40)
+        primary_store.bootstrap_primary(primary, source_id(SOURCES[0]), {"data/page.json": page}, "b" * 40)
+        # Two saves the standby has not taken yet: the older one is still an open event.
+        for generation in (1, 2):
+            primary_store.publish_patch(primary, twitch, base_generation=generation, operation_id=f"save-{generation}",
+                                        changed={cache: b'{"followers":{"70700707":%d}}' % generation})
+        before, held = read_snapshot(primary, twitch)
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest, paths = sync.make_backup(primary, Path(temporary) / "backup")
+            self.assertEqual(manifest["export"]["left_out"], 1)
+            restored = Path(temporary) / "restored"
+            storage_restore.restore(output=restored, sql_gzip=paths[0])
+            files = {path.relative_to(restored).as_posix(): path.read_bytes() for path in restored.rglob("*.json")}
+            self.assertFalse([name for name, raw in files.items() if name.endswith(cache) or b"70700707" in raw])
+            self.assertEqual({raw for name, raw in files.items() if "/data/" in name}, {games, page})
+            # Nor does the dump keep the document's stored bytes.
+            with sqlite3.connect(":memory:") as copy, gzip.open(paths[0], "rt", encoding="utf-8") as dump:
+                copy.executescript(dump.read())
+                digests = {row[0] for row in copy.execute("SELECT digest FROM radar_objects")}
+            self.assertNotIn(hashlib.sha256(held[cache]).hexdigest(), digests)
+        self.assertEqual(read_snapshot(primary, twitch), (before, held))
+
+    def test_a_backup_that_would_still_hold_them_is_not_made(self):
+        (twitch, (cache,)), = sync.NOT_IN_BACKUPS.items()
+        primary, _ = self.databases()
+        primary_store.bootstrap_primary(primary, twitch, {cache: b'{"followers":{"1":1}}', "data/games.json": b'{}'}, "a" * 40)
+        head, _ = primary_store.read_files(primary, twitch, [cache])
+        primary_store.pin_evidence(primary, twitch, revision=head["revision"], paths=[cache], evidence_id="pin")
+        with tempfile.TemporaryDirectory() as temporary, self.assertRaises(StorageError) as caught:
+            sync.make_backup(primary, Path(temporary) / "backup")
+        self.assertEqual(caught.exception.code, "BACKUP_KEEPS_SHORT_LIVED_DATA")
 
 
 if __name__ == "__main__":

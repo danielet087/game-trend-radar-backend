@@ -22,7 +22,12 @@ from radar_backend.storage.documents import (
     audit_replica, export_sqlite, garbage_collect, initialize, read_snapshot, sync_replica,
 )
 from radar_core.storage import usage
-from radar_core.storage.primary_store import index_waiting_projections, primary_status
+from radar_core.storage.primary_store import index_waiting_projections, primary_status, publish_patch, read_files
+
+# Twitch allows a channel's data to be kept for 24 hours. The Twitch collector drops older follower totals
+# from the database, but a backup stays for months: it goes without them, and a restored database looks them
+# up again.
+NOT_IN_BACKUPS = {"danielet087/game-trend-radar-twitch-backend@main": ("data/twitch_followers_cache.json",)}
 
 
 def _failure(report, stage, error):
@@ -111,12 +116,34 @@ def verify_snapshots(primary, replica, *, require_complete=False):
     return {"status": "passed", "source_count": len(names), "scope": "matching_immutable_snapshots"}, files
 
 
+def leave_out(path):
+    """Delete the NOT_IN_BACKUPS documents and their stored bytes from an exported copy."""
+    copy, left_out = SqliteClient(path), []
+    try:
+        for identity in sorted(NOT_IN_BACKUPS.keys() & _heads(copy).keys()):
+            head, files = read_files(copy, identity, NOT_IN_BACKUPS[identity])
+            if files:
+                publish_patch(copy, identity, base_generation=head["generation"], changed={}, deleted=tuple(files),
+                              operation_id=f"left-out-of-backup:{head['generation']}")
+                left_out += [head["manifest"][name]["digest"] for name in files]
+        if left_out:
+            # Only the current heads count here: the copy's older events are nobody's queue.
+            garbage_collect(copy, exclusive=True, replica_mode=True)
+            kept = {row["digest"] for row in copy.execute("SELECT digest FROM radar_objects")}
+            if kept & set(left_out):
+                raise StorageError("BACKUP_KEEPS_SHORT_LIVED_DATA", "An older snapshot in the backup still holds a document that must not be in it.")
+    finally:
+        copy.close()
+    return len(left_out)
+
+
 def _make_backup(primary, output):
     """Produce standard SQL and verify restoration before publishing any file."""
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     sqlite_path = output / "radar.sqlite"
     export_report = export_sqlite(primary, sqlite_path)
+    export_report["left_out"] = leave_out(sqlite_path)
     sql_path = output / "radar.sql.gz"
     with sqlite3.connect(sqlite_path) as database, gzip.open(sql_path, "wt", encoding="utf-8", newline="\n", compresslevel=6) as compressed:
         for line in database.iterdump():
@@ -223,7 +250,8 @@ def run(args):
                 else:
                     manifest, paths = make_backup(primary, args.backup_dir)
                     report["backup"] = {"status": "passed", "restore_verified": True,
-                                        "file_count": manifest["file_count"], "raw_bytes": manifest["raw_bytes"]}
+                                        "file_count": manifest["file_count"], "raw_bytes": manifest["raw_bytes"],
+                                        "left_out": manifest.get("export", {}).get("left_out", 0)}
                     if args.publish_backup:
                         report["backup"]["release"] = publish_daily_backup(repository, day, token, paths, label=label)
                     full_replica_check = True

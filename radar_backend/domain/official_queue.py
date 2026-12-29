@@ -167,6 +167,52 @@ DAILY_SOURCES = frozenset({"fresh_daily_prefilter_unresolved", "fresh_daily_pref
 # already, so like a Twitch find it goes first and is never cold.
 LAUNCHED_SOURCE = "undated_game_launched"
 FRONT_SOURCES = frozenset({"twitch_steam_discovery", LAUNCHED_SOURCE})
+# A Steam version the site shows without a count (steam_versions). Its counts
+# are for its page only: in official_results a high one would list the game.
+STEAM_VERSION_SOURCE = "steam_version_on_site"
+STEAM_VERSION_COUNTS = "steam_version_followers"  # AppID -> [[count, UTC time], ...]
+STEAM_VERSION_EVERY = 3        # one of them after this many other games
+
+
+def steam_version_points(checkpoint, appid, now):
+    """Every count known for one of these games as [count, UTC time], oldest first, whichever job asked."""
+    aid = str(appid)
+    points = {(aware_time(at), count) for count, at in checkpoint.get(STEAM_VERSION_COUNTS, {}).get(aid, [])}
+    for field in ("official_results", "official_growth_observations"):
+        rows = checkpoint.get(field, {})
+        points |= {(aware_time(row.checked_at), row.followers) for row in latest_official_observations(
+            {field: {aid: rows[aid]} if aid in rows else {}}, now=now).values()}
+    return [[count, utc_second(at)] for at, count in sorted(points)]
+
+
+def utc_second(at):
+    return at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def steam_version_due(checkpoint, row, now):
+    """The ordinary cadence; a game out already is counted once, one without a day every week."""
+    points = steam_version_points(checkpoint, row["appid"], now)
+    if not points:
+        return True
+    today, last = (at.astimezone(TAIPEI).date() for at in (now, aware_time(points[-1][1])))
+    if row["release_date"] is None:
+        return (today - last).days >= follower_cadence.FAR_INTERVAL_DAYS
+    return follower_cadence.due(datetime.fromisoformat(row["release_date"]).date(), last, today)
+
+
+def with_steam_versions(queue, versions):
+    """One Steam version after every STEAM_VERSION_EVERY other games; only games with a group can be asked and count."""
+    result, waiting, others = [], iter(versions), 0
+    for row in queue:
+        result.append(row)
+        others += valid_group_id64(row.get("group_id64")) is not None
+        if others == STEAM_VERSION_EVERY:
+            others = 0
+            for version in waiting:
+                result.append(version)
+                if valid_group_id64(version.get("group_id64")) is not None:
+                    break
+    return [*result, *waiting]
 
 
 def official_refresh_days(followers, third_party_followers=None, top_ranked=False):
@@ -204,6 +250,8 @@ def official_refresh_due(observation, now, *, third_party_followers=None, group_
 
 def official_result_completes_candidate(candidate, result):
     """A saved old count cannot acknowledge a newly due recheck."""
+    if candidate.get("queue_source") == STEAM_VERSION_SOURCE:
+        return False  # Its counts are not in official_results: steam_version_due decides.
     if not isinstance(result, dict) or not queue_checked_numeric(result.get("official_followers", result.get("followers"))):
         return False
     if candidate.get("follower_recheck") is not True:
@@ -303,6 +351,8 @@ def make_queue(cp, eligible, prefilter, *, now, is_twitch_queue_candidate, cache
         if is_twitch_queue_candidate(row, now=None) and str(row["appid"]) == str(aid)
     }
     for aid in admitted:
+        if (cp["pending_candidates"].get(aid) or {}).get("queue_source") == STEAM_VERSION_SOURCE:
+            continue  # Admitted without a count, which its page still lacks.
         cp["pending_candidates"].pop(aid, None)
         cp.get("unresolved_candidates", {}).pop(aid, None)
 
@@ -432,6 +482,9 @@ def make_queue(cp, eligible, prefilter, *, now, is_twitch_queue_candidate, cache
                 continue
             if cached_follower(int(aid), [cp], observed) is not None:
                 continue
+        elif row.get("queue_source") == STEAM_VERSION_SOURCE:
+            if not steam_version_due(cp, row, observed):
+                continue
         elif aid in existing_official and aid not in rechecks:
             continue
         if aid in bad_missing_group and valid_group_id64(row.get("group_id64")) is None:
@@ -477,6 +530,8 @@ def make_queue(cp, eligible, prefilter, *, now, is_twitch_queue_candidate, cache
 
     def tier(row):
         aid = str(row["appid"])
+        if row.get("queue_source") == STEAM_VERSION_SOURCE:
+            return 4
         third, official = signals.get(aid, (None, None))
         if max(third or 0, official or 0) >= LIKELY_THRESHOLD:
             return 0  # a third-party >= 4,000 first check, or a near-threshold or accepted recheck
@@ -491,19 +546,33 @@ def make_queue(cp, eligible, prefilter, *, now, is_twitch_queue_candidate, cache
                 return 1  # a top-ranked game no third party counts
         return 3 if recheck else 2
 
+    def nearest_release(row):
+        day = row["release_date"]
+        if day is None:
+            return 2, 0
+        return (0, day) if day >= today else (1, -datetime.fromisoformat(day).date().toordinal())
+
+    def held_back(row):
+        return str(row["appid"]) in failed_today or str(row["appid"]) in refused
+
+    versions = sorted((row for row in pending if row.get("queue_source") == STEAM_VERSION_SOURCE), key=lambda r: (
+        last_failure.get(str(r["appid"]), 0), nearest_release(r), r["appid"]))
+    pending = [row for row in pending if row.get("queue_source") != STEAM_VERSION_SOURCE]
     pending.sort(key=lambda r: (
-        str(r["appid"]) in failed_today or str(r["appid"]) in refused,
+        held_back(r),
         tier(r) == 4,
         last_failure.get(str(r["appid"]), 0),
         0 if r.get("queue_source") in FRONT_SOURCES else 1,
         tier(r) if ranks is None else 0,
-        r["release_date"] < today,
-        r["release_date"] if r["release_date"] >= today
-        else -datetime.fromisoformat(r["release_date"]).date().toordinal(),
+        nearest_release(r),
         # The same release day: the better wishlist rank first.
         (ranks or {}).get(str(r["appid"]), float("inf")),
         r["appid"],
     ))
+    # The Steam versions stand between the others; whatever failed today or keeps being refused stays last of all.
+    waiting = [row for row in pending if not held_back(row)]
+    pending = [*with_steam_versions(waiting, [row for row in versions if not held_back(row)]),
+               *pending[len(waiting):], *(row for row in versions if held_back(row))]
     daily["refused_days"] = {aid: sorted(day.isoformat() for day in refused[aid])
                              for row in pending if (aid := str(row["appid"])) in refused}
     daily["combined_pending_now"] = len(pending)

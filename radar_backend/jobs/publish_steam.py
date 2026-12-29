@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 
+from radar_backend.domain import steam_versions
 from radar_backend.publication.checkpoint_delivery import CHECKPOINT, publish_growth_checkpoint, publish_queue_batch
 from radar_backend.publication.steam import (
     FRONTEND, publish_catalog, publish_growth, read_json, state_revision, write_json,
@@ -123,8 +124,12 @@ def main(argv=None):
             receipt = publish_catalog(args.repo.resolve(), read_json(args.input), **common)
         else:
             published_report = {}
+            # The checkout holds the state the growth-checkpoint step just saved.
+            counts = steam_versions.public_counts(read_json(Path(CHECKPOINT), optional=True),
+                                                  read_json(Path(steam_versions.LIST_PATH), optional=True),
+                                                  datetime.now(timezone.utc))
             receipt = publish_growth(args.repo.resolve(), read_json(args.report), code=args.frontend_code,
-                                     published_report=published_report, **common)
+                                     published_report=published_report, steam_version_counts=counts, **common)
             # The final delivery gate reads this report. Keep its cohort bound
             # to the exact successful publication attempt, including retries.
             write_json(args.report, published_report)

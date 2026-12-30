@@ -28,7 +28,8 @@ def steps(text):
 def test_a_site_job_leaves_no_trace_of_the_code(name):
     text = workflow(name)
     triggers = text.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
-    assert re.findall(r"^  (\w+):", triggers, re.M) == ["workflow_dispatch"]
+    assert re.findall(r"^  (\w+):", triggers, re.M) == (
+        ["schedule", "workflow_dispatch"] if name == "radar-watchdog.yml" else ["workflow_dispatch"])
     checkout = next(step for step in steps(text) if "repository: danielet087/game-trend-radar\n" in step)
     assert "ref: main\n" in checkout and "persist-credentials: false" in checkout
     assert "token: ${{ secrets.FRONTEND_READ_TOKEN }}" in checkout

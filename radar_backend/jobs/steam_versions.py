@@ -1,4 +1,5 @@
-"""Once a day, list the Steam versions the site shows without a Followers count.
+"""Once a day, list the Steam versions the site shows without a Followers count,
+and the launched games whose small count dates from before the launch.
 
 Only the site's own published files are read, no Steam request. Any failure
 keeps the saved list and exits 0; a later check of the same day tries again.
@@ -43,7 +44,7 @@ def main(argv=None, *, clock=None, read=read_site, publish_list=publish):
         print("STEAM_VERSIONS_ALREADY_TODAY", saved["fetched_at"], flush=True)
         return 0
     try:
-        listing = steam_versions.build_list(*(read(path) for path in SITE_FILES), now)
+        listing = steam_versions.build_list(*(read(path) for path in SITE_FILES), now, saved)
     except (RuntimeError, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"::warning::The site's Steam versions were not read ({type(exc).__name__}); "
               "last night's list stays.", flush=True)

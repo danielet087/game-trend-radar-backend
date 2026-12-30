@@ -80,6 +80,37 @@ def test_the_list_is_every_reference_and_the_catalog_games_without_a_count(tmp_p
     assert run(NIGHT + timedelta(days=1, hours=6)) == 0 and len(saved) == 2
 
 
+def early(aid, followers=4, checked="2026-11-12T01:00:00Z", **fields):
+    return {"appid": aid, "name": f"Game {aid}", "release_start": "2026-12-02", "release_precision": "day",
+            "followers": followers, "follower_checked_at": checked, **fields}
+
+
+def test_a_launched_game_with_a_small_count_from_before_its_launch_is_listed_and_asked_once():
+    games = [early(10), early(11, 100), early(12, checked="2026-12-01T16:00:00Z"),  # Taipei's launch day
+             early(13, release_start="2027-03-02"), early(14, release_precision="month"), early(15),
+             early(16), early(17, release_start=TODAY), early(18, checked=None)]
+    counts = {"10": [4, "2026-11-12T01:00:00Z"], "15": [250, "2026-11-20T01:00:00Z"], "16": [900, "2026-12-02T03:00:00Z"]}
+    build = lambda counts, previous=None: steam_versions.build_list(
+        REFERENCES, {"games": games}, {"games": counts}, NOW, previous)
+    first = build(counts)
+    assert sorted(first["games"], key=int) == ["1", "2", "10", "17"]
+    assert first["games"]["10"] == {"name": "Game 10", "release_date": "2026-12-02"}
+
+    only = {**first, "games": {"10": first["games"]["10"]}}
+    cp = checkpoint(official_results={"10": {"appid": 10, "official_followers": 4,
+                                             "official_checked_at_taipei": "2026-11-12T01:00:00Z"}})
+    steam_versions.queue_steam_versions(cp, only, {"games": []}, NOW)
+    assert cp["pending_candidates"]["10"]["queue_source"] == STEAM_VERSION_SOURCE
+    cp[STEAM_VERSION_COUNTS] = {"10": [[350, ago(0)]]}
+    steam_versions.queue_steam_versions(cp, only, {"games": []}, NOW)
+    assert cp["pending_candidates"] == {}
+
+    # The site shows the new count from then on; the game stays listed, so its public count stays too.
+    after = build({**counts, "10": [350, ago(0)]}, first)
+    assert after["games"] == first["games"]
+    assert steam_versions.public_counts(cp, after, NOW)["games"]["10"][-1] == [350, ago(0)]
+
+
 def test_the_list_is_committed_beside_a_concurrent_writer(tmp_path, monkeypatch):
     database = BackendDatabase({"data/other.json": {"kept": 1}}).install(monkeypatch)
     root = database.load(tmp_path / "backend")

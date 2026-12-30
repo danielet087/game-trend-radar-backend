@@ -6,6 +6,10 @@ queue now does, with the ordinary cadence: once if the game is out, otherwise
 until its launch. The counts are only shown on the game's page. They are kept
 apart from ``official_results``, because a high count there lists the game.
 
+A launched game whose small count dates from before its launch is asked once
+more the same way (the owner, 2026-12-30): counts stop at the launch, and a
+small game may have missed its launch-day one. The site shows the newer count.
+
 No network, disk or wall clock is used here.
 """
 from __future__ import annotations
@@ -20,13 +24,42 @@ from radar_backend.domain.official_queue import (
 LIST_PATH = "data/steam_version_list.json"
 PUBLIC_PATH = "data/steam_version_followers.json"
 SCHEMA_VERSION = 1
+SMALL_COUNT = 100              # an older count below this is taken again after the launch
 
 
-def build_list(references, catalog, followers, now):
-    """Tonight's list: every reference, and every catalog game without a count anywhere on the site."""
+def taipei_day(value):
+    at = aware_time(value)
+    return at.astimezone(TAIPEI).date().isoformat() if at else None
+
+
+def counted_too_early(row, count, previous, now):
+    """A launched game whose count is small and from before the launch.
+
+    ``count`` is the site's newest one; the catalog keeps the one from before.
+    Once taken again it is newer than the launch, and last night's list keeps
+    the game, because only listed games are in the public file.
+    """
+    launch = row.get("release_start")
+    if not (row.get("release_precision") == "day" and valid_date(launch)
+            and launch <= now.astimezone(TAIPEI).date().isoformat()):
+        return False
+    first = taipei_day(row.get("follower_checked_at"))
+    if row.get("followers") is None or first is None or first >= launch:
+        return False
+    followers, at = count or (row["followers"], row["follower_checked_at"])
+    if taipei_day(at) < launch:
+        return followers < SMALL_COUNT
+    return usable(previous) and str(row["appid"]) in previous["games"]
+
+
+def build_list(references, catalog, followers, now, previous=None):
+    """Tonight's list: every reference, every catalog game without a count anywhere on the site,
+    and every launched one counted too early."""
     counted = followers["games"]
     rows = [*references["games"],
-            *(row for row in catalog["games"] if row.get("followers") is None and str(row["appid"]) not in counted)]
+            *(row for row in catalog["games"]
+              if row.get("followers") is None and str(row["appid"]) not in counted
+              or counted_too_early(row, counted.get(str(row["appid"])), previous, now))]
     games = {}
     for row in rows:
         day = row.get("release_start")

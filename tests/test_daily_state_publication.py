@@ -133,6 +133,31 @@ def test_daily_private_merge_keeps_remote_new_master_and_cache_appids(tmp_path, 
     assert receipt.published_revision == database.digest()
 
 
+def test_a_batch_is_saved_after_the_old_cache_left_the_database(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch, without=(CACHE,))
+    base = baseline(root)
+    advance(root)
+    incoming = read_json(root / MASTER)
+    incoming["games"].append({"appid": 20, "name": "Local", "followers": 6000})
+    write_json(root / MASTER, incoming)
+    write_json(root / "output/steam_upcoming.json", {"games": incoming["games"]})
+    frozen = freeze_daily_state(root, base, now=CLOCK)
+    assert MASTER in frozen["observed"] and CACHE not in frozen["observed"]
+    publish_daily_state(root, frozen)
+    assert database.json(STATE)["days_scanned"] == 4
+    assert {row["appid"] for row in database.json(MASTER)["games"]} == {10, 20}
+    assert not (root / CACHE).exists()
+
+
+def test_a_cache_that_disappears_during_the_run_still_stops_the_save(tmp_path, monkeypatch):
+    database, root = seed(tmp_path, monkeypatch)
+    base = baseline(root)
+    write_json(root / "output/steam_upcoming.json", {"games": []})
+    (root / CACHE).unlink()
+    with pytest.raises(ValueError, match="Daily input is missing"):
+        freeze_daily_state(root, base, now=CLOCK)
+
+
 def test_master_and_cache_are_not_owned_without_this_runner_batch_output(tmp_path, monkeypatch):
     database, root = seed(tmp_path, monkeypatch)
     base = baseline(root)

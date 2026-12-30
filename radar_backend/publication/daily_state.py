@@ -116,7 +116,11 @@ def freeze_daily_state(root: Path, baseline: dict, *, now=None):
     output = _source_path(root, "output/steam_upcoming.json")
     if output.is_file():
         read_json(output)
-        names.extend((CACHE, MASTER))
+        names.append(MASTER)
+        # The old Followers cache was deleted 2026-12-30: own it only when
+        # the database had it at the start or this runner wrote one.
+        if base["files"][CACHE]["present"] or _source_path(root, CACHE).exists():
+            names.append(CACHE)
     observed = {name: _file(root, name, required=True) for name in names}
     value = {"schema_version": 1, "baseline": base, "observed": observed,
              "observed_at": clock.isoformat()}
@@ -136,7 +140,9 @@ def _validate_frozen(value):
     observed = value["observed"]
     if (not isinstance(observed, dict) or not {STATE, CATALOG}.issubset(observed)
             or not set(observed).issubset(set(SOURCE_PATHS) - {DASHBOARD})
-            or ((MASTER in observed) != (CACHE in observed))):
+            or (CACHE in observed and MASTER not in observed)
+            or (MASTER in observed and CACHE not in observed
+                and value["baseline"]["files"][CACHE]["present"])):
         raise ValueError("Frozen daily progress owns an invalid source scope")
     for name, item in observed.items():
         if not _envelope(item, name)["present"]:

@@ -7,9 +7,11 @@ run-name: "Radar watchdog | slot=${{ inputs.target_slot || 'manual' }} | source=
 # records and recent runs across the radar repositories, then opens, updates or
 # closes one labelled issue here. The checker is the site's own code: this log
 # is public and that code is not, so an error prints only where it happened.
-# It has no schedule of its own until the Cloudflare scheduler starts it here:
-# two of these would keep two alert issues.
+# The Cloudflare scheduler dispatches it hourly; GitHub's own (best-effort)
+# schedule is kept so it can still notice when the Cloudflare scheduler stops.
 on:
+  schedule:
+    - cron: '50 * * * *'
   workflow_dispatch:
     inputs:
       target_slot:

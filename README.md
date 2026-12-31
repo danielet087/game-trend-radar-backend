@@ -36,7 +36,7 @@ Community 一回 429，官方 worker 和成長追蹤都停到隔天 03:00（`Ret
 
 ### Cloudflare 定時觸發
 
-2026-10-03 起，以下三項定時工作由既有 [Cloudflare 排程控制器](https://github.com/danielet087/game-trend-radar-twitch-backend/tree/main/scheduler/cloudflare) 透過 `workflow_dispatch` 觸發。原 GitHub `schedule` 已移除，保留手動與必要的 push/CI 入口；執行時間、共用鎖、冷卻和查詢流程維持原樣。Twitch 新作繼續進入既有官方 Followers 佇列，優先處理，不另設查詢排程。
+2026-10-03 起，以下三項定時工作由既有 Cloudflare 排程控制器（在私人的 Twitch 後端） 透過 `workflow_dispatch` 觸發。原 GitHub `schedule` 已移除，保留手動與必要的 push/CI 入口；執行時間、共用鎖、冷卻和查詢流程維持原樣。Twitch 新作繼續進入既有官方 Followers 佇列，優先處理，不另設查詢排程。
 
 | Workflow | 台灣定時工作 | 外部 `workflow_dispatch` 輸入 |
 |---|---|---|
@@ -97,7 +97,7 @@ python -m pytest -q
 ## 獨立直播後端
 
 - [YouTube 後端](https://github.com/danielet087/game-trend-radar-youtube-backend)：自己的程式、測試與 Secrets，只更新前端 `data/youtube_live.json`。
-- [Twitch 後端](https://github.com/danielet087/game-trend-radar-twitch-backend)：自己的程式、測試與 Secrets，每小時更新 Twitch 快照、追蹤、歷史、Steam 對照與反查佇列。
+- Twitch 後端（私人）：自己的程式、測試與 Secrets，每小時更新 Twitch 快照、追蹤、歷史、Steam 對照與反查佇列。
 
 本 Repo 已移除直播收集器與對應 workflows，避免重複執行；既有 Git 歷史、Actions 紀錄及前端直播 JSON 保留。Steam 流程及 Secrets 維持原有設定。Twitch 每小時收集由獨立後端與 Cloudflare 排程負責。
 
